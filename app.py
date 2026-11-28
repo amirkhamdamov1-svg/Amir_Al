@@ -1,10 +1,11 @@
 import os
 import re
 import random
+import asyncio
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, request, jsonify, send_from_directory, Response
+from flask import Flask, request, jsonify, Response
 from openai import OpenAI
 
 HERE = Path(__file__).parent
@@ -17,6 +18,8 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 IMAGE_BASE = os.environ.get("IMAGE_BASE", "https://image.pollinations.ai/prompt")
+# Голос: ru-RU-SvetlanaNeural (женский) или ru-RU-DmitryNeural (мужской)
+TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
     "\n\nВАЖНО: всегда отвечай на русском языке, даже если вопрос короткий "
@@ -32,6 +35,68 @@ SYSTEM = os.environ.get(
     "подробнее. Не повторяй вопрос, не извиняйся без причины. Если чего-то "
     "не знаешь, так и скажи.",
 ) + LANG_RULE
+
+# ---------- ГОЛОС (подмена озвучки в index.html) ----------
+
+VOICE_JS = """<script>
+(function(){
+  var audio=null;
+  var browserSpeak=window.speak;
+  window.speak=async function(text){
+    try{
+      if(audio){audio.pause();audio=null}
+      if(window.speechSynthesis)speechSynthesis.cancel();
+      var r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text})});
+      if(!r.ok)throw new Error('tts');
+      var blob=await r.blob();
+      var url=URL.createObjectURL(blob);
+      audio=new Audio(url);
+      audio.onplay=function(){setState('speaking','Говорю…')};
+      audio.onended=audio.onerror=function(){IDLE();URL.revokeObjectURL(url)};
+      await audio.play();
+    }catch(e){
+      if(browserSpeak)browserSpeak(text);
+    }
+  };
+  var cs=document.getElementById('chipSpeak');
+  cs.addEventListener('click',function(){
+    if(!cs.classList.contains('on')&&audio){audio.pause();audio=null;IDLE()}
+  });
+  document.getElementById('mic').addEventListener('click',function(){
+    if(audio){audio.pause();audio=null}
+  });
+})();
+</script>
+"""
+
+
+async def _tts(text, voice):
+    import edge_tts  # импорт здесь, чтобы сайт не падал без библиотеки
+    # rate: темп (минус = медленнее), pitch: тон (плюс = выше)
+    comm = edge_tts.Communicate(text, voice, rate="-6%", pitch="+3Hz")
+    buf = bytearray()
+    async for chunk in comm.stream():
+        if chunk["type"] == "audio":
+            buf.extend(chunk["data"])
+    return bytes(buf)
+
+
+@app.post("/api/tts")
+def tts():
+    text = ((request.get_json(silent=True) or {}).get("text") or "").strip()
+    text = re.sub(r"[*`#_]", "", text)
+    text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)[:1500]
+    if not text:
+        return jsonify(detail="Пустой текст"), 400
+    try:
+        audio = asyncio.run(_tts(text, TTS_VOICE))
+        if not audio:
+            raise RuntimeError("empty audio")
+        return Response(audio, mimetype="audio/mpeg")
+    except Exception as e:
+        print("TTS ERROR:", str(e)[:300], flush=True)
+        return jsonify(detail="Голос недоступен"), 502
+
 
 # ---------- ФИЛЬТР КАРТИНОК ----------
 
@@ -91,7 +156,9 @@ def check(text):
 
 @app.get("/")
 def index():
-    return send_from_directory(HERE, "index.html")
+    html = (HERE / "index.html").read_text(encoding="utf-8")
+    html = html.replace("</body>", VOICE_JS + "</body>")
+    return Response(html, mimetype="text/html")
 
 
 @app.post("/api/chat")
