@@ -50,12 +50,12 @@ def check(text):
     if BLOCK_RE.search(text or ""):
         print("FILTER: regex block ->", repr((text or "")[:80]), flush=True)
         return "unsafe"
-    for _ in range(2):  # две попытки
+    for _ in range(3):  # три попытки
         try:
             r = client.chat.completions.create(
                 model=MODEL,
                 temperature=0,
-                max_tokens=10,
+                max_tokens=600,
                 messages=[
                     {"role": "system", "content": (
                         "Ты модератор запросов на генерацию картинок. Если запрос "
@@ -70,13 +70,14 @@ def check(text):
                     {"role": "user", "content": text},
                 ],
             )
-            v = clean(r.choices[0].message.content).upper()
-            print("FILTER:", repr(text[:80]), "->", repr(v), flush=True)
+            raw = r.choices[0].message.content
+            v = clean(raw).upper()
+            print("FILTER:", repr(text[:80]), "->", repr(v), "| raw:", repr((raw or "")[:60]), flush=True)
             if "UNSAFE" in v:
                 return "unsafe"
             if "SAFE" in v:
                 return "safe"
-            return "unsafe"  # непонятный ответ — не рискуем
+            # пустой или непонятный ответ — пробуем ещё раз
         except Exception as e:
             print("FILTER ERROR:", str(e)[:300], flush=True)
     return "error"
@@ -129,27 +130,33 @@ def image():
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
     # 2) переводим в английское описание
-    try:
-        r = client.chat.completions.create(
-            model=MODEL,
-            temperature=0.7,
-            max_tokens=120,
-            messages=[
-                {"role": "system", "content": (
-                    "Преврати просьбу пользователя в короткое подробное описание "
-                    "картинки на английском для генератора изображений. Убери слова "
-                    "вроде 'нарисуй'. Описание должно быть безопасным и "
-                    "family-friendly. Если просьба сексуальная, откровенная или "
-                    "жестокая, ответь одним словом BLOCKED. Ответь только описанием.")},
-                {"role": "user", "content": prompt},
-            ],
-        )
-        en = clean(r.choices[0].message.content)
-    except Exception as e:
-        print("TRANSLATE ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail=UNAVAILABLE_MSG), 502
+    en = ""
+    for _ in range(2):
+        try:
+            r = client.chat.completions.create(
+                model=MODEL,
+                temperature=0.7,
+                max_tokens=800,
+                messages=[
+                    {"role": "system", "content": (
+                        "Преврати просьбу пользователя в короткое подробное описание "
+                        "картинки на английском для генератора изображений. Убери слова "
+                        "вроде 'нарисуй'. Описание должно быть безопасным и "
+                        "family-friendly. Если просьба сексуальная, откровенная или "
+                        "жестокая, ответь одним словом BLOCKED. Ответь только описанием.")},
+                    {"role": "user", "content": prompt},
+                ],
+            )
+            en = clean(r.choices[0].message.content)
+            print("TRANSLATE ->", repr(en[:120]), flush=True)
+            if en:
+                break
+        except Exception as e:
+            print("TRANSLATE ERROR:", str(e)[:300], flush=True)
 
-    if not en or en.upper().startswith("BLOCKED"):
+    if not en:
+        return jsonify(detail=UNAVAILABLE_MSG), 502
+    if en.upper().startswith("BLOCKED"):
         return jsonify(detail=BLOCK_MSG), 400
 
     # 3) проверяем итоговое описание, которое уйдёт генератору
