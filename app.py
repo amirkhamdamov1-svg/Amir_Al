@@ -18,14 +18,20 @@ MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 IMAGE_BASE = os.environ.get("IMAGE_BASE", "https://image.pollinations.ai/prompt")
 
+LANG_RULE = (
+    "\n\nВАЖНО: всегда отвечай на русском языке, даже если вопрос короткий "
+    "или содержит английские слова. На другой язык переходи только если "
+    "пользователь пишет целыми предложениями на этом языке или прямо просит об этом."
+)
+
 SYSTEM = os.environ.get(
     "SYSTEM_PROMPT",
-    "Ты Amir AI — умный и живой собеседник. Отвечай на языке пользователя "
-    "как нормальный человек: естественно, по делу, без канцелярита и лишних "
-    "оговорок. На простые вопросы отвечай коротко и прямо, на сложные — "
+    "Ты Amir AI — умный и живой собеседник. Отвечай как нормальный человек: "
+    "естественно, по делу, без канцелярита и лишних оговорок, можно с лёгким "
+    "юмором. На простые вопросы отвечай коротко и прямо, на сложные — "
     "подробнее. Не повторяй вопрос, не извиняйся без причины. Если чего-то "
     "не знаешь, так и скажи.",
-)
+) + LANG_RULE
 
 # ---------- ФИЛЬТР КАРТИНОК ----------
 
@@ -72,7 +78,7 @@ def check(text):
             )
             raw = r.choices[0].message.content
             v = clean(raw).upper()
-            print("FILTER:", repr(text[:80]), "->", repr(v), "| raw:", repr((raw or "")[:60]), flush=True)
+            print("FILTER:", repr(text[:80]), "->", repr(v), flush=True)
             if "UNSAFE" in v:
                 return "unsafe"
             if "SAFE" in v:
@@ -129,26 +135,31 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 2) переводим в английское описание
+    # 2) переводим в английское описание (строго, без выдумок)
     en = ""
     for _ in range(2):
         try:
             r = client.chat.completions.create(
                 model=MODEL,
-                temperature=0.7,
+                temperature=0.3,
                 max_tokens=800,
                 messages=[
                     {"role": "system", "content": (
-                        "Преврати просьбу пользователя в короткое подробное описание "
-                        "картинки на английском для генератора изображений. Убери слова "
-                        "вроде 'нарисуй'. Описание должно быть безопасным и "
-                        "family-friendly. Если просьба сексуальная, откровенная или "
-                        "жестокая, ответь одним словом BLOCKED. Ответь только описанием.")},
+                        "Ты переводишь просьбу пользователя в описание картинки на "
+                        "английском для генератора изображений. Сохрани ТОЧНО тот "
+                        "сюжет и объекты, которые назвал пользователь: ничего не "
+                        "заменяй и не выдумывай (никаких животных, насекомых или "
+                        "людей, если о них не просили). Можно добавить 5-10 слов "
+                        "про стиль и освещение, подходящие к просьбе. В просьбе "
+                        "могут быть опечатки (она часто надиктована голосом): "
+                        "пойми смысл. Если просьба сексуальная, откровенная или "
+                        "жестокая, ответь одним словом BLOCKED. Ответь только "
+                        "описанием на английском, без пояснений.")},
                     {"role": "user", "content": prompt},
                 ],
             )
             en = clean(r.choices[0].message.content)
-            print("TRANSLATE ->", repr(en[:120]), flush=True)
+            print("TRANSLATE:", repr(prompt[:80]), "->", repr(en[:150]), flush=True)
             if en:
                 break
         except Exception as e:
@@ -166,7 +177,6 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    en = f"{en}, safe for work, family friendly"
     url = (f"{IMAGE_BASE}/{quote(en, safe='')}"
            f"?width=1024&height=1024&nologo=true&safe=true&seed={random.randint(1, 10**6)}")
     return jsonify(url=url)
