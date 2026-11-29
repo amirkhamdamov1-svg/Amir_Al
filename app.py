@@ -18,7 +18,7 @@ client = OpenAI(
 )
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
-# ИСПРАВЛЕНО: используем новый домен
+# ИСПРАВЛЕНО: используем новый домен для генерации
 IMAGE_BASE = os.environ.get("IMAGE_BASE", "https://gen.pollinations.ai/image")
 # Голос: ru-RU-SvetlanaNeural (женский) или ru-RU-DmitryNeural (мужской)
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
@@ -246,12 +246,12 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) ЗАПРОС К ГЕНЕРАТОРУ (ИСПРАВЛЕНО)
-    url = (f"{IMAGE_BASE}/{quote(en, safe='')}"
-           f"?width=1024&height=1024&nologo=true&safe=true&seed={random.randint(1, 10**6)}")
-           
+    # 4) ЗАПРОС К ГЕНЕРАТОРУ (ИСПРАВЛЕНО: ключ передается в ссылке)
     api_key = os.environ.get("POLLINATIONS_API_KEY")
-    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    url = (f"{IMAGE_BASE}/{quote(en, safe='')}"
+           f"?width=1024&height=1024&nologo=true&safe=true&seed={random.randint(1, 10**6)}&key={api_key}")
+           
+    headers = {}
     
     try:
         resp = requests.get(url, headers=headers, timeout=30)
@@ -281,3 +281,7 @@ def icon():
            '<text x="256" y="330" font-size="260" font-family="sans-serif" '
            'font-weight="700" text-anchor="middle" fill="#8b7cff">A</text></svg>')
     return Response(svg, mimetype="image/svg+xml")
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
