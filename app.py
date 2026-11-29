@@ -19,8 +19,8 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# НОВЫЙ РАБОЧИЙ АДРЕС ДЛЯ ГЕНЕРАЦИИ КАРТИНОК (HUGGING FACE ROUTER)
-HF_API_URL = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
+# ИСПРАВЛЕННЫЙ АДРЕС И МОДЕЛЬ ДЛЯ ГЕНЕРАЦИИ (STABLE DIFFUSION XL)
+HF_API_URL = "https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0"
 
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
@@ -230,7 +230,7 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) ЗАПРОС К HUGGING FACE С ПРАВИЛЬНОЙ ОБРАБОТКОЙ ОШИБОК
+    # 4) ЗАПРОС К HUGGING FACE (Stable Diffusion XL)
     hf_token = os.environ.get("HF_TOKEN")
     if not hf_token:
         print("HF ERROR: HF_TOKEN is missing", flush=True)
