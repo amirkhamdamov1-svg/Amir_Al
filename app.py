@@ -5,6 +5,10 @@ import asyncio
 import requests
 from pathlib import Path
 from urllib.parse import quote
+import io
+
+# НОВАЯ БИБЛИОТЕКА ДЛЯ КАРТИНОК
+from duckduckgo_search import DDGS
 
 from flask import Flask, request, jsonify, Response
 from openai import OpenAI
@@ -227,22 +231,25 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) ЗАПРОС К POLLINATIONS (БЕЗ КЛЮЧА)
+    # 4) НОВЫЙ ГЕНЕРАТОР (DuckDuckGo)
     try:
-        encoded_prompt = quote(en)
-        image_url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=1024&height=1024&nologo=true"
+        results = DDGS().images(
+            keywords=en,
+            model="flux", # Используем модель flux для лучшего качества
+            max_results=1,
+        )
+        if results:
+            image_url = results[0].get("image")
+            # Скачиваем картинку, чтобы отдать её клиенту
+            img_resp = requests.get(image_url, timeout=20)
+            if img_resp.status_code == 200:
+                return Response(img_resp.content, mimetype="image/jpeg")
         
-        resp = requests.get(image_url, timeout=60)
+        return jsonify(detail="Не удалось найти картинку. Попробуйте изменить запрос."), 502
         
-        if resp.status_code == 200:
-            return Response(resp.content, mimetype="image/jpeg")
-        else:
-            print(f"POLLINATIONS API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
-            return jsonify(detail="Генератор картинок перегружен. Подождите 15 секунд и попробуйте снова."), 502
-            
-    except requests.exceptions.RequestException as e:
-        print("POLLINATIONS NETWORK ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail="Ошибка сети при создании картинки. Попробуйте позже."), 502
+    except Exception as e:
+        print("DDG IMAGE ERROR:", str(e)[:300], flush=True)
+        return jsonify(detail="Генератор временно недоступен. Попробуйте позже."), 502
 
 @app.get("/manifest.json")
 def manifest():
