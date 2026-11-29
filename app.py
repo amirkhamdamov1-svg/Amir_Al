@@ -19,9 +19,6 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# ИСПРАВЛЕНО: Добавлен дублирующий префикс fal-ai/ для корректной маршрутизации
-HF_API_URL = "https://router.huggingface.co/fal-ai/fal-ai/flux/schnell"
-
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
@@ -230,36 +227,24 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) ЗАПРОС К HUGGING FACE
-    hf_token = os.environ.get("HF_TOKEN")
-    if not hf_token:
-        print("HF ERROR: HF_TOKEN is missing", flush=True)
-        return jsonify(detail="Ключ HF_TOKEN не найден в настройках Render."), 500
-        
-    headers = {"Authorization": f"Bearer {hf_token}"}
-    payload = {"inputs": en}
-    
+    # 4) НОВЫЙ БЕСПЛАТНЫЙ ГЕНЕРАТОР (POLLINATIONS)
     try:
-        resp = requests.post(HF_API_URL, headers=headers, json=payload, timeout=45)
+        # Кодируем английский промпт для безопасной передачи в URL
+        encoded_prompt = quote(en)
+        # Запрашиваем картинку (параметр nologo=true убирает водяной знак сервиса)
+        image_url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=1024&height=1024&nologo=true"
+        
+        resp = requests.get(image_url, timeout=60)
         
         if resp.status_code == 200:
             return Response(resp.content, mimetype="image/jpeg")
-        elif resp.status_code == 503:
-            print("HF ERROR: Model is loading", flush=True)
-            return jsonify(detail="Модель просыпается на сервере. Подождите 10 секунд и попробуйте снова."), 503
-        elif resp.status_code == 401:
-            print("HF ERROR: Invalid Token", flush=True)
-            return jsonify(detail="Ошибка ключа Hugging Face. Проверьте токен в Render."), 401
-        elif resp.status_code == 429:
-            print("HF ERROR: Rate limit exceeded", flush=True)
-            return jsonify(detail="Слишком много запросов. Подождите минуту."), 429
         else:
-            print(f"HF API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
-            return jsonify(detail="Генератор картинок отклонил запрос. Попробуйте позже."), 502
+            print(f"IMAGE API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
+            return jsonify(detail="Генератор картинок временно недоступен. Попробуйте позже."), 502
             
     except requests.exceptions.RequestException as e:
-        print("HF NETWORK ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail="Ошибка сети при связи с Hugging Face. Попробуйте позже."), 502
+        print("IMAGE NETWORK ERROR:", str(e)[:300], flush=True)
+        return jsonify(detail="Ошибка сети при создании картинки. Попробуйте позже."), 502
 
 @app.get("/manifest.json")
 def manifest():
