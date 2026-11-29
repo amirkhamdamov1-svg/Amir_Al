@@ -19,8 +19,8 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# ИСПРАВЛЕННЫЙ АДРЕС И МОДЕЛЬ ДЛЯ ГЕНЕРАЦИИ (STABLE DIFFUSION XL)
-HF_API_URL = "https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0"
+# НОВЫЙ РАБОЧИЙ АДРЕС И САМАЯ БЫСТРАЯ МОДЕЛЬ (FLUX.1-schnell)
+HF_API_URL = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
 
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
@@ -230,7 +230,7 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) ЗАПРОС К HUGGING FACE (Stable Diffusion XL)
+    # 4) ЗАПРОС К HUGGING FACE С ПРАВИЛЬНОЙ ОБРАБОТКОЙ ОШИБОК
     hf_token = os.environ.get("HF_TOKEN")
     if not hf_token:
         print("HF ERROR: HF_TOKEN is missing", flush=True)
@@ -254,7 +254,7 @@ def image():
             print("HF ERROR: Rate limit exceeded", flush=True)
             return jsonify(detail="Слишком много запросов. Подождите минуту."), 429
         else:
-            print(f"HF API ERROR: {resp.status_code} - {resp.text[:150]}", flush=True)
+            print(f"HF API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
             return jsonify(detail="Генератор картинок отклонил запрос. Попробуйте позже."), 502
             
     except requests.exceptions.RequestException as e:
