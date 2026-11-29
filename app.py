@@ -19,8 +19,8 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# ИЗМЕНЕНО: Актуальный адрес через маршрутизатор Hugging Face (router), чтобы не было ошибки сети
-HF_API_URL = "https://router.huggingface.co/fal-ai/black-forest-labs/FLUX.1-schnell"
+# ИСПРАВЛЕНО: Правильный путь для модели FLUX.1-schnell у провайдера fal-ai
+HF_API_URL = "https://router.huggingface.co/fal-ai/flux/schnell"
 
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
@@ -230,7 +230,7 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) ЗАПРОС К HUGGING FACE (ЧЕРЕЗ ROUTER)
+    # 4) ЗАПРОС К HUGGING FACE
     hf_token = os.environ.get("HF_TOKEN")
     if not hf_token:
         print("HF ERROR: HF_TOKEN is missing", flush=True)
