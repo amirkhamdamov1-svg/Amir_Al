@@ -3,5 +3,5 @@ gunicorn
 openai
 edge-tts
 requests
-pollinations
+
 packaging
