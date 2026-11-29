@@ -2,3 +2,4 @@ flask
 gunicorn
 openai
 edge-tts
+requests
