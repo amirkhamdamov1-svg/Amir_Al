@@ -176,14 +176,16 @@ async function send(text,bubble){
   u.className='msg user';u.innerHTML='';
   if(img){const i=new Image();i.src=img;u.appendChild(i)}
   const t=document.createElement('span');t.textContent=text;u.appendChild(t);
-  const wantsImage=img&&(drawMode||DRAW_RE.test(text));
+  
+  // ИСПРАВЛЕННАЯ СТРОКА: убрали img&&, теперь режим "Рисовать" или слово-триггер работают всегда
+  const wantsImage = drawMode || DRAW_RE.test(text);
+  
   const wait=add('bot','...');
 
   try{
     if(wantsImage){
       setState('thinking','Рисую...');
       
-      // ИСПРАВЛЕННЫЙ БЛОК ПОЛУЧЕНИЯ КАРТИНКИ
       const r = await fetch('/api/image', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
@@ -211,7 +213,6 @@ async function send(text,bubble){
           IDLE(); 
       };
       i.src = imageUrl;
-      // КОНЕЦ ИСПРАВЛЕННОГО БЛОКА
 
       history.push({role:'user',content:text},{role:'assistant',content:'[Создана картинка по этому запросу]'});
     }else{
