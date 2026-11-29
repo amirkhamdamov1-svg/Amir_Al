@@ -19,8 +19,8 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# НОВЫЙ СЕРВИС ГЕНЕРАЦИИ КАРТИНОК (HUGGING FACE)
-HF_API_URL = "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell"
+# НОВЫЙ РАБОЧИЙ АДРЕС ДЛЯ ГЕНЕРАЦИИ КАРТИНОК (HUGGING FACE ROUTER)
+HF_API_URL = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
 
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
@@ -185,12 +185,14 @@ def image():
         return jsonify(detail="Пустой запрос"), 400
     prompt = prompt[:500]
 
+    # 1) Проверка безопасности исходного запроса
     res = check(prompt)
     if res == "unsafe":
         return jsonify(detail=BLOCK_MSG), 400
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
+    # 2) Перевод на английский для генератора
     en = ""
     for _ in range(2):
         try:
@@ -221,12 +223,14 @@ def image():
     if en.upper().startswith("BLOCKED"):
         return jsonify(detail=BLOCK_MSG), 400
 
+    # 3) Проверка переведенного запроса
     res = check(en)
     if res == "unsafe":
         return jsonify(detail=BLOCK_MSG), 400
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
+    # 4) ЗАПРОС К HUGGING FACE С ПРАВИЛЬНОЙ ОБРАБОТКОЙ ОШИБОК
     hf_token = os.environ.get("HF_TOKEN")
     if not hf_token:
         print("HF ERROR: HF_TOKEN is missing", flush=True)
@@ -236,19 +240,26 @@ def image():
     payload = {"inputs": en}
     
     try:
-        resp = requests.post(HF_API_URL, headers=headers, json=payload, timeout=30)
+        resp = requests.post(HF_API_URL, headers=headers, json=payload, timeout=45)
         
         if resp.status_code == 200:
             return Response(resp.content, mimetype="image/jpeg")
         elif resp.status_code == 503:
             print("HF ERROR: Model is loading", flush=True)
             return jsonify(detail="Модель просыпается на сервере. Подождите 10 секунд и попробуйте снова."), 503
+        elif resp.status_code == 401:
+            print("HF ERROR: Invalid Token", flush=True)
+            return jsonify(detail="Ошибка ключа Hugging Face. Проверьте токен в Render."), 401
+        elif resp.status_code == 429:
+            print("HF ERROR: Rate limit exceeded", flush=True)
+            return jsonify(detail="Слишком много запросов. Подождите минуту."), 429
         else:
             print(f"HF API ERROR: {resp.status_code} - {resp.text[:150]}", flush=True)
             return jsonify(detail="Генератор картинок отклонил запрос. Попробуйте позже."), 502
-    except Exception as e:
-        print("HF REQUEST ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail="Ошибка сети при генерации картинки."), 502
+            
+    except requests.exceptions.RequestException as e:
+        print("HF NETWORK ERROR:", str(e)[:300], flush=True)
+        return jsonify(detail="Ошибка сети при связи с Hugging Face. Попробуйте позже."), 502
 
 @app.get("/manifest.json")
 def manifest():
