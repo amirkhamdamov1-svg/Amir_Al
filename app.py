@@ -2,6 +2,7 @@ import os
 import re
 import random
 import asyncio
+import requests
 from pathlib import Path
 from urllib.parse import quote
 
@@ -17,7 +18,8 @@ client = OpenAI(
 )
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
-IMAGE_BASE = os.environ.get("IMAGE_BASE", "https://image.pollinations.ai/prompt")
+# ИСПРАВЛЕНО: используем новый домен
+IMAGE_BASE = os.environ.get("IMAGE_BASE", "https://gen.pollinations.ai/image")
 # Голос: ru-RU-SvetlanaNeural (женский) или ru-RU-DmitryNeural (мужской)
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
@@ -244,9 +246,23 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
+    # 4) ЗАПРОС К ГЕНЕРАТОРУ (ИСПРАВЛЕНО)
     url = (f"{IMAGE_BASE}/{quote(en, safe='')}"
            f"?width=1024&height=1024&nologo=true&safe=true&seed={random.randint(1, 10**6)}")
-    return jsonify(url=url)
+           
+    api_key = os.environ.get("POLLINATIONS_API_KEY")
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    
+    try:
+        resp = requests.get(url, headers=headers, timeout=30)
+        if resp.status_code == 200:
+            return Response(resp.content, mimetype="image/jpeg")
+        else:
+            print(f"IMAGE API ERROR: {resp.status_code} - {resp.text[:100]}", flush=True)
+            return jsonify(detail="Генератор картинок не ответил. Попробуйте позже."), 502
+    except Exception as e:
+        print("IMAGE REQUEST ERROR:", str(e)[:300], flush=True)
+        return jsonify(detail="Ошибка сети при генерации картинки."), 502
 
 
 @app.get("/manifest.json")
