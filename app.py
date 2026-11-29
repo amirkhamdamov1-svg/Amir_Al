@@ -18,9 +18,10 @@ client = OpenAI(
 )
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
-# ИСПРАВЛЕНО: используем новый домен для генерации
-IMAGE_BASE = os.environ.get("IMAGE_BASE", "https://gen.pollinations.ai/image")
-# Голос: ru-RU-SvetlanaNeural (женский) или ru-RU-DmitryNeural (мужской)
+
+# НОВЫЙ СЕРВИС ГЕНЕРАЦИИ КАРТИНОК (HUGGING FACE)
+HF_API_URL = "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell"
+
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
@@ -38,8 +39,7 @@ SYSTEM = os.environ.get(
     "не знаешь, так и скажи.",
 ) + LANG_RULE
 
-# ---------- ГОЛОС (подмена озвучки в index.html) ----------
-
+# ---------- ГОЛОС ----------
 VOICE_JS = """<script>
 (function(){
   var audio=null;
@@ -71,17 +71,14 @@ VOICE_JS = """<script>
 </script>
 """
 
-
 async def _tts(text, voice):
-    import edge_tts  # импорт здесь, чтобы сайт не падал без библиотеки
-    # rate: темп (минус = медленнее), pitch: тон (плюс = выше)
+    import edge_tts
     comm = edge_tts.Communicate(text, voice, rate="-6%", pitch="+3Hz")
     buf = bytearray()
     async for chunk in comm.stream():
         if chunk["type"] == "audio":
             buf.extend(chunk["data"])
     return bytes(buf)
-
 
 @app.post("/api/tts")
 def tts():
@@ -99,9 +96,7 @@ def tts():
         print("TTS ERROR:", str(e)[:300], flush=True)
         return jsonify(detail="Голос недоступен"), 502
 
-
 # ---------- ФИЛЬТР КАРТИНОК ----------
-
 BLOCK_RE = re.compile(
     r"(порн|эротик|эротич|обнаж|голая|голый|голые|голое|голую|голых|голой|"
     r"секс|интим|стриптиз|nsfw|18\+|\bnude|naked|\bporn|erotic|hentai|topless|"
@@ -113,17 +108,14 @@ BLOCK_RE = re.compile(
 BLOCK_MSG = "Такой запрос заблокирован фильтром безопасности. Попробуйте другое описание."
 UNAVAILABLE_MSG = "Проверка безопасности сейчас недоступна. Попробуйте через минуту."
 
-
 def clean(text):
     return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
 
-
 def check(text):
-    """Возвращает 'safe', 'unsafe' или 'error'."""
     if BLOCK_RE.search(text or ""):
         print("FILTER: regex block ->", repr((text or "")[:80]), flush=True)
         return "unsafe"
-    for _ in range(3):  # три попытки
+    for _ in range(3):
         try:
             r = client.chat.completions.create(
                 model=MODEL,
@@ -150,18 +142,15 @@ def check(text):
                 return "unsafe"
             if "SAFE" in v:
                 return "safe"
-            # пустой или непонятный ответ — пробуем ещё раз
         except Exception as e:
             print("FILTER ERROR:", str(e)[:300], flush=True)
     return "error"
-
 
 @app.get("/")
 def index():
     html = (HERE / "index.html").read_text(encoding="utf-8")
     html = html.replace("</body>", VOICE_JS + "</body>")
     return Response(html, mimetype="text/html")
-
 
 @app.post("/api/chat")
 def chat():
@@ -189,7 +178,6 @@ def chat():
     except Exception as e:
         return jsonify(detail=f"Ошибка модели: {str(e)[:200]}"), 502
 
-
 @app.post("/api/image")
 def image():
     prompt = ((request.get_json(silent=True) or {}).get("prompt") or "").strip()
@@ -197,14 +185,12 @@ def image():
         return jsonify(detail="Пустой запрос"), 400
     prompt = prompt[:500]
 
-    # 1) проверяем исходный запрос
     res = check(prompt)
     if res == "unsafe":
         return jsonify(detail=BLOCK_MSG), 400
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 2) переводим в английское описание (строго, без выдумок)
     en = ""
     for _ in range(2):
         try:
@@ -217,13 +203,9 @@ def image():
                         "Ты переводишь просьбу пользователя в описание картинки на "
                         "английском для генератора изображений. Сохрани ТОЧНО тот "
                         "сюжет и объекты, которые назвал пользователь: ничего не "
-                        "заменяй и не выдумывай (никаких животных, насекомых или "
-                        "людей, если о них не просили). Можно добавить 5-10 слов "
-                        "про стиль и освещение, подходящие к просьбе. В просьбе "
-                        "могут быть опечатки (она часто надиктована голосом): "
-                        "пойми смысл. Если просьба сексуальная, откровенная или "
-                        "жестокая, ответь одним словом BLOCKED. Ответь только "
-                        "описанием на английском, без пояснений.")},
+                        "заменяй и не выдумывай. Можно добавить 5-10 слов про стиль. "
+                        "Если просьба сексуальная, откровенная или жестокая, ответь "
+                        "одним словом BLOCKED.")},
                     {"role": "user", "content": prompt},
                 ],
             )
@@ -239,31 +221,34 @@ def image():
     if en.upper().startswith("BLOCKED"):
         return jsonify(detail=BLOCK_MSG), 400
 
-    # 3) проверяем итоговое описание, которое уйдёт генератору
     res = check(en)
     if res == "unsafe":
         return jsonify(detail=BLOCK_MSG), 400
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) ЗАПРОС К ГЕНЕРАТОРУ (ИСПРАВЛЕНО: ключ передается в ссылке)
-    api_key = os.environ.get("POLLINATIONS_API_KEY")
-    url = (f"{IMAGE_BASE}/{quote(en, safe='')}"
-           f"?width=1024&height=1024&nologo=true&safe=true&seed={random.randint(1, 10**6)}&key={api_key}")
-           
-    headers = {}
+    hf_token = os.environ.get("HF_TOKEN")
+    if not hf_token:
+        print("HF ERROR: HF_TOKEN is missing", flush=True)
+        return jsonify(detail="Ключ HF_TOKEN не найден в настройках Render."), 500
+        
+    headers = {"Authorization": f"Bearer {hf_token}"}
+    payload = {"inputs": en}
     
     try:
-        resp = requests.get(url, headers=headers, timeout=30)
+        resp = requests.post(HF_API_URL, headers=headers, json=payload, timeout=30)
+        
         if resp.status_code == 200:
             return Response(resp.content, mimetype="image/jpeg")
+        elif resp.status_code == 503:
+            print("HF ERROR: Model is loading", flush=True)
+            return jsonify(detail="Модель просыпается на сервере. Подождите 10 секунд и попробуйте снова."), 503
         else:
-            print(f"IMAGE API ERROR: {resp.status_code} - {resp.text[:100]}", flush=True)
-            return jsonify(detail="Генератор картинок не ответил. Попробуйте позже."), 502
+            print(f"HF API ERROR: {resp.status_code} - {resp.text[:150]}", flush=True)
+            return jsonify(detail="Генератор картинок отклонил запрос. Попробуйте позже."), 502
     except Exception as e:
-        print("IMAGE REQUEST ERROR:", str(e)[:300], flush=True)
+        print("HF REQUEST ERROR:", str(e)[:300], flush=True)
         return jsonify(detail="Ошибка сети при генерации картинки."), 502
-
 
 @app.get("/manifest.json")
 def manifest():
@@ -273,7 +258,6 @@ def manifest():
         icons=[{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}],
     )
 
-
 @app.get("/icon.svg")
 def icon():
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
@@ -281,7 +265,6 @@ def icon():
            '<text x="256" y="330" font-size="260" font-family="sans-serif" '
            'font-weight="700" text-anchor="middle" fill="#8b7cff">A</text></svg>')
     return Response(svg, mimetype="image/svg+xml")
-
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
