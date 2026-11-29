@@ -19,8 +19,8 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# ПОЛУЧАЕМ КЛЮЧ POLLINATIONS ИЗ НАСТРОЕК RENDER
-POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY")
+# ПОЛУЧАЕМ КЛЮЧ POLLINATIONS ИЗ НАСТРОЕК RENDER (поддерживаем оба названия)
+POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
 
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
@@ -229,7 +229,7 @@ def image():
 
     # 4) ЗАПРОС К POLLINATIONS С КЛЮЧОМ
     if not POLLINATIONS_KEY:
-        print("POLLINATIONS ERROR: POLLINATIONS_API_KEY is missing", flush=True)
+        print("POLLINATIONS ERROR: API key is missing", flush=True)
         return jsonify(detail="Ключ Pollinations не найден в настройках Render."), 500
 
     try:
@@ -237,13 +237,14 @@ def image():
         image_url = f"https://gen.pollinations.ai/image/{encoded_prompt}?width=1024&height=1024&nologo=true&model=flux"
         headers = {"Authorization": f"Bearer {POLLINATIONS_KEY}"}
         
-        resp = requests.get(image_url, headers=headers, timeout=60)
+        # Добавили allow_redirects=True
+        resp = requests.get(image_url, headers=headers, timeout=60, allow_redirects=True)
         
         if resp.status_code == 200:
             return Response(resp.content, mimetype="image/jpeg")
         else:
             print(f"POLLINATIONS API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
-            return jsonify(detail="Не получилось нарисовать. Попробуйте еще раз."), 502
+            return jsonify(detail=f"Ошибка сервиса картинок (Код: {resp.status_code}). Попробуйте еще раз."), 502
             
     except requests.exceptions.RequestException as e:
         print("POLLINATIONS NETWORK ERROR:", str(e)[:300], flush=True)
