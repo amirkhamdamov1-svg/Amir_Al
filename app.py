@@ -1,11 +1,12 @@
 import os
 import re
-import random
 import asyncio
 import requests
 from pathlib import Path
 from urllib.parse import quote
-import io
+
+# НОВАЯ БИБЛИОТЕКА ДЛЯ КАРТИНОК
+import pollinations
 
 from flask import Flask, request, jsonify, Response
 from openai import OpenAI
@@ -228,23 +229,27 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) НОВЫЙ СТАБИЛЬНЫЙ ГЕНЕРАТОР (Pollinations gen)
+    # 4) ГЕНЕРАТОР ЧЕРЕЗ БИБЛИОТЕКУ POLLINATIONS
     try:
-        encoded_prompt = quote(en)
-        # Используем новый стабильный адрес gen.pollinations.ai
-        image_url = f"https://gen.pollinations.ai/image/{encoded_prompt}?width=1024&height=1024&nologo=true&model=flux"
+        # Используем функцию из библиотеки pollinations
+        image_data = pollinations.text_to_image(en, model="flux")
         
-        resp = requests.get(image_url, timeout=60)
-        
-        if resp.status_code == 200:
-            return Response(resp.content, mimetype="image/jpeg")
+        # image_data обычно возвращает байты или объект, который можно прочитать
+        if hasattr(image_data, 'read'):
+            image_bytes = image_data.read()
+        elif isinstance(image_data, bytes):
+            image_bytes = image_data
         else:
-            print(f"POLLINATIONS API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
-            return jsonify(detail="Генератор картинок перегружен. Подождите 15 секунд и попробуйте снова."), 502
+            # Если вернулся URL (в зависимости от версии библиотеки)
+            import requests
+            img_resp = requests.get(str(image_data), timeout=30)
+            image_bytes = img_resp.content
+
+        return Response(image_bytes, mimetype="image/jpeg")
             
-    except requests.exceptions.RequestException as e:
-        print("POLLINATIONS NETWORK ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail="Ошибка сети при создании картинки. Попробуйте позже."), 502
+    except Exception as e:
+        print("POLLINATIONS LIB ERROR:", str(e)[:300], flush=True)
+        return jsonify(detail="Генератор временно недоступен. Попробуйте позже."), 502
 
 @app.get("/manifest.json")
 def manifest():
