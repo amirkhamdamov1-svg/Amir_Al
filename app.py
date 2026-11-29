@@ -19,7 +19,7 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# ПОЛУЧАЕМ КЛЮЧ POLLINATIONS ИЗ НАСТРОЕК RENDER (поддерживаем оба названия)
+# ПОЛУЧАЕМ КЛЮЧ POLLINATIONS ИЗ НАСТРОЕК RENDER
 POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
 
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
@@ -32,7 +32,7 @@ LANG_RULE = (
 
 SYSTEM = os.environ.get(
     "SYSTEM_PROMPT",
-    "Ты Amir AI — умный и живой собеседник. Отвечай как нормальный человек: "
+    "Ты Ink — умный и живой собеседник. Отвечай как нормальный человек: "
     "естественно, по делу, без канцелярита и лишних оговорок, можно с лёгким "
     "юмором. На простые вопросы отвечай коротко и прямо, на сложные — "
     "подробнее. Не повторяй вопрос, не извиняйся без причины. Если чего-то "
@@ -237,7 +237,6 @@ def image():
         image_url = f"https://gen.pollinations.ai/image/{encoded_prompt}?width=1024&height=1024&nologo=true&model=flux"
         headers = {"Authorization": f"Bearer {POLLINATIONS_KEY}"}
         
-        # Добавили allow_redirects=True
         resp = requests.get(image_url, headers=headers, timeout=60, allow_redirects=True)
         
         if resp.status_code == 200:
@@ -253,17 +252,34 @@ def image():
 @app.get("/manifest.json")
 def manifest():
     return jsonify(
-        name="Amir AI", short_name="Amir AI", start_url="/", display="standalone",
-        background_color="#0b0d17", theme_color="#0b0d17",
-        icons=[{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}],
+        name="Ink", 
+        short_name="Ink", 
+        start_url="/", 
+        display="standalone",
+        background_color="#0b0d17", 
+        theme_color="#0b0d17",
+        icons=[
+            {"src": "/icon.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/icon.png", "sizes": "512x512", "type": "image/png"},
+            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+        ],
     )
 
+# --- УМНАЯ ФУНКЦИЯ ИКОНКИ ---
 @app.get("/icon.svg")
+@app.get("/icon.png")
 def icon():
+    for ext in ["png", "jpg", "jpeg", "webp"]:
+        for name in ["icon", "image"]:
+            file_path = HERE / f"{name}.{ext}"
+            if file_path.exists():
+                mimetype = "image/jpeg" if ext in ["jpg", "jpeg"] else f"image/{ext}"
+                return Response(file_path.read_bytes(), mimetype=mimetype)
+    
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
            '<rect width="512" height="512" rx="112" fill="#0b0d17"/>'
            '<text x="256" y="330" font-size="260" font-family="sans-serif" '
-           'font-weight="700" text-anchor="middle" fill="#8b7cff">A</text></svg>')
+           'font-weight="700" text-anchor="middle" fill="#8b7cff">I</text></svg>')
     return Response(svg, mimetype="image/svg+xml")
 
 if __name__ == "__main__":
