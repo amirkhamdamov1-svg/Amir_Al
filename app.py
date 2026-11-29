@@ -182,14 +182,14 @@ def image():
         return jsonify(detail="Пустой запрос"), 400
     prompt = prompt[:500]
 
-    # 1) Проверка безопасности исходного запроса
+    # 1) Проверка безопасности
     res = check(prompt)
     if res == "unsafe":
         return jsonify(detail=BLOCK_MSG), 400
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 2) Перевод на английский для генератора
+    # 2) Перевод на английский
     en = ""
     for _ in range(2):
         try:
@@ -220,18 +220,16 @@ def image():
     if en.upper().startswith("BLOCKED"):
         return jsonify(detail=BLOCK_MSG), 400
 
-    # 3) Проверка переведенного запроса
+    # 3) Проверка перевода
     res = check(en)
     if res == "unsafe":
         return jsonify(detail=BLOCK_MSG), 400
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) НОВЫЙ БЕСПЛАТНЫЙ ГЕНЕРАТОР (POLLINATIONS)
+    # 4) ЗАПРОС К POLLINATIONS (БЕЗ КЛЮЧА)
     try:
-        # Кодируем английский промпт для безопасной передачи в URL
         encoded_prompt = quote(en)
-        # Запрашиваем картинку (параметр nologo=true убирает водяной знак сервиса)
         image_url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=1024&height=1024&nologo=true"
         
         resp = requests.get(image_url, timeout=60)
@@ -239,11 +237,11 @@ def image():
         if resp.status_code == 200:
             return Response(resp.content, mimetype="image/jpeg")
         else:
-            print(f"IMAGE API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
-            return jsonify(detail="Генератор картинок временно недоступен. Попробуйте позже."), 502
+            print(f"POLLINATIONS API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
+            return jsonify(detail="Генератор картинок перегружен. Подождите 15 секунд и попробуйте снова."), 502
             
     except requests.exceptions.RequestException as e:
-        print("IMAGE NETWORK ERROR:", str(e)[:300], flush=True)
+        print("POLLINATIONS NETWORK ERROR:", str(e)[:300], flush=True)
         return jsonify(detail="Ошибка сети при создании картинки. Попробуйте позже."), 502
 
 @app.get("/manifest.json")
