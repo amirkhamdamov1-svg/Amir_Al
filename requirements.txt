@@ -3,6 +3,5 @@ gunicorn
 openai
 edge-tts
 requests
-duckduckgo_search
 pollinations
 packaging
