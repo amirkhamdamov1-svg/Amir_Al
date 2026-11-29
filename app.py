@@ -19,8 +19,8 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# ИСПРАВЛЕНО: Правильный путь для модели FLUX.1-schnell у провайдера fal-ai
-HF_API_URL = "https://router.huggingface.co/fal-ai/flux/schnell"
+# ИСПРАВЛЕНО: Добавлен дублирующий префикс fal-ai/ для корректной маршрутизации
+HF_API_URL = "https://router.huggingface.co/fal-ai/fal-ai/flux/schnell"
 
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
