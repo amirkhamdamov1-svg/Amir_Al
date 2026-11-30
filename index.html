@@ -181,19 +181,44 @@ function sync(){ const has = inp.value.trim().length > 0; micI.style.display = h
 inp.addEventListener("input", sync); sync();
 function typing(){ const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>"; chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"}); return t; }
 
-// Озвучка: читает ответы вслух
+// Озвучка: читает ответы вслух (ПРИОРИТЕТ НА ВАШ ГОЛОС)
 let audio = null;
-function stopVoice(){ if(audio){ audio.pause(); audio = null; } if(window.speechSynthesis) speechSynthesis.cancel(); }
-function browserSay(t){ if(!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(t); u.lang = "ru-RU"; speechSynthesis.speak(u); }
-async function say(t){
-  if(!speakOn || !t) return; stopVoice();
-  try {
-    const url = URL.createObjectURL(await (await api("/api/tts", {text:t})).blob());
-    audio = new Audio(url); stEl.textContent = "Говорю…";
-    audio.onended = audio.onerror = () => { stEl.textContent = "Готов слушать"; URL.revokeObjectURL(url); };
-    await audio.play();
-  } catch(_){ browserSay(t); }
+function stopVoice(){ 
+    if(audio){ audio.pause(); audio = null; } 
+    if(window.speechSynthesis) speechSynthesis.cancel(); 
 }
+
+function browserSay(t){ 
+    if(!window.speechSynthesis) return; 
+    const u = new SpeechSynthesisUtterance(t); 
+    u.lang = "ru-RU"; 
+    
+    // Ищем русский голос, который НЕ является стандартным Google
+    const voices = window.speechSynthesis.getVoices();
+    const myVoice = voices.find(v => v.lang.includes('ru') && !v.name.includes('Google'));
+    
+    if (myVoice) {
+        u.voice = myVoice;
+    }
+    speechSynthesis.speak(u); 
+}
+
+async function say(t){
+    if(!speakOn || !t) return; 
+    stopVoice();
+    try {
+        // Пытаемся получить ваш голос с вашего сервера (app.py)
+        const url = URL.createObjectURL(await (await api("/api/tts", {text:t})).blob());
+        audio = new Audio(url);
+        stEl.textContent = "Говорю…";
+        audio.onended = audio.onerror = () => { stEl.textContent = "Готов слушать"; URL.revokeObjectURL(url); };
+        await audio.play();
+    } catch(_) { 
+        // Если сервер не ответил, включаем браузерный голос
+        browserSay(t); 
+    }
+}
+
 tSpeak.onclick = () => { speakOn = !speakOn; tSpeak.classList.toggle("on", speakOn); if(!speakOn) stopVoice(); else say("Озвучка включена"); };
 
 // Рисовать: следующее сообщение станет запросом на картинку
@@ -257,6 +282,11 @@ btn.onclick = () => {
   stopVoice(); rec.start();
 };
 
+// Загружаем голоса заранее при запуске
+if (window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+}
+
 // ====== ВНЕШНЯЯ ССЫЛКА: впиши адрес и название кнопки ======
 const LINK = { url: "", label: "Открыть" };
 // =========================================================
@@ -281,61 +311,4 @@ $("#clr").onclick = () => { chat.innerHTML = ""; history.length = 0; stopVoice()
   put("arms", `<path d="${wv(238,250,222,432,10,5,.4)}" stroke-width="16"/><path d="${wv(274,250,290,432,10,5,2.6)}" stroke-width="16"/><path d="${wv(256,256,256,450,12,5.5,1.8)}" stroke-width="12"/>`);
   h = "";
   for(let i=0;i<26;i++){ const a = Math.PI*(.04+.92*i/25), sn = Math.abs(Math.sin(a)), ex = 256-Math.cos(a)*150, ey = 268-sn*10;
-    h += `<path d="M${f(256+(ex-256)*.12)} 190Q${f(256+(ex-256)*.6)} ${f(100+sn*20+(1-sn)*80)} ${f(ex)} ${f(ey)}" stroke-width="1"/>`; }
-  put("canals", h); h = "";
-  for(let i=0;i<60;i++){ const a = U(0,6.28), r = U(30,130), x = 256+Math.cos(a)*r*1.05, y = 180+Math.sin(a)*r*.7;
-    if(y < 258) h += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(U(.6,1.8))}" opacity="${f(U(.3,.8))}"/>`; }
-  put("spk", h); h = "";
-  for(let i=0;i<90;i++){ const t = i/89, x = 124+t*264, y = 270+Math.sin(t*Math.PI*7)*4+((t>.1&&t<.9)?6:0), L = U(10,26);
-    h += `<path d="M${f(x)} ${f(y)}q${f(U(-4,4))} ${f(L/2)} ${f(U(-6,6))} ${f(L)}" stroke-width="${f(U(.7,1.4))}" opacity="${f(U(.35,.8))}"/>`; }
-  put("marg", h);
-})();
-
-// ====== светящиеся нити от медузы к карточкам ======
-const NS = "http://www.w3.org/2000/svg", svg = $("#tent"), stage = $("#stage"), hero = $("#hero");
-let items = [];
-const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for(const k in a) e.setAttribute(k, a[k]); return e; };
-function build(){
-  const sr = stage.getBoundingClientRect(), hr = hero.getBoundingClientRect();
-  svg.setAttribute("viewBox", `0 0 ${sr.width} ${sr.height}`); svg.innerHTML = ""; items = [];
-  const hx = sr.width/2, hy = hr.top - sr.top + hr.height*0.535;
-  chipEls.forEach((c,i) => {
-    const r = c.getBoundingClientRect(), left = i%2 === 0, k = i>>1;
-    const sx = hx + (left ? -hr.width*0.17 + k*hr.width*0.04 : hr.width*0.17 - k*hr.width*0.04);
-    const ex = left ? r.right - sr.left : r.left - sr.left, ey = r.top - sr.top + r.height/2;
-    const gr = mk("linearGradient", {id:"tg"+i, gradientUnits:"userSpaceOnUse", x1:sx, y1:hy, x2:ex, y2:ey});
-    gr.append(mk("stop",{offset:0,"stop-color":"#FFD9A0"}), mk("stop",{offset:1,"stop-color":"#FF6A10","stop-opacity":".85"}));
-    const gl = mk("path",{fill:"none",stroke:"#FF7A1A","stroke-opacity":".22","stroke-width":9,"stroke-linecap":"round"});
-    const b  = mk("path",{fill:"none",stroke:`url(#tg${i})`,"stroke-width":1.7,"stroke-linecap":"round"});
-    const dg = mk("circle",{cx:ex,cy:ey,r:9,fill:"#FF8A22","fill-opacity":".3"}), dot = mk("circle",{cx:ex,cy:ey,r:3,fill:"#FFE9C8"});
-    svg.append(gr,gl,b,dg,dot);
-    items.push({ps:[gl,b],sx,sy:hy,ex,ey,dir:left?1:-1,k:i});
-  });
-  draw(0);
-}
-function draw(t){
-  items.forEach(it => {
-    boost[it.k] *= .96;
-    const a = t*.0016 + it.k*.8, w = Math.sin(a)*(4 + boost[it.k]*16);
-    const d = `M${it.sx} ${it.sy}C${it.sx+w} ${it.sy+(it.ey-it.sy)*.6} ${it.ex+it.dir*50+Math.cos(a*.9)*5} ${it.ey+Math.sin(a)*4} ${it.ex} ${it.ey}`;
-    it.ps.forEach(p => p.setAttribute("d", d));
-  });
-}
-
-// ====== частицы в воде ======
-const cv = $("#fx"), cx = cv.getContext("2d"); let P = [];
-function fit(){ cv.width = innerWidth; cv.height = innerHeight; P = Array.from({length:46},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.5+.4,s:Math.random()*.25+.05,p:Math.random()*6.3,o:Math.random()*.5+.15})); }
-function parts(t){
-  cx.clearRect(0,0,cv.width,cv.height);
-  P.forEach(q => { q.y -= q.s; if(q.y < -5) q.y = cv.height+5;
-    cx.beginPath(); cx.arc(q.x+Math.sin(t*.0006+q.p)*8, q.y, q.r, 0, 6.3);
-    cx.fillStyle = `rgba(255,200,140,${q.o})`; cx.fill(); });
-}
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function loop(t){ draw(t); parts(t); if(!still) requestAnimationFrame(loop); }
-fit(); addEventListener("resize", fit);
-new ResizeObserver(build).observe(stage);
-window.addEventListener("load", () => { build(); requestAnimationFrame(loop); });
-</script>
-</body>
-</html>
+    h += `<path d="M${f(256+(ex-256)*.12)} 190Q${f(256+(ex-256)*.6)} ${f(100+sn*20
