@@ -22,6 +22,7 @@
         .header {
             display: flex;
             justify-content: space-between;
+            align-items: center;
             padding: 15px;
             font-size: 12px;
             color: #888;
@@ -147,18 +148,17 @@
             font-size: 14px;
             font-style: italic;
             display: none;
+            margin-top: 5px;
         }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <div>12:47</div>
-        <div>📶 🔋 63</div>
+        <div>INK AI</div>
     </div>
 
     <div id="chat-container">
-        <!-- Сюда будут добавляться сообщения -->
         <div class="message bot">
             <span class="bot-name">INK</span>
             Привет. Как у вас дела? Чем займёмся?
@@ -184,14 +184,20 @@
     </div>
 
     <script>
-        // ==========================================
-        // ⚠️ ВАШ КЛЮЧ СЮДА ⚠️
-        // ==========================================
+        // ====================================================
+        // ⚠️ ВСТАВЬТЕ ВАШ КЛЮЧ СЮДА МЕЖДУ КАВЫЧКАМИ ⚠️
+        // ====================================================
         const API_KEY = "ВАШ_КЛЮЧ_ЗДЕСЬ"; 
         
-        // Если у вас ключ от OpenAI:
-        const API_URL = "https://api.openai.com/v1/chat/completions";
-        const MODEL_NAME = "gpt-3.5-turbo"; // Можно поменять на gpt-4o-mini
+        // Если используете OpenRouter (БЕСПЛАТНО):
+        const API_URL = "https://openrouter.ai/api/v1/chat/completions";
+        const MODEL_NAME = "meta-llama/llama-3-8b-instruct:free"; 
+
+        // Если используете OpenAI (ПЛАТНО), закомментируйте 3 строки выше 
+        // и раскомментируйте 3 строки ниже (уберите //):
+        // const API_URL = "https://api.openai.com/v1/chat/completions";
+        // const MODEL_NAME = "gpt-3.5-turbo";
+        // ====================================================
 
         const chatContainer = document.getElementById('chat-container');
         const userInput = document.getElementById('user-input');
@@ -238,18 +244,13 @@
                 addMessage(reply, 'bot');
             } catch (error) {
                 typingIndicator.style.display = 'none';
-                addMessage("Ошибка: Не удалось получить ответ от нейросети. Проверьте API-ключ.", 'bot');
+                addMessage("Ошибка: Не удалось получить ответ. Возможно, ключ неверный или закончился лимит.", 'bot');
                 console.error(error);
             }
         }
 
-        // ==========================================
-        // ФУНКЦИЯ ЗАПРОСА К НЕЙРОСЕТИ (То, чего вам не хватало)
-        // ==========================================
+        // Функция запроса
         async function askModel(text) {
-            // Если вы используете не OpenAI, а другой сервис, 
-            // вам нужно поменять API_URL и формат body (тела запроса).
-            
             const response = await fetch(API_URL, {
                 method: 'POST',
                 headers: {
@@ -259,7 +260,6 @@
                 body: JSON.stringify({
                     model: MODEL_NAME,
                     messages: [
-                        { role: "system", content: "Ты умный и дружелюбный ассистент." },
                         { role: "user", content: text }
                     ]
                 })
@@ -267,12 +267,10 @@
 
             const data = await response.json();
             
-            // Проверяем, не вернула ли нейросеть ошибку
             if (data.error) {
                 throw new Error(data.error.message);
             }
 
-            // Возвращаем текст ответа
             return data.choices[0].message.content;
         }
     </script>
