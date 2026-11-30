@@ -19,9 +19,7 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
-# ПОЛУЧАЕМ КЛЮЧ POLLINATIONS ИЗ НАСТРОЕК RENDER
 POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
-
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
@@ -41,13 +39,17 @@ SYSTEM = os.environ.get(
 
 # ---------- ГОЛОС ----------
 async def _tts(text, voice):
-    import edge_tts
-    comm = edge_tts.Communicate(text, voice, rate="-6%", pitch="+3Hz")
-    buf = bytearray()
-    async for chunk in comm.stream():
-        if chunk["type"] == "audio":
-            buf.extend(chunk["data"])
-    return bytes(buf)
+    try:
+        import edge_tts
+        comm = edge_tts.Communicate(text, voice, rate="-6%", pitch="+3Hz")
+        buf = bytearray()
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                buf.extend(chunk["data"])
+        return bytes(buf)
+    except Exception as e:
+        print("TTS ERROR:", str(e)[:300], flush=True)
+        return None
 
 @app.post("/api/tts")
 def tts():
@@ -63,7 +65,7 @@ def tts():
         return Response(audio, mimetype="audio/mpeg")
     except Exception as e:
         print("TTS ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail="Голос недоступен"), 502
+        return jsonify(detail="Голос временно недоступен"), 502
 
 # ---------- ФИЛЬТР КАРТИНОК ----------
 BLOCK_RE = re.compile(
@@ -137,14 +139,17 @@ def chat():
         }]
         model = VISION_MODEL
     try:
+        # ДОБАВИЛ TIMEOUT, чтобы сервер не висел, если Groq тормозит
         r = client.chat.completions.create(
             model=model,
             temperature=0.8,
             messages=[{"role": "system", "content": SYSTEM}] + history,
+            timeout=15.0  # Ждем ответа максимум 15 секунд
         )
         return jsonify(reply=clean(r.choices[0].message.content))
     except Exception as e:
-        return jsonify(detail=f"Ошибка модели: {str(e)[:200]}"), 502
+        print("CHAT ERROR:", str(e)[:300], flush=True)
+        return jsonify(detail=f"Нейросеть задумалась или произошла ошибка. Попробуйте еще раз."), 502
 
 @app.post("/api/image")
 def image():
@@ -195,7 +200,6 @@ def image():
     if res == "error":
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
-    # 4) ЗАПРОС К POLLINATIONS С КЛЮЧОМ
     if not POLLINATIONS_KEY:
         print("POLLINATIONS ERROR: API key is missing", flush=True)
         return jsonify(detail="Ключ Pollinations не найден в настройках Render."), 500
@@ -227,29 +231,23 @@ def manifest():
         background_color="#0b0d17", 
         theme_color="#0b0d17",
         icons=[
-            # Теперь указываем наш новый файл icon.png
             {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
             {"src": "/icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}
         ],
     )
 
-# --- УМНАЯ ФУНКЦИЯ ИКОНКИ ---
 @app.get("/icon.svg")
 @app.get("/icon.png")
 def icon():
-    # Ищем картинку
     for ext in ["png", "jpg", "jpeg", "webp", "svg"]:
         for name in ["icon", "image"]:
             file_path = HERE / f"{name}.{ext}"
             if file_path.exists():
-                # Если это наш переименованный файл, притворяемся, что это PNG
                 if name == "icon" and ext == "png":
                     return Response(file_path.read_bytes(), mimetype="image/png")
-                
                 mimetype = "image/jpeg" if ext in ["jpg", "jpeg"] else f"image/{ext}"
                 return Response(file_path.read_bytes(), mimetype=mimetype)
     
-    # Заглушка
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
            '<rect width="512" height="512" rx="112" fill="#0b0d17"/>'
            '<text x="256" y="330" font-size="260" font-family="sans-serif" '
