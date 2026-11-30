@@ -56,8 +56,9 @@ def tts():
     text = ((request.get_json(silent=True) or {}).get("text") or "").strip()
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
-    # ОГРАНИЧЕНИЕ ДЛИНЫ ОЗВУЧКИ: всего 300 символов, чтобы голос генерировался мгновенно
-    text = text[:300]
+    
+    # ОГРАНИЧЕНИЕ ДЛИНЫ ОЗВУЧКИ: 1000 символов
+    text = text[:1000]
     
     if not text:
         return jsonify(detail="Пустой текст"), 400
@@ -142,10 +143,9 @@ def chat():
         }]
         model = VISION_MODEL
     try:
-        # ОГРАНИЧИВАЕМ ДЛИНУ ОТВЕТА И ВРЕМЯ ОЖИДАНИЯ ДЛЯ УСКОРЕНИЯ
         r = client.chat.completions.create(
             model=model,
-            temperature=0.7, # Чуть уменьшили температуру для большей четкости
+            temperature=0.7,
             messages=[{"role": "system", "content": SYSTEM}] + history,
             max_tokens=250, # Ограничиваем ответ, чтобы не писал простыни
             timeout=10.0  # Ждем максимум 10 секунд
