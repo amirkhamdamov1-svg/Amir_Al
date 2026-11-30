@@ -259,9 +259,9 @@ def manifest():
         background_color="#0b0d17", 
         theme_color="#0b0d17",
         icons=[
-            # Обманываем Chrome: говорим, что это PNG 512x512 (хотя это SVG)
-            {"src": "/icon.svg", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": "/icon.svg", "sizes": "192x192", "type": "image/png", "purpose": "any"}
+            # Теперь указываем наш новый файл icon.png
+            {"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}
         ],
     )
 
@@ -269,13 +269,19 @@ def manifest():
 @app.get("/icon.svg")
 @app.get("/icon.png")
 def icon():
+    # Ищем картинку
     for ext in ["png", "jpg", "jpeg", "webp", "svg"]:
         for name in ["icon", "image"]:
             file_path = HERE / f"{name}.{ext}"
             if file_path.exists():
+                # Если это наш переименованный файл, притворяемся, что это PNG
+                if name == "icon" and ext == "png":
+                    return Response(file_path.read_bytes(), mimetype="image/png")
+                
                 mimetype = "image/jpeg" if ext in ["jpg", "jpeg"] else f"image/{ext}"
                 return Response(file_path.read_bytes(), mimetype=mimetype)
     
+    # Заглушка
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
            '<rect width="512" height="512" rx="112" fill="#0b0d17"/>'
            '<text x="256" y="330" font-size="260" font-family="sans-serif" '
