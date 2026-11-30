@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Ink</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#F3E8DC;--muted:#8F7B6B;--line:rgba(255,255,255,.1);--glass:rgba(12,7,4,.5);--me:rgba(255,122,26,.14);--acc:#FF7A1A;--acc2:#FFB45E;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:#000}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--ink);background:#000;font:16px/1.5 -apple-system,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow-x:hidden}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.rays{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.rays i{position:absolute;top:-10%;width:34%;height:85%;background:linear-gradient(rgba(255,150,60,.13),transparent 85%);transform-origin:top center;animation:sw 14s ease-in-out infinite}
+.rays i:nth-child(1){left:6%;transform:rotate(12deg)}.rays i:nth-child(2){left:36%;width:26%;animation-delay:-5s;transform:rotate(-3deg)}.rays i:nth-child(3){left:60%;animation-delay:-9s;transform:rotate(-14deg)}
+@keyframes sw{50%{opacity:.45;translate:12px 0}}
+.app{position:relative;z-index:1;max-width:480px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:16px 18px 0}
+.ic{width:34px;height:34px;flex:none;border-radius:10px;background:#0c0503;border:1px solid rgba(255,150,60,.45);box-shadow:0 0 18px rgba(255,106,16,.35)}
+header b{font-size:13px;font-weight:600;letter-spacing:.32em}
+header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
+header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#3DDC84;box-shadow:0 0 9px #3DDC84}
+.stage{position:relative;margin:0 auto;max-width:420px}
+.hero{position:relative;width:100%;aspect-ratio:1/1}
+.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle,rgba(255,110,20,.5),transparent 68%);filter:blur(22px);animation:pl 5s ease-in-out infinite}
+@keyframes pl{50%{opacity:.55;transform:scale(1.08)}}
+.hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 7s ease-in-out infinite;transform-origin:50% 20%}
+@keyframes br{50%{transform:scale(1.015,.99)}}
+#tent{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+.title{position:absolute;left:0;right:0;top:3%;z-index:2;text-align:center;pointer-events:none}
+.grid{position:relative;z-index:3;margin:-45% 16px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:72px}
+.col{display:flex;flex-direction:column;gap:12px}.col.r{padding-top:28px}
+.chip{font:inherit;color:var(--ink);text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 12px 11px;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .15s,border-color .2s,box-shadow .2s}
+.chip small{display:block;font-size:9px;font-weight:600;letter-spacing:.18em;color:var(--acc);margin-bottom:3px}
+.chip span{font-size:14px;font-weight:550;letter-spacing:-.01em}
+.chip:active{transform:scale(.96);border-color:var(--acc);box-shadow:0 0 18px rgba(255,106,16,.4)}
+.chat{flex:1;padding:26px 18px 10px;display:flex;flex-direction:column;gap:16px}
+.msg{font-size:15.5px;max-width:88%;animation:pop .3s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.bot::before{content:"INK";display:block;font-size:9px;font-weight:600;letter-spacing:.2em;color:var(--acc);margin-bottom:3px}
+.me{align-self:flex-end;background:var(--me);border:1px solid rgba(255,122,26,.32);padding:9px 14px;border-radius:14px 14px 3px 14px}
+.typing{display:flex;gap:4px;padding-top:6px}.typing s{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:dd 1s infinite}
+.typing s:nth-child(2){animation-delay:.15s}.typing s:nth-child(3){animation-delay:.3s}
+@keyframes dd{50%{transform:translateY(-4px);opacity:.35}}
+.bar{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#000 40%)}
+.bar input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:13px 16px;outline:none}
+.bar input:focus{border-color:var(--acc)}
+.bar button{width:48px;height:48px;border:0;border-radius:14px;background:linear-gradient(135deg,#FFA040,#FF5A0A);display:grid;place-items:center;box-shadow:0 0 22px rgba(255,90,10,.55);cursor:pointer}
+header .hd{display:flex;flex-direction:column;line-height:1.15}
+header .hd small{font-size:12px;color:var(--muted);margin-top:3px}
+.clr{margin-left:auto;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:8px 2px;cursor:pointer}
+.bar{flex-direction:column;gap:10px}
+.tools{display:flex;gap:8px}
+.bar .tool{width:auto;height:auto;display:block;font:inherit;font-size:13.5px;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;box-shadow:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s}
+.bar .tool.on{border-color:var(--acc);color:var(--acc2);box-shadow:0 0 16px rgba(255,106,16,.35)}
+.row{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:28px;padding:6px 6px 6px 8px}
+.row:focus-within{border-color:var(--acc)}
+.bar .row input,.bar .row input:focus{flex:1;min-width:0;background:none;border:0;border-radius:0;padding:10px 4px}
+.bar .cam{width:40px;height:40px;border-radius:50%;background:none;box-shadow:none;color:#A08A78}
+.bar #send{width:46px;height:46px;border-radius:50%;flex:none}
+.bar #send.rec{animation:rp 1.2s infinite}
+@keyframes rp{0%{box-shadow:0 0 0 0 rgba(255,106,16,.75)}100%{box-shadow:0 0 0 18px rgba(255,106,16,0)}}
+.gen{display:block;max-width:100%;border-radius:12px;margin-top:8px}
+.me .gen{margin:0}
+.lnk{margin-left:auto;font-size:13px;font-weight:550;color:var(--acc2);border:1px solid rgba(255,122,26,.5);border-radius:999px;padding:6px 14px;text-decoration:none;box-shadow:0 0 14px rgba(255,106,16,.25)}
+.clr{margin-left:8px}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="rays"><i></i><i></i><i></i></div>
+<div class="app">
+<header><svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><defs><radialGradient id="ig" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".55" stop-color="#FF8420"/><stop offset="1" stop-color="#C8420A"/></radialGradient></defs><path d="M7 22C5 11 11 6 18 6s13 5 11 16c-4 2-8 1-11 2-3-1-7 0-11-2Z" fill="url(#ig)"/><circle cx="14" cy="13" r="2" fill="#fff" opacity=".6"/><path d="M11 24q-1 4-2 6M15 25q0 4-1 7M21 25q0 4 1 7M25 24q1 4 2 6" stroke="#FFB45E" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg><div class="hd"><b id="name">INK</b><small id="st">Готов слушать</small></div><a class="lnk" id="lnk" target="_blank" rel="noopener noreferrer">Открыть</a><button class="clr" id="clr">Очистить</button></header>
+
+<div class="stage" id="stage">
+  <div class="hero" id="hero">
+    <svg id="jelly" viewBox="0 0 512 512" aria-label="Ink">
+      <defs>
+        <radialGradient id="bg1" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#FFF0C4" stop-opacity=".95"/><stop offset=".28" stop-color="#FFC25E" stop-opacity=".88"/><stop offset=".62" stop-color="#FF8420" stop-opacity=".72"/><stop offset=".9" stop-color="#D84408" stop-opacity=".55"/><stop offset="1" stop-color="#9A2A00" stop-opacity=".4"/></radialGradient>
+        <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5A1400" stop-opacity=".45"/></linearGradient>
+        <linearGradient id="tn" gradientUnits="userSpaceOnUse" x1="0" y1="262" x2="0" y2="510"><stop offset="0" stop-color="#FFD28A" stop-opacity=".9"/><stop offset=".6" stop-color="#FF8A2A" stop-opacity=".5"/><stop offset="1" stop-color="#FF5A10" stop-opacity="0"/></linearGradient>
+        <linearGradient id="ar" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="450"><stop offset="0" stop-color="#FFE3A8" stop-opacity=".95"/><stop offset=".55" stop-color="#FF9A3A" stop-opacity=".6"/><stop offset="1" stop-color="#FF6A1A" stop-opacity="0"/></linearGradient>
+        <filter id="b1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1"/></filter>
+        <filter id="b3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+        <filter id="b12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+        <filter id="fr" x="-40%" y="-20%" width="180%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".8"/></filter>
+        <clipPath id="bc"><path id="bp" d="M118 252C108 128 184 62 256 62S404 128 394 252C382 270 360 274 340 269C312 281 282 273 256 278C230 273 200 281 172 269C152 274 130 270 118 252Z"/></clipPath>
+      </defs>
+      <g id="tBack" fill="none" stroke="url(#tn)" stroke-linecap="round" filter="url(#b3)" opacity=".75"></g>
+      <g id="tFront" fill="none" stroke="url(#tn)" stroke-linecap="round"></g>
+      <g id="arms" fill="none" stroke="url(#ar)" stroke-linecap="round" filter="url(#fr)"></g>
+      <use href="#bp" fill="#FF7A00" opacity=".8" filter="url(#b12)"/>
+      <use href="#bp" fill="url(#bg1)"/>
+      <g clip-path="url(#bc)">
+        <rect x="100" y="50" width="310" height="240" fill="url(#sh)"/>
+        <g id="canals" fill="none" stroke="#FFF0CC" stroke-opacity=".3" stroke-linecap="round"></g>
+        <ellipse cx="256" cy="180" rx="60" ry="50" fill="#FFF3D0" opacity=".35" filter="url(#b12)"/>
+        <g fill="#FFF4D8" fill-opacity=".18" stroke="#FFF6DC" stroke-width="7" stroke-opacity=".85" filter="url(#b1)"><ellipse cx="256" cy="148" rx="19" ry="15"/><ellipse cx="256" cy="212" rx="19" ry="15"/><ellipse cx="222" cy="180" rx="17" ry="19"/><ellipse cx="290" cy="180" rx="17" ry="19"/></g>
+        <g id="spk" fill="#FFF3D0"></g>
+      </g>
+      <path d="M118 252C108 128 184 62 256 62S404 128 394 252" fill="none" stroke="#FFE6B4" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round" filter="url(#b1)"/>
+      <path d="M118 252C130 270 152 274 172 269C200 281 230 273 256 278C282 273 312 281 340 269C360 274 382 270 394 252" fill="none" stroke="#FFF0CC" stroke-opacity=".9" stroke-width="3" stroke-linecap="round"/>
+      <path d="M150 150C164 106 206 80 250 76" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="9" stroke-linecap="round" filter="url(#b1)"/>
+      <g id="marg" stroke="#FFE0A8" stroke-linecap="round" fill="none"></g>
+    </svg>
+  </div>
+  <svg id="tent" aria-hidden="true"></svg>
+  <div class="grid"><div class="col" id="cl"></div><div class="col r" id="cr"></div></div>
+</div>
+
+<main class="chat" id="chat"></main>
+<div class="bar">
+  <div class="tools"><button class="tool" id="tDraw">Рисовать</button><button class="tool" id="tSpeak">Озвучка</button></div>
+  <div class="row">
+    <button class="cam" id="cam" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
+    <input id="inp" type="text" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off">
+    <button id="send" aria-label="Голос или отправить"><svg id="mic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg id="arr" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+</div>
+</div>
+
+<script>
+const BOT_NAME = "Ink";
+const CHIPS = [
+  ["РАЗГОВОР","Как дела?"],["ПЛАН","Чем займёмся?"],
+  ["ИДЕИ","Придумай идею"],["ЮМОР","Расскажи шутку"],
+  ["КОД","Помоги с кодом"],["ВИЗУАЛ","Нарисуй образ"],
+  ["ЗНАНИЯ","Объясни просто"],["ЯЗЫК","Переведи текст"]
+];
+
+// ====== НЕЙРОСЕТЬ: запросы к серверу (app.py) ======
+const history = [];
+async function api(path, body){
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if(!r.ok){ let d = "Ошибка сервера (" + r.status + ")"; try { d = (await r.json()).detail || d; } catch(_){} throw new Error(d); }
+  return r;
+}
+async function askModel(text){
+  history.push({role:"user", content:text});
+  try {
+    const {reply} = await (await api("/api/chat", {messages:history})).json();
+    history.push({role:"assistant", content:reply});
+    return reply;
+  } catch(e){ history.pop(); throw e; }
+}
+// =========================================
+
+const $ = s => document.querySelector(s);
+const chat = $("#chat"), inp = $("#inp"), chipEls = [], boost = new Array(8).fill(0);
+CHIPS.forEach(([c,t],i)=>{
+  const b = document.createElement("button");
+  b.className = "chip"; b.innerHTML = `<small>${c}</small><span>${t}</span>`;
+  b.onclick = () => { boost[i] = 1; send(t); };
+  (i%2 ? $("#cr") : $("#cl")).appendChild(b); chipEls[i] = b;
+});
+function add(text, who){
+  const d = document.createElement("div");
+  d.className = "msg " + who; d.textContent = text;
+  chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"}); return d;
+}
+async function send(text){
+  text = (text || "").trim(); if(!text) return;
+  add(text,"me"); inp.value = "";
+  const t = document.createElement("div");
+  t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
+  chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
+  let ans; try { ans = await askModel(text); } catch(e){ ans = "Что-то пошло не так. Попробуйте ещё раз."; }
+  t.remove(); add(ans,"bot");
+}
+$("#send").onclick = () => send(inp.value);
+inp.addEventListener("keydown", e => { if(e.key === "Enter") send(inp.value); });
+add("Привет. Как у вас дела? Чем займёмся?", "bot");
+
+// ====== Ink: голос, камера, озвучка, рисование ======
+let speakOn = false, drawOn = false;
+const tDraw = $("#tDraw"), tSpeak = $("#tSpeak"), btn = $("#send"), micI = $("#mic"), arrI = $("#arr"), stEl = $("#st");
+function sync(){ const has = inp.value.trim().length > 0; micI.style.display = has ? "none" : "block"; arrI.style.display = has ? "block" : "none"; }
+inp.addEventListener("input", sync); sync();
+function typing(){ const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>"; chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"}); return t; }
+
+// Озвучка: читает ответы вслух
+let audio = null;
+function stopVoice(){ if(audio){ audio.pause(); audio = null; } if(window.speechSynthesis) speechSynthesis.cancel(); }
+function browserSay(t){ if(!window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(t); u.lang = "ru-RU"; speechSynthesis.speak(u); }
+async function say(t){
+  if(!speakOn || !t) return; stopVoice();
+  try {
+    const url = URL.createObjectURL(await (await api("/api/tts", {text:t})).blob());
+    audio = new Audio(url); stEl.textContent = "Говорю…";
+    audio.onended = audio.onerror = () => { stEl.textContent = "Готов слушать"; URL.revokeObjectURL(url); };
+    await audio.play();
+  } catch(_){ browserSay(t); }
+}
+tSpeak.onclick = () => { speakOn = !speakOn; tSpeak.classList.toggle("on", speakOn); if(!speakOn) stopVoice(); else say("Озвучка включена"); };
+
+// Рисовать: следующее сообщение станет запросом на картинку
+function drawOff(){ drawOn = false; tDraw.classList.remove("on"); inp.placeholder = "Напиши или скажи…"; }
+tDraw.onclick = () => { drawOn = !drawOn; tDraw.classList.toggle("on", drawOn); inp.placeholder = drawOn ? "Опиши, что нарисовать…" : "Напиши или скажи…"; inp.focus(); };
+
+// ====== НЕЙРОСЕТЬ: картинки и фото ======
+async function drawImage(prompt){
+  const blob = await (await api("/api/image", {prompt})).blob();
+  return URL.createObjectURL(blob);
+}
+async function askAboutPhoto(dataUrl, text){
+  text = text || "Что на этом фото?";
+  const msgs = history.concat([{role:"user", content:text}]);
+  const {reply} = await (await api("/api/chat", {messages:msgs, image:dataUrl})).json();
+  history.push({role:"user", content:"[фото] " + text}, {role:"assistant", content:reply});
+  return reply;
+}
+// =============================================
+
+send = async function(text){
+  text = (text || "").trim(); if(!text) return;
+  add(text, "me"); inp.value = ""; sync();
+  const t = typing(); let ans, img = null;
+  try {
+    if(drawOn){ drawOff(); img = await drawImage(text); ans = "Готово."; }
+    else ans = await askModel(text);
+  } catch(e){ ans = e.message || "Что-то пошло не так. Попробуй ещё раз."; }
+  t.remove(); const m = add(ans, "bot");
+  if(img){ const im = new Image(); im.src = img; im.className = "gen"; m.append(im); }
+  say(ans);
+};
+
+// Камера
+$("#cam").onclick = () => $("#file").click();
+$("#file").onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    const d = document.createElement("div"); d.className = "msg me";
+    const im = new Image(); im.src = rd.result; im.className = "gen"; d.append(im);
+    chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"});
+    const t = typing(); let ans;
+    try { ans = await askAboutPhoto(rd.result, inp.value.trim()); } catch(e){ ans = e.message || "Не получилось разобрать фото."; }
+    t.remove(); add(ans, "bot"); say(ans);
+  };
+  rd.readAsDataURL(f); e.target.value = "";
+};
+
+// Голос: микрофон, когда поле пустое; отправка, когда есть текст
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, listening = false;
+btn.onclick = () => {
+  if(inp.value.trim()) return send(inp.value);
+  if(!SR){ add("Голосовой ввод не поддерживается в этом браузере. Попробуй Chrome.", "bot"); return; }
+  if(listening){ rec.stop(); return; }
+  rec = new SR(); rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
+  rec.onstart = () => { listening = true; btn.classList.add("rec"); stEl.textContent = "Слушаю…"; };
+  rec.onresult = e => { inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); sync(); if(e.results[e.results.length-1].isFinal){ const v = inp.value; setTimeout(() => send(v), 250); } };
+  rec.onerror = () => { add("Не получилось включить микрофон. Разреши доступ к нему в настройках браузера.", "bot"); };
+  rec.onend = () => { listening = false; btn.classList.remove("rec"); stEl.textContent = "Готов слушать"; };
+  stopVoice(); rec.start();
+};
+
+// ====== ВНЕШНЯЯ ССЫЛКА: впиши адрес и название кнопки ======
+const LINK = { url: "", label: "Открыть" };
+// =========================================================
+const lnk = $("#lnk"); lnk.textContent = LINK.label;
+if(LINK.url) lnk.href = LINK.url; else lnk.onclick = e => { e.preventDefault(); add("Ссылка пока не задана. Впиши адрес в LINK.url в коде.", "bot"); };
+
+// Очистить чат
+$("#clr").onclick = () => { chat.innerHTML = ""; history.length = 0; stopVoice(); drawOff(); add("Привет! Чем займёмся?", "bot"); };
+
+// ====== медуза рисуется кодом, картинки не нужны ======
+(function(){
+  let s = 11; const rnd = () => (s = (s*16807) % 2147483647) / 2147483647;
+  const U = (a,b) => a + rnd()*(b-a), f = n => n.toFixed(1);
+  const sm = p => { let d = `M${f(p[0][0])} ${f(p[0][1])}`; for(let i=1;i<p.length-1;i++) d += `Q${f(p[i][0])} ${f(p[i][1])} ${f((p[i][0]+p[i+1][0])/2)} ${f((p[i][1]+p[i+1][1])/2)}`; return d + `T${f(p[p.length-1][0])} ${f(p[p.length-1][1])}`; };
+  const wv = (x0,y0,x1,y1,amp,fr,ph,n=10) => { const p = []; for(let i=0;i<=n;i++){ const t = i/n; p.push([x0+(x1-x0)*t+amp*Math.sin(ph+t*fr)*(.25+t), y0+(y1-y0)*t]); } return sm(p); };
+  const put = (id, h) => document.getElementById(id).innerHTML = h;
+  let h = "";
+  for(let i=0;i<7;i++){ const x = U(140,372); h += `<path d="${wv(x,262,x+U(-50,50),U(430,505),U(10,22),U(5,9),U(0,6))}" stroke-width="${f(U(2.5,4))}"/>`; }
+  put("tBack", h); h = "";
+  for(let i=0;i<20;i++){ const x = 150+i*11.2+U(-4,4); h += `<path d="${wv(x,266,x+U(-35,35)+(x-256)*.15,U(400,508),U(6,18),U(6,11),U(0,6.3),12)}" stroke-width="${f(U(.9,2.2))}" opacity="${f(U(.55,.95))}"/>`; }
+  put("tFront", h);
+  put("arms", `<path d="${wv(238,250,222,432,10,5,.4)}" stroke-width="16"/><path d="${wv(274,250,290,432,10,5,2.6)}" stroke-width="16"/><path d="${wv(256,256,256,450,12,5.5,1.8)}" stroke-width="12"/>`);
+  h = "";
+  for(let i=0;i<26;i++){ const a = Math.PI*(.04+.92*i/25), sn = Math.abs(Math.sin(a)), ex = 256-Math.cos(a)*150, ey = 268-sn*10;
+    h += `<path d="M${f(256+(ex-256)*.12)} 190Q${f(256+(ex-256)*.6)} ${f(100+sn*20+(1-sn)*80)} ${f(ex)} ${f(ey)}" stroke-width="1"/>`; }
+  put("canals", h); h = "";
+  for(let i=0;i<60;i++){ const a = U(0,6.28), r = U(30,130), x = 256+Math.cos(a)*r*1.05, y = 180+Math.sin(a)*r*.7;
+    if(y < 258) h += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(U(.6,1.8))}" opacity="${f(U(.3,.8))}"/>`; }
+  put("spk", h); h = "";
+  for(let i=0;i<90;i++){ const t = i/89, x = 124+t*264, y = 270+Math.sin(t*Math.PI*7)*4+((t>.1&&t<.9)?6:0), L = U(10,26);
+    h += `<path d="M${f(x)} ${f(y)}q${f(U(-4,4))} ${f(L/2)} ${f(U(-6,6))} ${f(L)}" stroke-width="${f(U(.7,1.4))}" opacity="${f(U(.35,.8))}"/>`; }
+  put("marg", h);
+})();
+
+// ====== светящиеся нити от медузы к карточкам ======
+const NS = "http://www.w3.org/2000/svg", svg = $("#tent"), stage = $("#stage"), hero = $("#hero");
+let items = [];
+const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for(const k in a) e.setAttribute(k, a[k]); return e; };
+function build(){
+  const sr = stage.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${sr.width} ${sr.height}`); svg.innerHTML = ""; items = [];
+  const hx = sr.width/2, hy = hr.top - sr.top + hr.height*0.535;
+  chipEls.forEach((c,i) => {
+    const r = c.getBoundingClientRect(), left = i%2 === 0, k = i>>1;
+    const sx = hx + (left ? -hr.width*0.17 + k*hr.width*0.04 : hr.width*0.17 - k*hr.width*0.04);
+    const ex = left ? r.right - sr.left : r.left - sr.left, ey = r.top - sr.top + r.height/2;
+    const gr = mk("linearGradient", {id:"tg"+i, gradientUnits:"userSpaceOnUse", x1:sx, y1:hy, x2:ex, y2:ey});
+    gr.append(mk("stop",{offset:0,"stop-color":"#FFD9A0"}), mk("stop",{offset:1,"stop-color":"#FF6A10","stop-opacity":".85"}));
+    const gl = mk("path",{fill:"none",stroke:"#FF7A1A","stroke-opacity":".22","stroke-width":9,"stroke-linecap":"round"});
+    const b  = mk("path",{fill:"none",stroke:`url(#tg${i})`,"stroke-width":1.7,"stroke-linecap":"round"});
+    const dg = mk("circle",{cx:ex,cy:ey,r:9,fill:"#FF8A22","fill-opacity":".3"}), dot = mk("circle",{cx:ex,cy:ey,r:3,fill:"#FFE9C8"});
+    svg.append(gr,gl,b,dg,dot);
+    items.push({ps:[gl,b],sx,sy:hy,ex,ey,dir:left?1:-1,k:i});
+  });
+  draw(0);
+}
+function draw(t){
+  items.forEach(it => {
+    boost[it.k] *= .96;
+    const a = t*.0016 + it.k*.8, w = Math.sin(a)*(4 + boost[it.k]*16);
+    const d = `M${it.sx} ${it.sy}C${it.sx+w} ${it.sy+(it.ey-it.sy)*.6} ${it.ex+it.dir*50+Math.cos(a*.9)*5} ${it.ey+Math.sin(a)*4} ${it.ex} ${it.ey}`;
+    it.ps.forEach(p => p.setAttribute("d", d));
+  });
+}
+
+// ====== частицы в воде ======
+const cv = $("#fx"), cx = cv.getContext("2d"); let P = [];
+function fit(){ cv.width = innerWidth; cv.height = innerHeight; P = Array.from({length:46},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.5+.4,s:Math.random()*.25+.05,p:Math.random()*6.3,o:Math.random()*.5+.15})); }
+function parts(t){
+  cx.clearRect(0,0,cv.width,cv.height);
+  P.forEach(q => { q.y -= q.s; if(q.y < -5) q.y = cv.height+5;
+    cx.beginPath(); cx.arc(q.x+Math.sin(t*.0006+q.p)*8, q.y, q.r, 0, 6.3);
+    cx.fillStyle = `rgba(255,200,140,${q.o})`; cx.fill(); });
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(t){ draw(t); parts(t); if(!still) requestAnimationFrame(loop); }
+fit(); addEventListener("resize", fit);
+new ResizeObserver(build).observe(stage);
+window.addEventListener("load", () => { build(); requestAnimationFrame(loop); });
+</script>
+</body>
+</html>
