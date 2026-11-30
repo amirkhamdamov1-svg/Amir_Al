@@ -55,7 +55,10 @@ async def _tts(text, voice):
 def tts():
     text = ((request.get_json(silent=True) or {}).get("text") or "").strip()
     text = re.sub(r"[*`#_]", "", text)
-    text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)[:1500]
+    text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
+    # ОГРАНИЧЕНИЕ ДЛИНЫ ОЗВУЧКИ: всего 300 символов, чтобы голос генерировался мгновенно
+    text = text[:300]
+    
     if not text:
         return jsonify(detail="Пустой текст"), 400
     try:
@@ -139,17 +142,18 @@ def chat():
         }]
         model = VISION_MODEL
     try:
-        # ДОБАВИЛ TIMEOUT, чтобы сервер не висел, если Groq тормозит
+        # ОГРАНИЧИВАЕМ ДЛИНУ ОТВЕТА И ВРЕМЯ ОЖИДАНИЯ ДЛЯ УСКОРЕНИЯ
         r = client.chat.completions.create(
             model=model,
-            temperature=0.8,
+            temperature=0.7, # Чуть уменьшили температуру для большей четкости
             messages=[{"role": "system", "content": SYSTEM}] + history,
-            timeout=15.0  # Ждем ответа максимум 15 секунд
+            max_tokens=250, # Ограничиваем ответ, чтобы не писал простыни
+            timeout=10.0  # Ждем максимум 10 секунд
         )
         return jsonify(reply=clean(r.choices[0].message.content))
     except Exception as e:
         print("CHAT ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail=f"Нейросеть задумалась или произошла ошибка. Попробуйте еще раз."), 502
+        return jsonify(detail=f"Нейросеть задумалась. Попробуйте еще раз."), 502
 
 @app.post("/api/image")
 def image():
