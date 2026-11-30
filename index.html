@@ -181,41 +181,41 @@ function sync(){ const has = inp.value.trim().length > 0; micI.style.display = h
 inp.addEventListener("input", sync); sync();
 function typing(){ const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>"; chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"}); return t; }
 
-// Озвучка: читает ответы вслух
+// Озвучка: читает ответы вслух (СЕРВЕР + РЕЗЕРВНЫЙ ГОЛОС VOICERSS)
 let audio = null;
 function stopVoice(){ 
     if(audio){ audio.pause(); audio = null; } 
     if(window.speechSynthesis) speechSynthesis.cancel(); 
 }
 
-function browserSay(t){ 
-    if(!window.speechSynthesis) return; 
-    const u = new SpeechSynthesisUtterance(t); 
-    u.lang = "ru-RU"; 
-    
-    // Ищем русский голос, который НЕ является Google
-    const voices = window.speechSynthesis.getVoices();
-    const myVoice = voices.find(v => v.lang.includes('ru') && !v.name.includes('Google'));
-    
-    if (myVoice) {
-        u.voice = myVoice;
-    }
-    speechSynthesis.speak(u); 
-}
-
 async function say(t){
     if(!speakOn || !t) return; 
     stopVoice();
+    
     try {
-        // Пытаемся получить голос с вашего сервера (app.py)
-        const url = URL.createObjectURL(await (await api("/api/tts", {text:t})).blob());
+        stEl.textContent = "Генерирую голос...";
+        // Пытаемся получить ваш голос с основного сервера (Render)
+        const response = await api("/api/tts", {text:t});
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        
         audio = new Audio(url);
         stEl.textContent = "Говорю…";
         audio.onended = audio.onerror = () => { stEl.textContent = "Готов слушать"; URL.revokeObjectURL(url); };
         await audio.play();
-    } catch(_) { 
-        // Если сервер не ответил, включаем браузерный голос (без Google)
-        browserSay(t); 
+    } catch(e) { 
+        // Если сервер не ответил, включаем голос VoiceRSS (Ксения)
+        console.log("Основной сервер не ответил, включаем резервный голос VoiceRSS");
+        stEl.textContent = "Резервный голос...";
+        
+        const apiKey = "f74186b01fe34717a1935083f8fb8e06"; // ВАШ КЛЮЧ
+        const voice = "ru-ru-Xenia"; 
+        const url = `https://api.voicerss.org/?key=${apiKey}&hl=${voice}&src=${encodeURIComponent(t.substring(0, 500))}`;
+        
+        audio = new Audio(url);
+        audio.onended = () => { stEl.textContent = "Готов слушать"; };
+        audio.onerror = () => { stEl.textContent = "Ошибка озвучки"; };
+        await audio.play();
     }
 }
 
@@ -282,7 +282,7 @@ btn.onclick = () => {
   stopVoice(); rec.start();
 };
 
-// Загружаем голоса заранее при запуске
+// Загружаем голоса заранее при запуске (нужно только для микрофона)
 if (window.speechSynthesis) {
     window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
 }
