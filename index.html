@@ -175,21 +175,37 @@ function add(text, who){
   d.className = "msg " + who; d.textContent = text;
   chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"}); return d;
 }
+
+// ЗАЩИТА ОТ ДВОЙНОЙ ОТПРАВКИ
+let isSending = false; 
+
 async function send(text){
   text = (text || "").trim(); if(!text) return;
+  if(isSending) return; // Если уже отправляем — ничего не делаем
+  isSending = true; // Ставим замок
+  
   add(text,"me"); inp.value = "";
   const t = document.createElement("div");
   t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
   chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
-  let ans; try { ans = await askModel(text); } catch(e){ ans = "Что-то пошло не так. Попробуйте ещё раз."; }
-  t.remove(); add(ans,"bot");
+  
+  let ans; 
+  try { 
+      ans = await askModel(text); 
+  } catch(e){ 
+      ans = "Что-то пошло не так. Попробуйте ещё раз."; 
+  }
+  
+  t.remove(); 
+  add(ans,"bot");
+  isSending = false; // Снимаем замок после получения ответа
 }
 inp.addEventListener("keydown", e => { if(e.key === "Enter") send(inp.value); });
 add("Привет. Как у вас дела? Чем займёмся?", "bot");
 
 // ====== Ink: голос, камера, озвучка, рисование ======
 let speakOn = false, drawOn = false;
-const tDraw = $("#tDraw"), tSpeak = $("#tSpeak"), micI = $("#micBtn"), sendI = $("#sendBtn"), arrI = $("#arr"), stEl = $("#st");
+const tDraw = $("#tDraw"), tSpeak = $("#tSpeak"), micI = $("#micBtn"), sendI = $("#sendBtn"), stEl = $("#st");
 function sync(){ 
     const has = inp.value.trim().length > 0; 
     micI.style.display = has ? "none" : "grid"; 
@@ -255,6 +271,9 @@ async function askAboutPhoto(dataUrl, text){
 
 send = async function(text){
   text = (text || "").trim(); if(!text) return;
+  if(isSending) return; // Защита от двойной отправки здесь тоже
+  isSending = true;
+  
   add(text, "me"); inp.value = ""; sync();
   const t = typing(); let ans, img = null;
   try {
@@ -264,6 +283,7 @@ send = async function(text){
   t.remove(); const m = add(ans, "bot");
   if(img){ const im = new Image(); im.src = img; im.className = "gen"; m.append(im); }
   say(ans);
+  isSending = false;
 };
 
 // Камера
