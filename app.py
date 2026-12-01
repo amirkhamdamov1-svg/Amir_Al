@@ -3,6 +3,8 @@ import re
 import random
 import asyncio
 import requests
+import sqlite3
+import uuid
 from pathlib import Path
 from urllib.parse import quote
 
@@ -11,6 +13,17 @@ from openai import OpenAI
 
 HERE = Path(__file__).parent
 app = Flask(__name__)
+
+# --- ИНИЦИАЛИЗАЦИЯ БАЗЫ ДАННЫХ ---
+def init_db():
+    conn = sqlite3.connect('memory.db')
+    c = conn.cursor()
+    c.execute('''CREATE TABLE IF NOT EXISTS history
+                 (session_id TEXT, role TEXT, content TEXT)''')
+    conn.commit()
+    conn.close()
+
+init_db()
 
 client = OpenAI(
     api_key=os.environ["GROQ_API_KEY"],
@@ -56,9 +69,7 @@ def tts():
     text = ((request.get_json(silent=True) or {}).get("text") or "").strip()
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
-    
-    # ОГРАНИЧЕНИЕ ДЛИНЫ ОЗВУЧКИ: 1000 символов
-    text = text[:1000]
+    text = text[:1000] # ОГРАНИЧЕНИЕ ДЛИНЫ ОЗВУЧКИ: 1000 символов
     
     if not text:
         return jsonify(detail="Пустой текст"), 400
@@ -129,12 +140,16 @@ def index():
 @app.post("/api/chat")
 def chat():
     data = request.get_json(silent=True) or {}
-    history = (data.get("messages") or [])[-30:]
+    # Получаем ID сессии из запроса (если нет, генерируем новый)
+    session_id = data.get("session_id") or str(uuid.uuid4())
+    
+    messages = data.get("messages") or []
     image = data.get("image")
     model = MODEL
-    if image and history:
-        last = history[-1]
-        history = history[:-1] + [{
+
+    if image and messages:
+        last = messages[-1]
+        messages = messages[:-1] + [{
             "role": "user",
             "content": [
                 {"type": "image_url", "image_url": {"url": image}},
@@ -142,18 +157,42 @@ def chat():
             ],
         }]
         model = VISION_MODEL
+
     try:
+        # Достаем старую историю из базы данных для этого пользователя (последние 20 сообщений)
+        conn = sqlite3.connect('memory.db')
+        c = conn.cursor()
+        c.execute("SELECT role, content FROM history WHERE session_id = ? ORDER BY rowid ASC LIMIT 20", (session_id,))
+        old_history = [{"role": row[0], "content": row[1]} for row in c.fetchall()]
+        conn.close()
+
+        # Объединяем старую историю с новой
+        full_messages = [{"role": "system", "content": SYSTEM}] + old_history + messages
+
         r = client.chat.completions.create(
             model=model,
             temperature=0.7,
-            messages=[{"role": "system", "content": SYSTEM}] + history,
-            max_tokens=250, # Ограничиваем ответ, чтобы не писал простыни
-            timeout=10.0  # Ждем максимум 10 секунд
+            messages=full_messages,
+            max_tokens=250, 
+            timeout=15.0 
         )
-        return jsonify(reply=clean(r.choices[0].message.content))
+        reply = clean(r.choices[0].message.content)
+
+        # Сохраняем в базу данных новое сообщение пользователя и ответ бота
+        conn = sqlite3.connect('memory.db')
+        c = conn.cursor()
+        user_text = messages[-1]["content"] if isinstance(messages[-1]["content"], str) else "[Фото]"
+        c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "user", user_text))
+        c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "assistant", reply))
+        conn.commit()
+        conn.close()
+
+        # Возвращаем ответ и session_id, чтобы фронтенд его запомнил
+        return jsonify(reply=reply, session_id=session_id)
+        
     except Exception as e:
         print("CHAT ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail=f"Нейросеть задумалась. Попробуйте еще раз."), 502
+        return jsonify(detail="Нейросеть задумалась. Попробуйте еще раз."), 502
 
 @app.post("/api/image")
 def image():
