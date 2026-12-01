@@ -55,17 +55,18 @@ header .hd small{font-size:12px;color:var(--muted);margin-top:3px}
 .tools{display:flex;gap:8px}
 .bar .tool{width:auto;height:auto;display:block;font:inherit;font-size:13.5px;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;box-shadow:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s}
 .bar .tool.on{border-color:var(--acc);color:var(--acc2);box-shadow:0 0 16px rgba(255,106,16,.35)}
-.row{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:28px;padding:6px 6px 6px 8px}
+.row{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:28px;padding:6px 6px 6px 8px}
 .row:focus-within{border-color:var(--acc)}
 .bar .row input,.bar .row input:focus{flex:1;min-width:0;background:none;border:0;border-radius:0;padding:10px 4px}
 .bar .cam{width:40px;height:40px;border-radius:50%;background:none;box-shadow:none;color:#A08A78}
-.bar #send{width:46px;height:46px;border-radius:50%;flex:none}
-.bar #send.rec{animation:rp 1.2s infinite}
+.bar #micBtn, .bar #sendBtn { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: linear-gradient(135deg,#FFA040,#FF5A0A); border: none; color: white; }
+.bar #micBtn.rec { animation: rp 1.2s infinite; }
 @keyframes rp{0%{box-shadow:0 0 0 0 rgba(255,106,16,.75)}100%{box-shadow:0 0 0 18px rgba(255,106,16,0)}}
 .gen{display:block;max-width:100%;border-radius:12px;margin-top:8px}
 .me .gen{margin:0}
 .lnk{margin-left:auto;font-size:13px;font-weight:550;color:var(--acc2);border:1px solid rgba(255,122,26,.5);border-radius:999px;padding:6px 14px;text-decoration:none;box-shadow:0 0 14px rgba(255,106,16,.25)}
 .clr{margin-left:8px}
+input, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 </style>
 </head>
 <body>
@@ -116,7 +117,10 @@ header .hd small{font-size:12px;color:var(--muted);margin-top:3px}
   <div class="row">
     <button class="cam" id="cam" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
     <input id="inp" type="text" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off">
-    <button id="send" aria-label="Голос или отправить"><svg id="mic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg id="arr" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    
+    <button id="micBtn" aria-label="Голос"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    
+    <button id="sendBtn" aria-label="Отправить" style="display:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
   <input type="file" id="file" accept="image/*" hidden>
 </div>
@@ -133,7 +137,6 @@ const CHIPS = [
 
 // ====== НЕЙРОСЕТЬ: запросы к серверу (app.py) ======
 const history = [];
-// Генерируем или берем ID сессии из памяти браузера
 let sessionId = localStorage.getItem("ink_session_id");
 if (!sessionId) {
     sessionId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
@@ -148,14 +151,11 @@ async function api(path, body){
 async function askModel(text){
   history.push({role:"user", content:text});
   try {
-    // Отправляем sessionId на сервер, чтобы он помнил историю
     const {reply, session_id} = await (await api("/api/chat", {messages:history, session_id: sessionId})).json();
-    
     if(session_id) {
         sessionId = session_id;
         localStorage.setItem("ink_session_id", sessionId);
     }
-    
     history.push({role:"assistant", content:reply});
     return reply;
   } catch(e){ history.pop(); throw e; }
@@ -184,18 +184,21 @@ async function send(text){
   let ans; try { ans = await askModel(text); } catch(e){ ans = "Что-то пошло не так. Попробуйте ещё раз."; }
   t.remove(); add(ans,"bot");
 }
-$("#send").onclick = () => send(inp.value);
 inp.addEventListener("keydown", e => { if(e.key === "Enter") send(inp.value); });
 add("Привет. Как у вас дела? Чем займёмся?", "bot");
 
 // ====== Ink: голос, камера, озвучка, рисование ======
 let speakOn = false, drawOn = false;
-const tDraw = $("#tDraw"), tSpeak = $("#tSpeak"), btn = $("#send"), micI = $("#mic"), arrI = $("#arr"), stEl = $("#st");
-function sync(){ const has = inp.value.trim().length > 0; micI.style.display = has ? "none" : "block"; arrI.style.display = has ? "block" : "none"; }
+const tDraw = $("#tDraw"), tSpeak = $("#tSpeak"), micI = $("#micBtn"), sendI = $("#sendBtn"), arrI = $("#arr"), stEl = $("#st");
+function sync(){ 
+    const has = inp.value.trim().length > 0; 
+    micI.style.display = has ? "none" : "grid"; 
+    sendI.style.display = has ? "grid" : "none"; 
+}
 inp.addEventListener("input", sync); sync();
 function typing(){ const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>"; chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"}); return t; }
 
-// Озвучка: читает ответы вслух (СЕРВЕР + РЕЗЕРВНЫЙ ГОЛОС VOICERSS)
+// Озвучка
 let audio = null;
 function stopVoice(){ 
     if(audio){ audio.pause(); audio = null; } 
@@ -233,11 +236,11 @@ async function say(t){
 
 tSpeak.onclick = () => { speakOn = !speakOn; tSpeak.classList.toggle("on", speakOn); if(!speakOn) stopVoice(); else say("Озвучка включена"); };
 
-// Рисовать: следующее сообщение станет запросом на картинку
+// Рисовать
 function drawOff(){ drawOn = false; tDraw.classList.remove("on"); inp.placeholder = "Напиши или скажи…"; }
 tDraw.onclick = () => { drawOn = !drawOn; tDraw.classList.toggle("on", drawOn); inp.placeholder = drawOn ? "Опиши, что нарисовать…" : "Напиши или скажи…"; inp.focus(); };
 
-// ====== НЕЙРОСЕТЬ: картинки и фото ======
+// Картинки
 async function drawImage(prompt){
   const blob = await (await api("/api/image", {prompt})).blob();
   return URL.createObjectURL(blob);
@@ -249,7 +252,6 @@ async function askAboutPhoto(dataUrl, text){
   history.push({role:"user", content:"[фото] " + text}, {role:"assistant", content:reply});
   return reply;
 }
-// =============================================
 
 send = async function(text){
   text = (text || "").trim(); if(!text) return;
@@ -280,18 +282,35 @@ $("#file").onchange = e => {
   rd.readAsDataURL(f); e.target.value = "";
 };
 
-// Голос: микрофон, когда поле пустое; отправка, когда есть текст
+// Микрофон (как в GPT)
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, listening = false;
-btn.onclick = () => {
-  if(inp.value.trim()) return send(inp.value);
+sendI.onclick = () => send(inp.value);
+
+micI.onclick = () => {
   if(!SR){ add("Голосовой ввод не поддерживается в этом браузере. Попробуй Chrome.", "bot"); return; }
-  if(listening){ rec.stop(); return; }
-  rec = new SR(); rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
-  rec.onstart = () => { listening = true; btn.classList.add("rec"); stEl.textContent = "Слушаю…"; };
-  rec.onresult = e => { inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); sync(); if(e.results[e.results.length-1].isFinal){ const v = inp.value; setTimeout(() => send(v), 250); } };
-  rec.onerror = () => { add("Не получилось включить микрофон. Разреши доступ к нему в настройках браузера.", "bot"); };
-  rec.onend = () => { listening = false; btn.classList.remove("rec"); stEl.textContent = "Готов слушать"; };
-  stopVoice(); rec.start();
+  if(listening){ if(rec) rec.stop(); return; }
+  
+  try {
+    rec = new SR(); rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
+    rec.onstart = () => { listening = true; micI.classList.add("rec"); stEl.textContent = "Слушаю…"; };
+    rec.onresult = e => { 
+        inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); 
+        sync(); 
+        if(e.results[e.results.length-1].isFinal){ 
+            const v = inp.value; 
+            setTimeout(() => { if(v.trim()) send(v); }, 250); 
+        } 
+    };
+    rec.onerror = (event) => { 
+        if (event.error !== 'no-speech' && event.error !== 'aborted') {
+            add("Ошибка микрофона: " + event.error, "bot"); 
+        }
+    };
+    rec.onend = () => { listening = false; micI.classList.remove("rec"); stEl.textContent = "Готов слушать"; };
+    stopVoice(); rec.start();
+  } catch(e) {
+    add("Не удалось запустить микрофон.", "bot");
+  }
 };
 
 if (window.speechSynthesis) {
@@ -331,7 +350,7 @@ $("#clr").onclick = () => { chat.innerHTML = ""; history.length = 0; stopVoice()
   put("marg", h);
 })();
 
-// ====== светящиеся нити от медузы к карточкам ======
+// ====== светящиеся нити ======
 const NS = "http://www.w3.org/2000/svg", svg = $("#tent"), stage = $("#stage"), hero = $("#hero");
 let items = [];
 const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for(const k in a) e.setAttribute(k, a[k]); return e; };
@@ -362,7 +381,7 @@ function draw(t){
   });
 }
 
-// ====== частицы в воде ======
+// ====== частицы ======
 const cv = $("#fx"), cx = cv.getContext("2d"); let P = [];
 function fit(){ cv.width = innerWidth; cv.height = innerHeight; P = Array.from({length:46},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.5+.4,s:Math.random()*.25+.05,p:Math.random()*6.3,o:Math.random()*.5+.15})); }
 function parts(t){
