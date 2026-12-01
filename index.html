@@ -133,6 +133,13 @@ const CHIPS = [
 
 // ====== НЕЙРОСЕТЬ: запросы к серверу (app.py) ======
 const history = [];
+// Генерируем или берем ID сессии из памяти браузера
+let sessionId = localStorage.getItem("ink_session_id");
+if (!sessionId) {
+    sessionId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    localStorage.setItem("ink_session_id", sessionId);
+}
+
 async function api(path, body){
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
   if(!r.ok){ let d = "Ошибка сервера (" + r.status + ")"; try { d = (await r.json()).detail || d; } catch(_){} throw new Error(d); }
@@ -141,7 +148,14 @@ async function api(path, body){
 async function askModel(text){
   history.push({role:"user", content:text});
   try {
-    const {reply} = await (await api("/api/chat", {messages:history})).json();
+    // Отправляем sessionId на сервер, чтобы он помнил историю
+    const {reply, session_id} = await (await api("/api/chat", {messages:history, session_id: sessionId})).json();
+    
+    if(session_id) {
+        sessionId = session_id;
+        localStorage.setItem("ink_session_id", sessionId);
+    }
+    
     history.push({role:"assistant", content:reply});
     return reply;
   } catch(e){ history.pop(); throw e; }
@@ -194,7 +208,6 @@ async function say(t){
     
     try {
         stEl.textContent = "Генерирую голос...";
-        // Пытаемся получить ваш голос с основного сервера (Render)
         const response = await api("/api/tts", {text:t});
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
@@ -204,11 +217,10 @@ async function say(t){
         audio.onended = audio.onerror = () => { stEl.textContent = "Готов слушать"; URL.revokeObjectURL(url); };
         await audio.play();
     } catch(e) { 
-        // Если сервер не ответил, включаем голос VoiceRSS (Ксения)
         console.log("Основной сервер не ответил, включаем резервный голос VoiceRSS");
         stEl.textContent = "Резервный голос...";
         
-        const apiKey = "f74186b01fe34717a1935083f8fb8e06"; // ВАШ КЛЮЧ
+        const apiKey = "f74186b01fe34717a1935083f8fb8e06"; 
         const voice = "ru-ru-Xenia"; 
         const url = `https://api.voicerss.org/?key=${apiKey}&hl=${voice}&src=${encodeURIComponent(t.substring(0, 500))}`;
         
@@ -233,7 +245,7 @@ async function drawImage(prompt){
 async function askAboutPhoto(dataUrl, text){
   text = text || "Что на этом фото?";
   const msgs = history.concat([{role:"user", content:text}]);
-  const {reply} = await (await api("/api/chat", {messages:msgs, image:dataUrl})).json();
+  const {reply} = await (await api("/api/chat", {messages:msgs, image:dataUrl, session_id: sessionId})).json();
   history.push({role:"user", content:"[фото] " + text}, {role:"assistant", content:reply});
   return reply;
 }
@@ -282,21 +294,19 @@ btn.onclick = () => {
   stopVoice(); rec.start();
 };
 
-// Загружаем голоса заранее при запуске (нужно только для микрофона)
 if (window.speechSynthesis) {
     window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
 }
 
-// ====== ВНЕШНЯЯ ССЫЛКА: впиши адрес и название кнопки ======
+// ====== ВНЕШНЯЯ ССЫЛКА ======
 const LINK = { url: "", label: "Открыть" };
-// =========================================================
 const lnk = $("#lnk"); lnk.textContent = LINK.label;
 if(LINK.url) lnk.href = LINK.url; else lnk.onclick = e => { e.preventDefault(); add("Ссылка пока не задана. Впиши адрес в LINK.url в коде.", "bot"); };
 
 // Очистить чат
 $("#clr").onclick = () => { chat.innerHTML = ""; history.length = 0; stopVoice(); drawOff(); add("Привет! Чем займёмся?", "bot"); };
 
-// ====== медуза рисуется кодом, картинки не нужны ======
+// ====== медуза рисуется кодом ======
 (function(){
   let s = 11; const rnd = () => (s = (s*16807) % 2147483647) / 2147483647;
   const U = (a,b) => a + rnd()*(b-a), f = n => n.toFixed(1);
