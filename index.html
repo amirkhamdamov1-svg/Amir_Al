@@ -333,10 +333,6 @@ micI.onclick = (e) => {
     rec.onresult = e => { 
         inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); 
         sync(); 
-        if(e.results[e.results.length-1].isFinal){ 
-            const v = inp.value; 
-            setTimeout(() => { if(v.trim()) send(v); }, 250); 
-        } 
     };
     
     rec.onerror = (event) => { 
@@ -352,11 +348,7 @@ micI.onclick = (e) => {
         listening = false; 
         micI.classList.remove("rec"); 
         stEl.textContent = "Готов слушать"; 
-        
-        if(inp.value.trim()) {
-            const v = inp.value;
-            setTimeout(() => { if(v.trim()) send(v); }, 200);
-        }
+        // Текст остался в поле ввода. Отправлять его мы будем вручную.
     };
     
     stopVoice(); 
