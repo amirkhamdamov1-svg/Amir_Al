@@ -115,12 +115,12 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
 <div class="bar">
   <div class="tools"><button class="tool" id="tDraw">Рисовать</button><button class="tool" id="tSpeak">Озвучка</button></div>
   <div class="row">
-    <button class="cam" id="cam" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
+    <button class="cam" id="cam" type="button" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
     <input id="inp" type="text" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off">
     
-    <button id="micBtn" aria-label="Голос"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button id="micBtn" type="button" aria-label="Голос"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     
-    <button id="sendBtn" aria-label="Отправить" style="display:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    <button id="sendBtn" type="button" aria-label="Отправить" style="display:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
   <input type="file" id="file" accept="image/*" hidden>
 </div>
@@ -282,17 +282,34 @@ $("#file").onchange = e => {
   rd.readAsDataURL(f); e.target.value = "";
 };
 
-// Микрофон (как в GPT)
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null, listening = false;
+// Микрофон (как в GPT: 1 тап - вкл, 2 тап - выкл)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; 
+let rec = null, listening = false;
+
 sendI.onclick = () => send(inp.value);
 
-micI.onclick = () => {
+micI.onclick = (e) => {
+  e.preventDefault(); 
+  
+  if(listening){ 
+    if(rec) rec.stop(); 
+    return; 
+  }
+  
   if(!SR){ add("Голосовой ввод не поддерживается в этом браузере. Попробуй Chrome.", "bot"); return; }
-  if(listening){ if(rec) rec.stop(); return; }
   
   try {
-    rec = new SR(); rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
-    rec.onstart = () => { listening = true; micI.classList.add("rec"); stEl.textContent = "Слушаю…"; };
+    rec = new SR(); 
+    rec.lang = "ru-RU"; 
+    rec.interimResults = true; 
+    rec.continuous = false;
+    
+    rec.onstart = () => { 
+        listening = true; 
+        micI.classList.add("rec"); 
+        stEl.textContent = "Слушаю…"; 
+    };
+    
     rec.onresult = e => { 
         inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); 
         sync(); 
@@ -301,14 +318,30 @@ micI.onclick = () => {
             setTimeout(() => { if(v.trim()) send(v); }, 250); 
         } 
     };
+    
     rec.onerror = (event) => { 
         if (event.error !== 'no-speech' && event.error !== 'aborted') {
             add("Ошибка микрофона: " + event.error, "bot"); 
         }
+        listening = false;
+        micI.classList.remove("rec");
+        stEl.textContent = "Готов слушать";
     };
-    rec.onend = () => { listening = false; micI.classList.remove("rec"); stEl.textContent = "Готов слушать"; };
-    stopVoice(); rec.start();
-  } catch(e) {
+    
+    rec.onend = () => { 
+        listening = false; 
+        micI.classList.remove("rec"); 
+        stEl.textContent = "Готов слушать"; 
+        
+        if(inp.value.trim()) {
+            const v = inp.value;
+            setTimeout(() => { if(v.trim()) send(v); }, 200);
+        }
+    };
+    
+    stopVoice(); 
+    rec.start();
+  } catch(err) {
     add("Не удалось запустить микрофон.", "bot");
   }
 };
