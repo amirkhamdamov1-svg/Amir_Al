@@ -41,7 +41,6 @@ LANG_RULE = (
     "пользователь пишет целыми предложениями на этом языке или прямо просит об этом."
 )
 
-# ---------- БАЗОВЫЙ ПРОМПТ И ХАРАКТЕРЫ (НОВОЕ) ----------
 DEFAULT_SYSTEM = os.environ.get(
     "SYSTEM_PROMPT",
     "Ты Ink — умный и живой собеседник. Отвечай как нормальный человек: "
@@ -77,7 +76,7 @@ def tts():
     text = ((request.get_json(silent=True) or {}).get("text") or "").strip()
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
-    text = text[:1000] # ОГРАНИЧЕНИЕ ДЛИНЫ ОЗВУЧКИ: 1000 символов
+    text = text[:1000] 
     
     if not text:
         return jsonify(detail="Пустой текст"), 400
@@ -145,23 +144,16 @@ def index():
     html = (HERE / "index.html").read_text(encoding="utf-8")
     return Response(html, mimetype="text/html")
 
-# ---------- ОСНОВНОЙ ЧАТ (С ПАМЯТЬЮ И ИНКОГНИТО) ----------
 @app.post("/api/chat")
 def chat():
     data = request.get_json(silent=True) or {}
-    
-    # Получаем ID сессии и личность (персону)
     session_id = data.get("session_id") or str(uuid.uuid4())
     persona = data.get("persona", "default")
-    
-    # Проверяем, не включен ли режим инкогнито (фронтенд шлет ID, начинающийся на 'incog-')
     is_incognito = session_id.startswith("incog-")
     
     messages = data.get("messages") or []
     image = data.get("image")
     model = MODEL
-
-    # Выбираем нужный системный промпт
     system_prompt = PERSONAS.get(persona, DEFAULT_SYSTEM)
 
     if image and messages:
@@ -176,7 +168,6 @@ def chat():
         model = VISION_MODEL
 
     try:
-        # Если это не инкогнито, достаем старую историю из базы
         old_history = []
         if not is_incognito:
             conn = sqlite3.connect('memory.db')
@@ -185,7 +176,6 @@ def chat():
             old_history = [{"role": row[0], "content": row[1]} for row in c.fetchall()]
             conn.close()
 
-        # Объединяем системный промпт, старую историю (если есть) и новые сообщения
         full_messages = [{"role": "system", "content": system_prompt}] + old_history + messages
 
         r = client.chat.completions.create(
@@ -197,7 +187,6 @@ def chat():
         )
         reply = clean(r.choices[0].message.content)
 
-        # Сохраняем в базу данных только если это НЕ инкогнито
         if not is_incognito:
             conn = sqlite3.connect('memory.db')
             c = conn.cursor()
@@ -245,7 +234,6 @@ def image():
                 ],
             )
             en = clean(r.choices[0].message.content)
-            print("TRANSLATE:", repr(prompt[:80]), "->", repr(en[:150]), flush=True)
             if en:
                 break
         except Exception as e:
@@ -263,8 +251,7 @@ def image():
         return jsonify(detail=UNAVAILABLE_MSG), 503
 
     if not POLLINATIONS_KEY:
-        print("POLLINATIONS ERROR: API key is missing", flush=True)
-        return jsonify(detail="Ключ Pollinations не найден в настройках Render."), 500
+        return jsonify(detail="Ключ Pollinations не найден."), 500
 
     try:
         encoded_prompt = quote(en)
@@ -276,18 +263,18 @@ def image():
         if resp.status_code == 200:
             return Response(resp.content, mimetype="image/jpeg")
         else:
-            print(f"POLLINATIONS API ERROR: {resp.status_code} - {resp.text[:300]}", flush=True)
-            return jsonify(detail=f"Ошибка сервиса картинок (Код: {resp.status_code}). Попробуйте еще раз."), 502
+            return jsonify(detail=f"Ошибка сервиса картинок."), 502
             
     except requests.exceptions.RequestException as e:
-        print("POLLINATIONS NETWORK ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail="Ошибка сети при создании картинки. Попробуйте позже."), 502
+        return jsonify(detail="Ошибка сети."), 502
 
 @app.get("/manifest.json")
 def manifest():
     return jsonify(
         name="Ink", 
         short_name="Ink", 
+        description="Умный ИИ-ассистент Ink с голосовым вводом и памятью.", # <-- ДОБАВЛЕНО ДЛЯ УСТАНОВКИ
+        lang="ru",
         start_url="/", 
         display="standalone",
         background_color="#0b0d17", 
@@ -315,6 +302,12 @@ def icon():
            '<text x="256" y="330" font-size="260" font-family="sans-serif" '
            'font-weight="700" text-anchor="middle" fill="#8b7cff">I</text></svg>')
     return Response(svg, mimetype="image/svg+xml")
+
+# --- ДОБАВЛЕНО ДЛЯ УСТАНОВКИ ПРИЛОЖЕНИЯ ---
+@app.get("/sw.js")
+def service_worker():
+    js_code = "self.addEventListener('fetch', function(event) {});"
+    return Response(js_code, mimetype="application/javascript")
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
