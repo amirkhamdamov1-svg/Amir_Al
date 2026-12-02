@@ -41,7 +41,8 @@ LANG_RULE = (
     "пользователь пишет целыми предложениями на этом языке или прямо просит об этом."
 )
 
-SYSTEM = os.environ.get(
+# ---------- БАЗОВЫЙ ПРОМПТ И ХАРАКТЕРЫ (НОВОЕ) ----------
+DEFAULT_SYSTEM = os.environ.get(
     "SYSTEM_PROMPT",
     "Ты Ink — умный и живой собеседник. Отвечай как нормальный человек: "
     "естественно, по делу, без канцелярита и лишних оговорок, можно с лёгким "
@@ -49,6 +50,13 @@ SYSTEM = os.environ.get(
     "подробнее. Не повторяй вопрос, не извиняйся без причины. Если чего-то "
     "не знаешь, так и скажи.",
 ) + LANG_RULE
+
+PERSONAS = {
+    "default": DEFAULT_SYSTEM,
+    "pirate": "Ты пират. Отвечай с морским жаргоном (йо-хо-хо, сухопутная крыса, тысяча чертей, штурвал). Будь дерзким, но полезным." + LANG_RULE,
+    "sarcastic": "Ты язвительный и саркастичный ассистент. Отвечай с юмором, легкими подколами и иронией, но по сути вопроса всегда помогай." + LANG_RULE,
+    "teacher": "Ты строгий, но добрый учитель. Объясняй всё по полочкам, как для школьника, приводи примеры и хвали за старание." + LANG_RULE
+}
 
 # ---------- ГОЛОС ----------
 async def _tts(text, voice):
@@ -137,15 +145,24 @@ def index():
     html = (HERE / "index.html").read_text(encoding="utf-8")
     return Response(html, mimetype="text/html")
 
+# ---------- ОСНОВНОЙ ЧАТ (С ПАМЯТЬЮ И ИНКОГНИТО) ----------
 @app.post("/api/chat")
 def chat():
     data = request.get_json(silent=True) or {}
-    # Получаем ID сессии из запроса (если нет, генерируем новый)
+    
+    # Получаем ID сессии и личность (персону)
     session_id = data.get("session_id") or str(uuid.uuid4())
+    persona = data.get("persona", "default")
+    
+    # Проверяем, не включен ли режим инкогнито (фронтенд шлет ID, начинающийся на 'incog-')
+    is_incognito = session_id.startswith("incog-")
     
     messages = data.get("messages") or []
     image = data.get("image")
     model = MODEL
+
+    # Выбираем нужный системный промпт
+    system_prompt = PERSONAS.get(persona, DEFAULT_SYSTEM)
 
     if image and messages:
         last = messages[-1]
@@ -159,15 +176,17 @@ def chat():
         model = VISION_MODEL
 
     try:
-        # Достаем старую историю из базы данных для этого пользователя (последние 20 сообщений)
-        conn = sqlite3.connect('memory.db')
-        c = conn.cursor()
-        c.execute("SELECT role, content FROM history WHERE session_id = ? ORDER BY rowid ASC LIMIT 20", (session_id,))
-        old_history = [{"role": row[0], "content": row[1]} for row in c.fetchall()]
-        conn.close()
+        # Если это не инкогнито, достаем старую историю из базы
+        old_history = []
+        if not is_incognito:
+            conn = sqlite3.connect('memory.db')
+            c = conn.cursor()
+            c.execute("SELECT role, content FROM history WHERE session_id = ? ORDER BY rowid ASC LIMIT 20", (session_id,))
+            old_history = [{"role": row[0], "content": row[1]} for row in c.fetchall()]
+            conn.close()
 
-        # Объединяем старую историю с новой
-        full_messages = [{"role": "system", "content": SYSTEM}] + old_history + messages
+        # Объединяем системный промпт, старую историю (если есть) и новые сообщения
+        full_messages = [{"role": "system", "content": system_prompt}] + old_history + messages
 
         r = client.chat.completions.create(
             model=model,
@@ -178,16 +197,16 @@ def chat():
         )
         reply = clean(r.choices[0].message.content)
 
-        # Сохраняем в базу данных новое сообщение пользователя и ответ бота
-        conn = sqlite3.connect('memory.db')
-        c = conn.cursor()
-        user_text = messages[-1]["content"] if isinstance(messages[-1]["content"], str) else "[Фото]"
-        c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "user", user_text))
-        c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "assistant", reply))
-        conn.commit()
-        conn.close()
+        # Сохраняем в базу данных только если это НЕ инкогнито
+        if not is_incognito:
+            conn = sqlite3.connect('memory.db')
+            c = conn.cursor()
+            user_text = messages[-1]["content"] if isinstance(messages[-1]["content"], str) else "[Фото]"
+            c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "user", user_text))
+            c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "assistant", reply))
+            conn.commit()
+            conn.close()
 
-        # Возвращаем ответ и session_id, чтобы фронтенд его запомнил
         return jsonify(reply=reply, session_id=session_id)
         
     except Exception as e:
