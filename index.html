@@ -17,11 +17,19 @@ body{margin:0;min-height:100vh;color:var(--ink);background:#000;font:16px/1.5 -a
 .rays i:nth-child(1){left:6%;transform:rotate(12deg)}.rays i:nth-child(2){left:36%;width:26%;animation-delay:-5s;transform:rotate(-3deg)}.rays i:nth-child(3){left:60%;animation-delay:-9s;transform:rotate(-14deg)}
 @keyframes sw{50%{opacity:.45;translate:12px 0}}
 .app{position:relative;z-index:1;max-width:480px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:12px;padding:16px 18px 0}
+header{display:flex;align-items:center;gap:12px;padding:16px 18px 0;position:relative;z-index:10}
 .ic{width:34px;height:34px;flex:none;border-radius:10px;background:#0c0503;border:1px solid rgba(255,150,60,.45);box-shadow:0 0 18px rgba(255,106,16,.35)}
+header .hd{display:flex;flex-direction:column;line-height:1.15}
 header b{font-size:13px;font-weight:600;letter-spacing:.32em}
 header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
 header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#3DDC84;box-shadow:0 0 9px #3DDC84}
+
+/* Стили для шапки (персона, инкогнито) */
+.header-tools { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+.persona-select { background: var(--glass); color: var(--acc); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12px; outline: none; -webkit-appearance: none; }
+.incog-btn { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.5; transition: 0.2s; }
+.incog-btn.active { opacity: 1; filter: drop-shadow(0 0 8px #ff7a1a); }
+
 .stage{position:relative;margin:0 auto;max-width:340px}
 .hero{position:relative;width:100%;aspect-ratio:1/1}
 .hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle,rgba(255,110,20,.5),transparent 68%);filter:blur(22px);animation:pl 5s ease-in-out infinite}
@@ -37,20 +45,23 @@ header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#
 .chip span{font-size:14px;font-weight:550;letter-spacing:-.01em}
 .chip:active{transform:scale(.96);border-color:var(--acc);box-shadow:0 0 18px rgba(255,106,16,.4)}
 .chat{flex:1;padding:26px 18px 10px;display:flex;flex-direction:column;gap:16px}
-.msg{font-size:15.5px;max-width:88%;animation:pop .3s ease-out}
+.msg{font-size:15.5px;max-width:88%;animation:pop .3s ease-out;position:relative;}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 .bot::before{content:"INK";display:block;font-size:9px;font-weight:600;letter-spacing:.2em;color:var(--acc);margin-bottom:3px}
 .me{align-self:flex-end;background:var(--me);border:1px solid rgba(255,122,26,.32);padding:9px 14px;border-radius:14px 14px 3px 14px}
+
+/* Кнопка пересоздания */
+.regen-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; margin-top: 6px; background: none; border: none; padding: 0; }
+.regen-btn:hover { color: var(--acc); }
+
 .typing{display:flex;gap:4px;padding-top:6px}.typing s{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:dd 1s infinite}
 .typing s:nth-child(2){animation-delay:.15s}.typing s:nth-child(3){animation-delay:.3s}
 @keyframes dd{50%{transform:translateY(-4px);opacity:.35}}
-.bar{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#000 40%)}
+.bar{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#000 40%);z-index:10}
 .bar input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:13px 16px;outline:none}
 .bar input:focus{border-color:var(--acc)}
 .bar button{width:48px;height:48px;border:0;border-radius:14px;background:linear-gradient(135deg,#FFA040,#FF5A0A);display:grid;place-items:center;box-shadow:0 0 22px rgba(255,90,10,.55);cursor:pointer}
-header .hd{display:flex;flex-direction:column;line-height:1.15}
-header .hd small{font-size:12px;color:var(--muted);margin-top:3px}
-.clr{margin-left:auto;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:8px 2px;cursor:pointer}
+.clr{margin-left:8px;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:8px 2px;cursor:pointer}
 .bar{flex-direction:column;gap:10px}
 .tools{display:flex;gap:8px}
 .bar .tool{width:auto;height:auto;display:block;font:inherit;font-size:13.5px;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;box-shadow:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s}
@@ -65,15 +76,32 @@ header .hd small{font-size:12px;color:var(--muted);margin-top:3px}
 .gen{display:block;max-width:100%;border-radius:12px;margin-top:8px}
 .me .gen{margin:0}
 .lnk{margin-left:auto;font-size:13px;font-weight:550;color:var(--acc2);border:1px solid rgba(255,122,26,.5);border-radius:999px;padding:6px 14px;text-decoration:none;box-shadow:0 0 14px rgba(255,106,16,.25)}
-.clr{margin-left:8px}
 input, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Контекстное меню (Long-press) */
+.ctx-menu { position: fixed; background: rgba(15,10,8,0.95); border: 1px solid var(--acc); border-radius: 12px; padding: 6px; display: none; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.8); flex-direction: column; backdrop-filter: blur(10px); }
+.ctx-menu button { background: none; border: none; color: var(--ink); padding: 10px 16px; text-align: left; font-size: 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.ctx-menu button:active { background: rgba(255,122,26,0.2); }
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
 <div class="rays"><i></i><i></i><i></i></div>
 <div class="app">
-<header><svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><defs><radialGradient id="ig" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".55" stop-color="#FF8420"/><stop offset="1" stop-color="#C8420A"/></radialGradient></defs><path d="M7 22C5 11 11 6 18 6s13 5 11 16c-4 2-8 1-11 2-3-1-7 0-11-2Z" fill="url(#ig)"/><circle cx="14" cy="13" r="2" fill="#fff" opacity=".6"/><path d="M11 24q-1 4-2 6M15 25q0 4-1 7M21 25q0 4 1 7M25 24q1 4 2 6" stroke="#FFB45E" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg><div class="hd"><b id="name">INK</b><small id="st">Готов слушать</small></div><a class="lnk" id="lnk" target="_blank" rel="noopener noreferrer">Открыть</a><button class="clr" id="clr">Очистить</button></header>
+<header>
+  <svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><defs><radialGradient id="ig" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".55" stop-color="#FF8420"/><stop offset="1" stop-color="#C8420A"/></radialGradient></defs><path d="M7 22C5 11 11 6 18 6s13 5 11 16c-4 2-8 1-11 2-3-1-7 0-11-2Z" fill="url(#ig)"/><circle cx="14" cy="13" r="2" fill="#fff" opacity=".6"/><path d="M11 24q-1 4-2 6M15 25q0 4-1 7M21 25q0 4 1 7M25 24q1 4 2 6" stroke="#FFB45E" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg>
+  <div class="hd"><b id="name">INK</b><small id="st">Готов слушать</small></div>
+  <div class="header-tools">
+    <select id="personaSelect" class="persona-select">
+      <option value="default">🤖 Обычный</option>
+      <option value="pirate">🏴‍☠️ Пират</option>
+      <option value="sarcastic">😏 Сарказм</option>
+      <option value="teacher">👩‍🏫 Учитель</option>
+    </select>
+    <button class="incog-btn" id="incogBtn" title="Режим инкогнито">👻</button>
+  </div>
+  <button class="clr" id="clr">Очистить</button>
+</header>
 
 <div class="stage" id="stage">
   <div class="hero" id="hero">
@@ -117,13 +145,18 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
   <div class="row">
     <button class="cam" id="cam" type="button" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
     <input id="inp" type="text" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off">
-    
     <button id="micBtn" type="button" aria-label="Голос"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-    
     <button id="sendBtn" type="button" aria-label="Отправить" style="display:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
   <input type="file" id="file" accept="image/*" hidden>
 </div>
+</div>
+
+<!-- Контекстное меню -->
+<div class="ctx-menu" id="ctxMenu">
+  <button id="ctxCopy">📋 Копировать</button>
+  <button id="ctxSpeak">🗣 Озвучить</button>
+  <button id="ctxRegen">🔄 Пересоздать</button>
 </div>
 
 <script>
@@ -143,6 +176,11 @@ if (!sessionId) {
     localStorage.setItem("ink_session_id", sessionId);
 }
 
+let isIncognito = false; // Режим инкогнито
+let currentPersona = "default"; // Текущая личность
+let lastPrompt = ""; // Запоминаем последний вопрос для пересоздания
+let lastBotMessageEl = null; // Последнее сообщение бота (для контекстного меню)
+
 async function api(path, body){
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
   if(!r.ok){ let d = "Ошибка сервера (" + r.status + ")"; try { d = (await r.json()).detail || d; } catch(_){} throw new Error(d); }
@@ -151,8 +189,16 @@ async function api(path, body){
 async function askModel(text){
   history.push({role:"user", content:text});
   try {
-    const {reply, session_id} = await (await api("/api/chat", {messages:history, session_id: sessionId})).json();
-    if(session_id) {
+    // Если инкогнито - отправляем временный ID (сервер не будет помнить нас)
+    const sendSessionId = isIncognito ? ("incog-" + Date.now()) : sessionId;
+    
+    const {reply, session_id} = await (await api("/api/chat", {
+        messages:history, 
+        session_id: sendSessionId,
+        persona: currentPersona // <-- Передаем личность
+    })).json();
+    
+    if(session_id && !isIncognito) {
         sessionId = session_id;
         localStorage.setItem("ink_session_id", sessionId);
     }
@@ -170,10 +216,84 @@ CHIPS.forEach(([c,t],i)=>{
   b.onclick = () => { boost[i] = 1; send(t); };
   (i%2 ? $("#cr") : $("#cl")).appendChild(b); chipEls[i] = b;
 });
+
+// Добавление сообщения + логика долгого нажатия и пересоздания
 function add(text, who){
   const d = document.createElement("div");
-  d.className = "msg " + who; d.textContent = text;
+  d.className = "msg " + who; 
+  
+  // Оборачиваем текст в span для безопасного добавления кнопок
+  const textSpan = document.createElement("span");
+  textSpan.textContent = text;
+  d.appendChild(textSpan);
+
+  if (who === "bot") {
+    lastBotMessageEl = d;
+    
+    // Добавляем кнопку пересоздать
+    const regenBtn = document.createElement("button");
+    regenBtn.className = "regen-btn";
+    regenBtn.innerHTML = "🔄 Пересоздать";
+    regenBtn.onclick = () => regenerate(text);
+    d.appendChild(regenBtn);
+
+    // Логика долгого нажатия для контекстного меню
+    let pressTimer;
+    d.addEventListener("touchstart", (e) => {
+      pressTimer = setTimeout(() => { showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, text, d); }, 500);
+    });
+    d.addEventListener("touchend", () => clearTimeout(pressTimer));
+    d.addEventListener("touchmove", () => clearTimeout(pressTimer));
+    d.addEventListener("mousedown", (e) => {
+      pressTimer = setTimeout(() => { showCtxMenu(e.clientX, e.clientY, text, d); }, 500);
+    });
+    d.addEventListener("mouseup", () => clearTimeout(pressTimer));
+  }
+
   chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"}); return d;
+}
+
+// --- Логика контекстного меню ---
+const ctxMenu = $("#ctxMenu");
+let activeCtxData = { text: "", el: null };
+
+function showCtxMenu(x, y, text, el) {
+  activeCtxData = { text, el };
+  ctxMenu.style.display = "flex";
+  ctxMenu.style.left = Math.min(x, window.innerWidth - 150) + "px";
+  ctxMenu.style.top = Math.min(y, window.innerHeight - 150) + "px";
+}
+document.addEventListener("click", (e) => {
+  if (!ctxMenu.contains(e.target)) ctxMenu.style.display = "none";
+});
+$("#ctxCopy").onclick = () => { navigator.clipboard.writeText(activeCtxData.text); ctxMenu.style.display = "none"; };
+$("#ctxSpeak").onclick = () => { say(activeCtxData.text); ctxMenu.style.display = "none"; };
+$("#ctxRegen").onclick = () => { regenerate(activeCtxData.text, activeCtxData.el); ctxMenu.style.display = "none"; };
+
+async function regenerate(oldText, targetEl) {
+  if (isSending || !lastPrompt) return;
+  
+  // Удаляем старое сообщение и из DOM, и из истории
+  if (targetEl) targetEl.remove();
+  else if (lastBotMessageEl) lastBotMessageEl.remove();
+  
+  // Удаляем последний ответ ассистента из истории
+  if (history.length > 1 && history[history.length-1].role === "assistant") {
+      history.pop();
+  }
+
+  isSending = true;
+  const t = typing();
+  try {
+      const reply = await askModel(lastPrompt);
+      t.remove();
+      const m = add(reply, "bot");
+      say(reply);
+  } catch(e) {
+      t.remove();
+      add("Ошибка при пересоздании.", "bot");
+  }
+  isSending = false;
 }
 
 // ЗАЩИТА ОТ ДВОЙНОЙ ОТПРАВКИ
@@ -181,10 +301,12 @@ let isSending = false;
 
 async function send(text){
   text = (text || "").trim(); if(!text) return;
-  if(isSending) return; // Если уже отправляем — ничего не делаем
-  isSending = true; // Ставим замок
+  if(isSending) return; 
+  isSending = true; 
   
-  add(text,"me"); inp.value = "";
+  add(text,"me"); inp.value = ""; sync();
+  lastPrompt = text; // Сохраняем для пересоздания
+  
   const t = document.createElement("div");
   t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
   chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
@@ -198,7 +320,8 @@ async function send(text){
   
   t.remove(); 
   add(ans,"bot");
-  isSending = false; // Снимаем замок после получения ответа
+  say(ans);
+  isSending = false; 
 }
 inp.addEventListener("keydown", e => { if(e.key === "Enter") send(inp.value); });
 add("Привет. Как у вас дела? Чем займёмся?", "bot");
@@ -238,11 +361,9 @@ async function say(t){
     } catch(e) { 
         console.log("Основной сервер не ответил, включаем резервный голос VoiceRSS");
         stEl.textContent = "Резервный голос...";
-        
         const apiKey = "f74186b01fe34717a1935083f8fb8e06"; 
         const voice = "ru-ru-Xenia"; 
         const url = `https://api.voicerss.org/?key=${apiKey}&hl=${voice}&src=${encodeURIComponent(t.substring(0, 500))}`;
-        
         audio = new Audio(url);
         audio.onended = () => { stEl.textContent = "Готов слушать"; };
         audio.onerror = () => { stEl.textContent = "Ошибка озвучки"; };
@@ -264,22 +385,28 @@ async function drawImage(prompt){
 async function askAboutPhoto(dataUrl, text){
   text = text || "Что на этом фото?";
   const msgs = history.concat([{role:"user", content:text}]);
-  const {reply} = await (await api("/api/chat", {messages:msgs, image:dataUrl, session_id: sessionId})).json();
+  const sendSessionId = isIncognito ? ("incog-" + Date.now()) : sessionId;
+  const {reply} = await (await api("/api/chat", {messages:msgs, image:dataUrl, session_id: sendSessionId, persona: currentPersona})).json();
   history.push({role:"user", content:"[фото] " + text}, {role:"assistant", content:reply});
   return reply;
 }
 
+// Переопределяем send для поддержки рисования
+const originalSend = send;
 send = async function(text){
   text = (text || "").trim(); if(!text) return;
-  if(isSending) return; // Защита от двойной отправки здесь тоже
+  if(isSending) return; 
   isSending = true;
   
   add(text, "me"); inp.value = ""; sync();
+  lastPrompt = text;
+  
   const t = typing(); let ans, img = null;
   try {
     if(drawOn){ drawOff(); img = await drawImage(text); ans = "Готово."; }
     else ans = await askModel(text);
   } catch(e){ ans = e.message || "Что-то пошло не так. Попробуй ещё раз."; }
+  
   t.remove(); const m = add(ans, "bot");
   if(img){ const im = new Image(); im.src = img; im.className = "gen"; m.append(im); }
   say(ans);
@@ -310,65 +437,50 @@ sendI.onclick = () => send(inp.value);
 
 micI.onclick = (e) => {
   e.preventDefault(); 
+  if(listening){ if(rec) rec.stop(); return; }
   
-  if(listening){ 
-    if(rec) rec.stop(); 
-    return; 
-  }
-  
-  if(!SR){ add("Голосовой ввод не поддерживается в этом браузере. Попробуй Chrome.", "bot"); return; }
-  
+  if(!SR){ add("Голосовой ввод не поддерживается. Попробуй Chrome.", "bot"); return; }
   try {
     rec = new SR(); 
-    rec.lang = "ru-RU"; 
-    rec.interimResults = true; 
-    rec.continuous = false;
-    
-    rec.onstart = () => { 
-        listening = true; 
-        micI.classList.add("rec"); 
-        stEl.textContent = "Слушаю…"; 
-    };
-    
-    rec.onresult = e => { 
-        inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); 
-        sync(); 
-    };
-    
+    rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
+    rec.onstart = () => { listening = true; micI.classList.add("rec"); stEl.textContent = "Слушаю…"; };
+    rec.onresult = e => { inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); sync(); };
     rec.onerror = (event) => { 
-        if (event.error !== 'no-speech' && event.error !== 'aborted') {
-            add("Ошибка микрофона: " + event.error, "bot"); 
-        }
-        listening = false;
-        micI.classList.remove("rec");
-        stEl.textContent = "Готов слушать";
+        if (event.error !== 'no-speech' && event.error !== 'aborted') add("Ошибка микрофона: " + event.error, "bot"); 
+        listening = false; micI.classList.remove("rec"); stEl.textContent = "Готов слушать";
     };
-    
-    rec.onend = () => { 
-        listening = false; 
-        micI.classList.remove("rec"); 
-        stEl.textContent = "Готов слушать"; 
-        // Текст остался в поле ввода. Отправлять его мы будем вручную.
-    };
-    
-    stopVoice(); 
-    rec.start();
-  } catch(err) {
-    add("Не удалось запустить микрофон.", "bot");
-  }
+    rec.onend = () => { listening = false; micI.classList.remove("rec"); stEl.textContent = "Готов слушать"; };
+    stopVoice(); rec.start();
+  } catch(err) { add("Не удалось запустить микрофон.", "bot"); }
 };
 
-if (window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
-}
+// ====== НОВЫЕ ФУНКЦИИ: Персоны и Инкогнито ======
+$("#personaSelect").onchange = (e) => {
+    currentPersona = e.target.value;
+    add(`🎭 Личность изменена на: ${e.target.options[e.target.selectedIndex].text}`, "bot");
+};
 
-// ====== ВНЕШНЯЯ ССЫЛКА ======
-const LINK = { url: "", label: "Открыть" };
-const lnk = $("#lnk"); lnk.textContent = LINK.label;
-if(LINK.url) lnk.href = LINK.url; else lnk.onclick = e => { e.preventDefault(); add("Ссылка пока не задана. Впиши адрес в LINK.url в коде.", "bot"); };
+$("#incogBtn").onclick = () => {
+    isIncognito = !isIncognito;
+    $("#incogBtn").classList.toggle("active", isIncognito);
+    if (isIncognito) {
+        add("👻 Режим инкогнито включен. Я не буду запоминать этот разговор.", "bot");
+    } else {
+        add("История снова сохраняется.", "bot");
+    }
+};
 
-// Очистить чат
-$("#clr").onclick = () => { chat.innerHTML = ""; history.length = 0; stopVoice(); drawOff(); add("Привет! Чем займёмся?", "bot"); };
+// Очистить чат (и память)
+$("#clr").onclick = () => { 
+    if(confirm("Стереть историю общения?")) {
+        chat.innerHTML = ""; 
+        history.length = 0; 
+        sessionId = "sess-" + Date.now();
+        localStorage.setItem("ink_session_id", sessionId);
+        stopVoice(); drawOff(); 
+        add("Привет! Чем займёмся?", "bot"); 
+    }
+};
 
 // ====== медуза рисуется кодом ======
 (function(){
