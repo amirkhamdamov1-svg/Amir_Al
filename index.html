@@ -168,7 +168,7 @@ const CHIPS = [
   ["ЗНАНИЯ","Объясни просто"],["ЯЗЫК","Переведи текст"]
 ];
 
-// ====== НЕЙРОСЕТЬ: запросы к серверу (app.py) ======
+// ====== НЕЙРОСЕТЬ: запросы к серверу ======
 const history = [];
 let sessionId = localStorage.getItem("ink_session_id");
 if (!sessionId) {
@@ -176,10 +176,10 @@ if (!sessionId) {
     localStorage.setItem("ink_session_id", sessionId);
 }
 
-let isIncognito = false; // Режим инкогнито
-let currentPersona = "default"; // Текущая личность
-let lastPrompt = ""; // Запоминаем последний вопрос для пересоздания
-let lastBotMessageEl = null; // Последнее сообщение бота (для контекстного меню)
+let isIncognito = false; 
+let currentPersona = "default"; 
+let lastPrompt = ""; 
+let lastBotMessageEl = null; 
 
 async function api(path, body){
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
@@ -189,13 +189,11 @@ async function api(path, body){
 async function askModel(text){
   history.push({role:"user", content:text});
   try {
-    // Если инкогнито - отправляем временный ID (сервер не будет помнить нас)
     const sendSessionId = isIncognito ? ("incog-" + Date.now()) : sessionId;
-    
     const {reply, session_id} = await (await api("/api/chat", {
         messages:history, 
         session_id: sendSessionId,
-        persona: currentPersona // <-- Передаем личность
+        persona: currentPersona
     })).json();
     
     if(session_id && !isIncognito) {
@@ -206,7 +204,6 @@ async function askModel(text){
     return reply;
   } catch(e){ history.pop(); throw e; }
 }
-// =========================================
 
 const $ = s => document.querySelector(s);
 const chat = $("#chat"), inp = $("#inp"), chipEls = [], boost = new Array(8).fill(0);
@@ -217,27 +214,21 @@ CHIPS.forEach(([c,t],i)=>{
   (i%2 ? $("#cr") : $("#cl")).appendChild(b); chipEls[i] = b;
 });
 
-// Добавление сообщения + логика долгого нажатия и пересоздания
 function add(text, who){
   const d = document.createElement("div");
   d.className = "msg " + who; 
-  
-  // Оборачиваем текст в span для безопасного добавления кнопок
   const textSpan = document.createElement("span");
   textSpan.textContent = text;
   d.appendChild(textSpan);
 
   if (who === "bot") {
     lastBotMessageEl = d;
-    
-    // Добавляем кнопку пересоздать
     const regenBtn = document.createElement("button");
     regenBtn.className = "regen-btn";
     regenBtn.innerHTML = "🔄 Пересоздать";
     regenBtn.onclick = () => regenerate(text);
     d.appendChild(regenBtn);
 
-    // Логика долгого нажатия для контекстного меню
     let pressTimer;
     d.addEventListener("touchstart", (e) => {
       pressTimer = setTimeout(() => { showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, text, d); }, 500);
@@ -253,10 +244,8 @@ function add(text, who){
   chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"}); return d;
 }
 
-// --- Логика контекстного меню ---
 const ctxMenu = $("#ctxMenu");
 let activeCtxData = { text: "", el: null };
-
 function showCtxMenu(x, y, text, el) {
   activeCtxData = { text, el };
   ctxMenu.style.display = "flex";
@@ -272,94 +261,54 @@ $("#ctxRegen").onclick = () => { regenerate(activeCtxData.text, activeCtxData.el
 
 async function regenerate(oldText, targetEl) {
   if (isSending || !lastPrompt) return;
-  
-  // Удаляем старое сообщение и из DOM, и из истории
   if (targetEl) targetEl.remove();
   else if (lastBotMessageEl) lastBotMessageEl.remove();
-  
-  // Удаляем последний ответ ассистента из истории
-  if (history.length > 1 && history[history.length-1].role === "assistant") {
-      history.pop();
-  }
-
+  if (history.length > 1 && history[history.length-1].role === "assistant") history.pop();
   isSending = true;
   const t = typing();
   try {
       const reply = await askModel(lastPrompt);
-      t.remove();
-      const m = add(reply, "bot");
-      say(reply);
-  } catch(e) {
-      t.remove();
-      add("Ошибка при пересоздании.", "bot");
-  }
+      t.remove(); add(reply, "bot"); say(reply);
+  } catch(e) { t.remove(); add("Ошибка при пересоздании.", "bot"); }
   isSending = false;
 }
 
-// ЗАЩИТА ОТ ДВОЙНОЙ ОТПРАВКИ
 let isSending = false; 
-
 async function send(text){
   text = (text || "").trim(); if(!text) return;
-  if(isSending) return; 
-  isSending = true; 
-  
-  add(text,"me"); inp.value = ""; sync();
-  lastPrompt = text; // Сохраняем для пересоздания
-  
+  if(isSending) return; isSending = true; 
+  add(text,"me"); inp.value = ""; sync(); lastPrompt = text; 
   const t = document.createElement("div");
   t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
   chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
-  
   let ans; 
-  try { 
-      ans = await askModel(text); 
-  } catch(e){ 
-      ans = "Что-то пошло не так. Попробуйте ещё раз."; 
-  }
-  
-  t.remove(); 
-  add(ans,"bot");
-  say(ans);
-  isSending = false; 
+  try { ans = await askModel(text); } catch(e){ ans = "Что-то пошло не так. Попробуйте ещё раз."; }
+  t.remove(); add(ans,"bot"); say(ans); isSending = false; 
 }
 inp.addEventListener("keydown", e => { if(e.key === "Enter") send(inp.value); });
 add("Привет. Как у вас дела? Чем займёмся?", "bot");
 
-// ====== Ink: голос, камера, озвучка, рисование ======
 let speakOn = false, drawOn = false;
 const tDraw = $("#tDraw"), tSpeak = $("#tSpeak"), micI = $("#micBtn"), sendI = $("#sendBtn"), stEl = $("#st");
-function sync(){ 
-    const has = inp.value.trim().length > 0; 
-    micI.style.display = has ? "none" : "grid"; 
-    sendI.style.display = has ? "grid" : "none"; 
-}
+function sync(){ const has = inp.value.trim().length > 0; micI.style.display = has ? "none" : "grid"; sendI.style.display = has ? "grid" : "none"; }
 inp.addEventListener("input", sync); sync();
 function typing(){ const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>"; chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"}); return t; }
 
-// Озвучка
 let audio = null;
-function stopVoice(){ 
-    if(audio){ audio.pause(); audio = null; } 
-    if(window.speechSynthesis) speechSynthesis.cancel(); 
-}
+function stopVoice(){ if(audio){ audio.pause(); audio = null; } if(window.speechSynthesis) speechSynthesis.cancel(); }
 
 async function say(t){
-    if(!speakOn || !t) return; 
-    stopVoice();
-    
+    if(!speakOn || !t) return; stopVoice();
     try {
         stEl.textContent = "Генерирую голос...";
         const response = await api("/api/tts", {text:t});
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
-        
         audio = new Audio(url);
         stEl.textContent = "Говорю…";
         audio.onended = audio.onerror = () => { stEl.textContent = "Готов слушать"; URL.revokeObjectURL(url); };
         await audio.play();
     } catch(e) { 
-        console.log("Основной сервер не ответил, включаем резервный голос VoiceRSS");
         stEl.textContent = "Резервный голос...";
         const apiKey = "f74186b01fe34717a1935083f8fb8e06"; 
         const voice = "ru-ru-Xenia"; 
@@ -373,15 +322,10 @@ async function say(t){
 
 tSpeak.onclick = () => { speakOn = !speakOn; tSpeak.classList.toggle("on", speakOn); if(!speakOn) stopVoice(); else say("Озвучка включена"); };
 
-// Рисовать
 function drawOff(){ drawOn = false; tDraw.classList.remove("on"); inp.placeholder = "Напиши или скажи…"; }
 tDraw.onclick = () => { drawOn = !drawOn; tDraw.classList.toggle("on", drawOn); inp.placeholder = drawOn ? "Опиши, что нарисовать…" : "Напиши или скажи…"; inp.focus(); };
 
-// Картинки
-async function drawImage(prompt){
-  const blob = await (await api("/api/image", {prompt})).blob();
-  return URL.createObjectURL(blob);
-}
+async function drawImage(prompt){ const blob = await (await api("/api/image", {prompt})).blob(); return URL.createObjectURL(blob); }
 async function askAboutPhoto(dataUrl, text){
   text = text || "Что на этом фото?";
   const msgs = history.concat([{role:"user", content:text}]);
@@ -391,29 +335,21 @@ async function askAboutPhoto(dataUrl, text){
   return reply;
 }
 
-// Переопределяем send для поддержки рисования
 const originalSend = send;
 send = async function(text){
   text = (text || "").trim(); if(!text) return;
-  if(isSending) return; 
-  isSending = true;
-  
-  add(text, "me"); inp.value = ""; sync();
-  lastPrompt = text;
-  
+  if(isSending) return; isSending = true;
+  add(text, "me"); inp.value = ""; sync(); lastPrompt = text;
   const t = typing(); let ans, img = null;
   try {
     if(drawOn){ drawOff(); img = await drawImage(text); ans = "Готово."; }
     else ans = await askModel(text);
   } catch(e){ ans = e.message || "Что-то пошло не так. Попробуй ещё раз."; }
-  
   t.remove(); const m = add(ans, "bot");
   if(img){ const im = new Image(); im.src = img; im.className = "gen"; m.append(im); }
-  say(ans);
-  isSending = false;
+  say(ans); isSending = false;
 };
 
-// Камера
 $("#cam").onclick = () => $("#file").click();
 $("#file").onchange = e => {
   const f = e.target.files[0]; if(!f) return;
@@ -429,16 +365,12 @@ $("#file").onchange = e => {
   rd.readAsDataURL(f); e.target.value = "";
 };
 
-// Микрофон (как в GPT: 1 тап - вкл, 2 тап - выкл)
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; 
 let rec = null, listening = false;
-
 sendI.onclick = () => send(inp.value);
-
 micI.onclick = (e) => {
   e.preventDefault(); 
   if(listening){ if(rec) rec.stop(); return; }
-  
   if(!SR){ add("Голосовой ввод не поддерживается. Попробуй Chrome.", "bot"); return; }
   try {
     rec = new SR(); 
@@ -454,35 +386,21 @@ micI.onclick = (e) => {
   } catch(err) { add("Не удалось запустить микрофон.", "bot"); }
 };
 
-// ====== НОВЫЕ ФУНКЦИИ: Персоны и Инкогнито ======
-$("#personaSelect").onchange = (e) => {
-    currentPersona = e.target.value;
-    add(`🎭 Личность изменена на: ${e.target.options[e.target.selectedIndex].text}`, "bot");
-};
-
+$("#personaSelect").onchange = (e) => { currentPersona = e.target.value; add(`🎭 Личность изменена на: ${e.target.options[e.target.selectedIndex].text}`, "bot"); };
 $("#incogBtn").onclick = () => {
-    isIncognito = !isIncognito;
-    $("#incogBtn").classList.toggle("active", isIncognito);
-    if (isIncognito) {
-        add("👻 Режим инкогнито включен. Я не буду запоминать этот разговор.", "bot");
-    } else {
-        add("История снова сохраняется.", "bot");
-    }
+    isIncognito = !isIncognito; $("#incogBtn").classList.toggle("active", isIncognito);
+    if (isIncognito) add("👻 Режим инкогнито включен. Я не буду запоминать этот разговор.", "bot");
+    else add("История снова сохраняется.", "bot");
 };
-
-// Очистить чат (и память)
 $("#clr").onclick = () => { 
     if(confirm("Стереть историю общения?")) {
-        chat.innerHTML = ""; 
-        history.length = 0; 
-        sessionId = "sess-" + Date.now();
-        localStorage.setItem("ink_session_id", sessionId);
-        stopVoice(); drawOff(); 
+        chat.innerHTML = ""; history.length = 0; sessionId = "sess-" + Date.now();
+        localStorage.setItem("ink_session_id", sessionId); stopVoice(); drawOff(); 
         add("Привет! Чем займёмся?", "bot"); 
     }
 };
 
-// ====== медуза рисуется кодом ======
+// ====== медуза ======
 (function(){
   let s = 11; const rnd = () => (s = (s*16807) % 2147483647) / 2147483647;
   const U = (a,b) => a + rnd()*(b-a), f = n => n.toFixed(1);
@@ -507,7 +425,7 @@ $("#clr").onclick = () => {
   put("marg", h);
 })();
 
-// ====== светящиеся нити ======
+// ====== нити ======
 const NS = "http://www.w3.org/2000/svg", svg = $("#tent"), stage = $("#stage"), hero = $("#hero");
 let items = [];
 const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for(const k in a) e.setAttribute(k, a[k]); return e; };
@@ -552,6 +470,13 @@ function loop(t){ draw(t); parts(t); if(!still) requestAnimationFrame(loop); }
 fit(); addEventListener("resize", fit);
 new ResizeObserver(build).observe(stage);
 window.addEventListener("load", () => { build(); requestAnimationFrame(loop); });
+
+// РЕГИСТРАЦИЯ SERVICE WORKER ДЛЯ УСТАНОВКИ
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW error:', err));
+  });
+}
 </script>
 </body>
 </html>
