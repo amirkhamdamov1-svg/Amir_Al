@@ -6,8 +6,15 @@
 <meta name="theme-color" content="#000000">
 <title>Ink</title>
 <style>
-:root{color-scheme:dark;--bg:#000;--ink:#F3E8DC;--muted:#8F7B6B;--line:rgba(255,255,255,.1);--glass:rgba(12,7,4,.5);--me:rgba(255,122,26,.14);--acc:#FF7A1A;--acc2:#FFB45E;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* ДОБАВЛЕНЫ ПЕРЕМЕННЫЕ ДЛЯ НАСТРОЕНИЯ */
+:root{
+    color-scheme:dark;
+    --bg:#000;--ink:#F3E8DC;--muted:#8F7B6B;--line:rgba(255,255,255,.1);--glass:rgba(12,7,4,.5);--me:rgba(255,122,26,.14);--acc:#FF7A1A;--acc2:#FFB45E;
+    --mood-glow: rgba(255, 122, 26, 0.5);
+    --mood-stop1: #FFF0C4;
+    --mood-stop2: #FF8420;
+    box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:#000; height: 100%; overflow: hidden;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;height:100%;color:var(--ink);background:#000;font:16px/1.5 -apple-system,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;}
@@ -37,30 +44,28 @@ header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#
 /* Сцена с медузой */
 .stage{position:relative;margin:0 auto;max-width:340px;flex-shrink: 0;}
 .hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease;}
-.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle,rgba(255,110,20,.6),transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity; transition: background 1.5s ease;}
+.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle, var(--mood-glow), transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity; transition: background 1.5s ease;}
 @keyframes pl{50%{opacity:.7;transform:scale(1.1)}}
 
-/* Новые состояния для настроения */
-.hero.mood-sad::before { background: radial-gradient(circle, rgba(50, 100, 255, 0.4), transparent 68%); }
-.hero.mood-sad svg { filter: drop-shadow(0 0 15px rgba(50, 100, 255, 0.5)); }
-.hero.mood-happy::before { background: radial-gradient(circle, rgba(255, 200, 0, 0.5), transparent 68%); }
-.hero.mood-happy svg { filter: drop-shadow(0 0 15px rgba(255, 200, 0, 0.5)); }
+/* Состояния настроения (меняют переменные) */
+.hero.mood-sad { --mood-glow: rgba(50, 100, 255, 0.5); --mood-stop1: #A8C0FF; --mood-stop2: #4A60D0; }
+.hero.mood-happy { --mood-glow: rgba(255, 200, 0, 0.5); --mood-stop1: #FFF6C4; --mood-stop2: #FFC420; }
+.hero.mood-sleep { --mood-glow: rgba(100, 100, 100, 0.2); --mood-stop1: #A0A0A0; --mood-stop2: #505050; }
 
 .hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 6s ease-in-out infinite;transform-origin:50% 20%;
-filter: drop-shadow(0 0 15px rgba(255, 122, 26, 0.5));
+filter: drop-shadow(0 0 15px var(--mood-glow));
 transition: filter 0.5s ease; will-change: transform, filter;}
 @keyframes br{50%{transform:scale(1.015,.99)}}
 .hero.glowing svg {
-    filter: drop-shadow(0 0 25px #FF7A1A) drop-shadow(0 0 60px rgba(255, 100, 0, 0.8)) drop-shadow(0 0 100px rgba(255, 50, 0, 0.5));
+    filter: drop-shadow(0 0 25px var(--mood-glow)) drop-shadow(0 0 60px var(--mood-glow)) drop-shadow(0 0 100px var(--mood-glow));
 }
-/* Эффект "зевания" */
 .hero.sleeping svg { animation-duration: 12s; opacity: 0.8; }
 
 /* Море */
 .sea-container { position: absolute; bottom: -20%; left: 50%; transform: translateX(-50%); width: 160%; height: 180px; z-index: 1; pointer-events: none; overflow: hidden;
     mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%);
     -webkit-mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%); }
-.wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; border-radius: 45%; background: radial-gradient(ellipse at center, rgba(255, 120, 20, 0.15) 0%, transparent 60%); animation: wave-rotate 12s linear infinite; will-change: transform; }
+.wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; border-radius: 45%; background: radial-gradient(ellipse at center, rgba(255, 120, 20, 0.15) 0%, transparent 60%); animation: wave-rotate 12s linear infinite; will-change: transform; transition: background 1.5s ease; }
 .wave:nth-child(1) { background: radial-gradient(ellipse at center, rgba(255, 150, 50, 0.2) 0%, transparent 60%); animation-duration: 10s; bottom: -10%; opacity: 0.8; }
 .wave:nth-child(2) { background: radial-gradient(ellipse at center, rgba(255, 90, 10, 0.15) 0%, transparent 60%); animation-duration: 15s; animation-direction: reverse; bottom: -20%; opacity: 0.6; }
 .wave:nth-child(3) { background: radial-gradient(ellipse at center, rgba(255, 200, 100, 0.1) 0%, transparent 60%); animation-duration: 20s; bottom: -30%; opacity: 0.5; }
@@ -123,7 +128,18 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <div class="rays"><i></i><i></i><i></i></div>
 <div class="app">
 <header>
-  <svg class="ic" id="headerIcon" viewBox="0 0 36 36" aria-hidden="true"><defs><radialGradient id="ig" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".55" stop-color="#FF8420"/><stop offset="1" stop-color="#C8420A"/></radialGradient></defs><path d="M7 22C5 11 11 6 18 6s13 5 11 16c-4 2-8 1-11 2-3-1-7 0-11-2Z" fill="url(#ig)"/><circle cx="14" cy="13" r="2" fill="#fff" opacity=".6"/><path d="M11 24q-1 4-2 6M15 25q0 4-1 7M21 25q0 4 1 7M25 24q1 4 2 6" stroke="#FFB45E" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg>
+  <svg class="ic" id="headerIcon" viewBox="0 0 36 36" aria-hidden="true">
+    <defs>
+        <radialGradient id="ig" cx="50%" cy="35%" r="70%">
+            <stop offset="0" stop-color="var(--mood-stop1)"/>
+            <stop offset=".55" stop-color="var(--mood-stop2)"/>
+            <stop offset="1" stop-color="#C8420A"/>
+        </radialGradient>
+    </defs>
+    <path d="M7 22C5 11 11 6 18 6s13 5 11 16c-4 2-8 1-11 2-3-1-7 0-11-2Z" fill="url(#ig)"/>
+    <circle cx="14" cy="13" r="2" fill="#fff" opacity=".6"/>
+    <path d="M11 24q-1 4-2 6M15 25q0 4-1 7M21 25q0 4 1 7M25 24q1 4 2 6" stroke="var(--mood-stop2)" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+  </svg>
   <div class="hd"><b id="name">INK</b><small id="st">Готов слушать</small></div>
   <div class="header-tools">
     <select id="personaSelect" class="persona-select">
@@ -147,10 +163,17 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
         
         <svg id="jelly" viewBox="0 0 512 512" aria-label="Ink">
           <defs>
-            <radialGradient id="bg1" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#FFF0C4" stop-opacity=".95"/><stop offset=".28" stop-color="#FFC25E" stop-opacity=".88"/><stop offset=".62" stop-color="#FF8420" stop-opacity=".72"/><stop offset=".9" stop-color="#D84408" stop-opacity=".55"/><stop offset="1" stop-color="#9A2A00" stop-opacity=".4"/></radialGradient>
+            <!-- ЗДЕСЬ ТОЖЕ ИСПОЛЬЗУЮТСЯ ПЕРЕМЕННЫЕ -->
+            <radialGradient id="bg1" cx="50%" cy="42%" r="62%">
+                <stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".95"/>
+                <stop offset=".28" stop-color="var(--mood-stop2)" stop-opacity=".88"/>
+                <stop offset=".62" stop-color="#FF8420" stop-opacity=".72"/>
+                <stop offset=".9" stop-color="#D84408" stop-opacity=".55"/>
+                <stop offset="1" stop-color="#9A2A00" stop-opacity=".4"/>
+            </radialGradient>
             <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5A1400" stop-opacity=".45"/></linearGradient>
-            <linearGradient id="tn" gradientUnits="userSpaceOnUse" x1="0" y1="262" x2="0" y2="510"><stop offset="0" stop-color="#FFD28A" stop-opacity=".9"/><stop offset=".6" stop-color="#FF8A2A" stop-opacity=".5"/><stop offset="1" stop-color="#FF5A10" stop-opacity="0"/></linearGradient>
-            <linearGradient id="ar" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="450"><stop offset="0" stop-color="#FFE3A8" stop-opacity=".95"/><stop offset=".55" stop-color="#FF9A3A" stop-opacity=".6"/><stop offset="1" stop-color="#FF6A1A" stop-opacity="0"/></linearGradient>
+            <linearGradient id="tn" gradientUnits="userSpaceOnUse" x1="0" y1="262" x2="0" y2="510"><stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".9"/><stop offset=".6" stop-color="var(--mood-stop2)" stop-opacity=".5"/><stop offset="1" stop-color="#FF5A10" stop-opacity="0"/></linearGradient>
+            <linearGradient id="ar" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="450"><stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".95"/><stop offset=".55" stop-color="var(--mood-stop2)" stop-opacity=".6"/><stop offset="1" stop-color="#FF6A1A" stop-opacity="0"/></linearGradient>
             <filter id="b1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1"/></filter>
             <filter id="b3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
             <filter id="b12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
@@ -160,7 +183,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
           <g id="tBack" fill="none" stroke="url(#tn)" stroke-linecap="round" filter="url(#b3)" opacity=".75"></g>
           <g id="tFront" fill="none" stroke="url(#tn)" stroke-linecap="round"></g>
           <g id="arms" fill="none" stroke="url(#ar)" stroke-linecap="round" filter="url(#fr)"></g>
-          <use href="#bp" fill="#FF7A00" opacity=".8" filter="url(#b12)"/>
+          <use href="#bp" fill="var(--mood-stop2)" opacity=".8" filter="url(#b12)"/>
           <use href="#bp" fill="url(#bg1)"/>
           <g clip-path="url(#bc)">
             <rect x="100" y="50" width="310" height="240" fill="url(#sh)"/>
@@ -210,20 +233,22 @@ const CHIPS = [
   ["ЗНАНИЯ","Объясни просто"],["ЯЗЫК","Переведи текст"]
 ];
 
-// ====== ЛОГИКА НАСТРОЕНИЯ И ПИТОМЦА ======
+// ====== НАСТРОЕНИЕ И ПИТОМЕЦ ======
 const heroEl = document.getElementById('hero');
-const headerIcon = document.getElementById('headerIcon');
+const rootEl = document.documentElement;
 let idleTimer;
 let isSleeping = false;
 
 function setIdleTimer() {
     clearTimeout(idleTimer);
-    if (isSleeping) { heroEl.classList.remove('sleeping'); isSleeping = false; }
+    if (isSleeping) { heroEl.classList.remove('sleeping', 'mood-sleep'); isSleeping = false; }
     
-    // Если ничего не делать 2 минуты (120000 мс) - медуза "засыпает" и скучает
     idleTimer = setTimeout(() => {
         isSleeping = true;
-        heroEl.classList.add('sleeping');
+        heroEl.classList.add('sleeping', 'mood-sleep');
+        // Сбрасываем эмоции при сне
+        heroEl.classList.remove('mood-sad', 'mood-happy');
+        
         if (Math.random() > 0.5) {
             add("Я тут немного заскучала... Ты ещё здесь? 🥺", "bot");
         }
@@ -237,19 +262,15 @@ document.addEventListener('keydown', setIdleTimer);
 function updateMood(text) {
     const lowerText = text.toLowerCase();
     
-    // Сброс предыдущего настроения
-    heroEl.classList.remove('mood-sad', 'mood-happy');
+    heroEl.classList.remove('mood-sad', 'mood-happy', 'mood-sleep');
     
-    // Печальные слова
     if (lowerText.match(/(груст|плохо|устал|болит|скучно|одинок|депресс)/)) {
         heroEl.classList.add('mood-sad');
     } 
-    // Радостные слова
     else if (lowerText.match(/(ура|круто|супер|спасибо|люблю|отлично|привет)/)) {
         heroEl.classList.add('mood-happy');
     }
 }
-// ==========================================
 
 // ====== ЗВУК МОРЯ ======
 let seaAudioCtx = null;
@@ -400,8 +421,8 @@ async function send(text){
   text = (text || "").trim(); if(!text) return;
   if(isSending) return; isSending = true; 
   
-  updateMood(text); // Вызываем смену настроения
-  setIdleTimer();   // Сбрасываем таймер сна
+  updateMood(text);
+  setIdleTimer();
   
   add(text,"me"); inp.value = ""; inp.style.height = 'auto'; sync(); lastPrompt = text; 
   const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
@@ -482,8 +503,8 @@ send = async function(text){
   text = (text || "").trim(); if(!text) return;
   if(isSending) return; isSending = true;
   
-  updateMood(text); // Смена настроения
-  setIdleTimer();   // Сброс таймера
+  updateMood(text);
+  setIdleTimer();
   
   add(text, "me"); inp.value = ""; inp.style.height = 'auto'; sync(); lastPrompt = text;
   const t = typing(); let ans, img = null;
