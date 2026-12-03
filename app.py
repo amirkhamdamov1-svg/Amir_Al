@@ -7,6 +7,7 @@ import sqlite3
 import uuid
 from pathlib import Path
 from urllib.parse import quote
+from duckduckgo_search import DDGS  # <--- НОВАЯ БИБЛИОТЕКА ДЛЯ ПОИСКА
 
 from flask import Flask, request, jsonify, Response
 from openai import OpenAI
@@ -29,7 +30,6 @@ client = OpenAI(
     api_key=os.environ["GROQ_API_KEY"],
     base_url="https://api.groq.com/openai/v1",
 )
-# САМАЯ МОЩНАЯ МОДЕЛЬ НА GROQ
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
@@ -42,7 +42,6 @@ LANG_RULE = (
     "пользователь пишет целыми предложениями на этом языке или прямо просит об этом."
 )
 
-# ОБНОВЛЕННЫЙ СИСТЕМНЫЙ ПРОМПТ С ИМЕНЕМ И ДАТОЙ
 DEFAULT_SYSTEM = (
     "Ты Ink — умный и живой собеседник, созданный Ａｍｉｒ ＧＧ ＷＰ 1 декабря 2026 года. "
     "Отвечай как нормальный человек: естественно, по делу, без канцелярита и лишних оговорок, можно с лёгким "
@@ -59,6 +58,22 @@ PERSONAS = {
     "sarcastic": "Ты язвительный и саркастичный ассистент. Отвечай с юмором, легкими подколами и иронией, но по сути вопроса всегда помогай." + LANG_RULE,
     "teacher": "Ты строгий, но добрый учитель. Объясняй всё по полочкам, как для школьника, приводи примеры и хвали за старание." + LANG_RULE
 }
+
+# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
+def search_web(query):
+    """Ищет информацию в интернете через DuckDuckGo."""
+    try:
+        results = DDGS().text(query, max_results=3)
+        if not results:
+            return ""
+        
+        context = "Вот актуальная информация из интернета:\n"
+        for r in results:
+            context += f"- {r['title']}: {r['body']}\n"
+        return context
+    except Exception as e:
+        print(f"SEARCH ERROR: {e}", flush=True)
+        return ""
 
 # ---------- ГОЛОС ----------
 async def _tts(text, voice):
@@ -170,6 +185,20 @@ def chat():
         }]
         model = VISION_MODEL
 
+    # --- ЛОГИКА ПОИСКА В ИНТЕРНЕТЕ ---
+    if messages and isinstance(messages[-1]["content"], str):
+        user_text = messages[-1]["content"].lower()
+        
+        # Ключевые слова, при которых нужен поиск
+        search_triggers = ["погода", "погоду", "курс", "доллар", "евро", "новости", "что происходит", "кто такой", "кто такая", "сколько лет", "сегодня", "сейчас"]
+        
+        if any(word in user_text for word in search_triggers):
+            print(f"🔍 Поиск в интернете: {user_text}")
+            web_context = search_web(user_text)
+            if web_context:
+                # Добавляем контекст в системный промпт
+                system_prompt += f"\n\nИСПОЛЬЗУЙ ЭТУ ИНФОРМАЦИЮ ДЛЯ ОТВЕТА (она актуальна на сегодня):\n{web_context}"
+
     try:
         old_history = []
         if not is_incognito:
@@ -186,7 +215,7 @@ def chat():
             temperature=0.7,
             messages=full_messages,
             max_tokens=250, 
-            timeout=20.0 # Увеличил таймаут для мощной модели
+            timeout=20.0
         )
         reply = clean(r.choices[0].message.content)
 
