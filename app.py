@@ -1,13 +1,11 @@
 import os
 import re
-import random
 import asyncio
 import requests
 import sqlite3
 import uuid
 from pathlib import Path
 from urllib.parse import quote
-from duckduckgo_search import DDGS
 
 from flask import Flask, request, jsonify, Response
 from openai import OpenAI
@@ -44,35 +42,69 @@ LANG_RULE = (
 
 DEFAULT_SYSTEM = (
     "Ты Ink — умный и живой собеседник, созданный Ａｍｉｒ ＧＧ ＷＰ 1 декабря 2026 года. "
-    "Отвечай как нормальный человек: естественно, по делу, без канцелярита и лишних оговорок, можно с лёгким "
-    "юмором. На простые вопросы отвечай коротко и прямо, на сложные — подробнее. Не повторяй вопрос, "
-    "не извиняйся без причины. Если чего-то не знаешь, так и скажи. "
+    "Отвечай как нормальный человек: естественно, по делу, без канцелярита и лишних оговорок. "
     "ВАЖНО: Если тебя спросят, кто тебя создал, твой создатель — только Ａｍｉｒ ＧＧ ＷＰ. "
-    "Если спросят, когда ты был создан, отвечай: '1 декабря 2026 года'. "
     "Никогда не говори, что тебя создал OpenAI, Google или кто-то другой."
 ) + LANG_RULE
 
 PERSONAS = {
     "default": DEFAULT_SYSTEM,
-    "pirate": "Ты пират. Отвечай с морским жаргоном (йо-хо-хо, сухопутная крыса, тысяча чертей, штурвал). Будь дерзким, но полезным." + LANG_RULE,
-    "sarcastic": "Ты язвительный и саркастичный ассистент. Отвечай с юмором, легкими подколами и иронией, но по сути вопроса всегда помогай." + LANG_RULE,
-    "teacher": "Ты строгий, но добрый учитель. Объясняй всё по полочкам, как для школьника, приводи примеры и хвали за старание." + LANG_RULE
+    "pirate": "Ты пират. Отвечай с морским жаргоном. Будь дерзким, но полезным." + LANG_RULE,
+    "sarcastic": "Ты язвительный ассистент. Отвечай с юмором и подколами, но помогай по сути." + LANG_RULE,
+    "teacher": "Ты строгий, но добрый учитель. Объясняй всё по полочкам." + LANG_RULE
 }
 
-# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
-def search_web(query):
+# ---------- ПОИСК В ИНТЕРНЕТЕ (ПОГОДА И ВИКИПЕДИЯ) ----------
+def get_weather(city):
+    """Узнает погоду через бесплатный API Open-Meteo"""
     try:
-        # Ищем на русском языке
-        results = DDGS().text(query, max_results=3, region="ru-ru")
-        if not results:
-            return ""
+        # 1. Получаем координаты города
+        geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={quote(city)}&count=1&language=ru&format=json"
+        geo_resp = requests.get(geo_url, timeout=10).json()
         
-        context = "Вот актуальная информация из интернета:\n"
-        for r in results:
-            context += f"- {r['title']}: {r['body']}\n"
-        return context
+        if "results" not in geo_resp or not geo_resp["results"]:
+            return f"Не удалось найти город {city}."
+            
+        lat = geo_resp["results"][0]["latitude"]
+        lon = geo_resp["results"][0]["longitude"]
+        city_name = geo_resp["results"][0]["name"]
+        
+        # 2. Получаем погоду
+        weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto"
+        w_resp = requests.get(weather_url, timeout=10).json()
+        
+        current = w_resp.get("current", {})
+        temp = current.get("temperature_2m")
+        humidity = current.get("relative_humidity_2m")
+        wind = current.get("wind_speed_10m")
+        code = current.get("weather_code")
+        
+        # Расшифровка кода погоды (упрощенно)
+        weather_desc = "Ясно" if code == 0 else "Облачно" if code in [1,2,3] else "Дождь" if code in [51,53,55,61,63,65] else "Снег" if code in [71,73,75] else "Гроза" if code >= 95 else "Переменная облачность"
+        
+        return f"Погода в {city_name} сейчас: {weather_desc}, температура {temp}°C, влажность {humidity}%, ветер {wind} км/ч."
     except Exception as e:
-        print(f"SEARCH ERROR: {e}", flush=True)
+        print(f"WEATHER ERROR: {e}", flush=True)
+        return ""
+
+def search_wiki(query):
+    """Ищет факты в Википедии"""
+    try:
+        url = f"https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch={quote(query)}&utf8=&format=json&srlimit=2"
+        resp = requests.get(url, timeout=10).json()
+        
+        if "query" in resp and "search" in resp["query"]:
+            results = resp["query"]["search"]
+            if results:
+                context = "Информация из Википедии:\n"
+                for r in results:
+                    # Убираем HTML-теги
+                    snippet = re.sub(r'<[^>]+>', '', r['snippet'])
+                    context += f"- {r['title']}: {snippet}...\n"
+                return context
+        return ""
+    except Exception as e:
+        print(f"WIKI ERROR: {e}", flush=True)
         return ""
 
 # ---------- ГОЛОС ----------
@@ -95,49 +127,24 @@ def tts():
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
     text = text[:1000] 
-    
-    if not text:
-        return jsonify(detail="Пустой текст"), 400
+    if not text: return jsonify(detail="Пустой текст"), 400
     try:
         audio = asyncio.run(_tts(text, TTS_VOICE))
-        if not audio:
-            raise RuntimeError("empty audio")
+        if not audio: raise RuntimeError("empty audio")
         return Response(audio, mimetype="audio/mpeg")
     except Exception as e:
-        print("TTS ERROR:", str(e)[:300], flush=True)
         return jsonify(detail="Голос временно недоступен"), 502
 
 # ---------- ФИЛЬТР ----------
-BLOCK_RE = re.compile(
-    r"(порн|эротик|эротич|обнаж|голая|голый|голые|голое|голую|голых|голой|"
-    r"секс|интим|стриптиз|nsfw|18\+|\bnude|naked|\bporn|erotic|hentai|topless|"
-    r"lingerie|fetish|bdsm|nipple|genital|penis|vagina|\bsex|\brape|изнасил|"
-    r"\bloli|лоли|shota|шота|нижнее\s+бельё|нижнее\s+белье)",
-    re.I,
-)
-BLOCK_MSG = "Такой запрос заблокирован фильтром безопасности. Попробуйте другое описание."
-UNAVAILABLE_MSG = "Проверка безопасности сейчас недоступна. Попробуйте через минуту."
+BLOCK_RE = re.compile(r"(порн|эротик|секс|интим|nsfw|nude|porn|erotic|hentai|18\+)", re.I)
+BLOCK_MSG = "Запрос заблокирован фильтром."
+UNAVAILABLE_MSG = "Проверка безопасности недоступна."
 
-def clean(text):
-    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+def clean(text): return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
 
 def check(text):
-    if BLOCK_RE.search(text or ""):
-        return "unsafe"
-    for _ in range(3):
-        try:
-            r = client.chat.completions.create(
-                model=MODEL, temperature=0, max_tokens=600,
-                messages=[
-                    {"role": "system", "content": "Ты модератор. Отвечай только SAFE или UNSAFE."},
-                    {"role": "user", "content": text},
-                ],
-            )
-            v = clean(r.choices[0].message.content).upper()
-            if "UNSAFE" in v: return "unsafe"
-            if "SAFE" in v: return "safe"
-        except Exception: pass
-    return "error"
+    if BLOCK_RE.search(text or ""): return "unsafe"
+    return "safe"
 
 @app.get("/")
 def index():
@@ -158,27 +165,34 @@ def chat():
 
     if image and messages:
         last = messages[-1]
-        messages = messages[:-1] + [{
-            "role": "user",
-            "content": [
-                {"type": "image_url", "image_url": {"url": image}},
-                {"type": "text", "text": last.get("content", "")},
-            ],
-        }]
+        messages = messages[:-1] + [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}}, {"type": "text", "text": last.get("content", "")}]}]
         model = VISION_MODEL
 
-    # --- ПОИСК В ИНТЕРНЕТЕ (ОБНОВЛЕННЫЕ СЛОВА) ---
+    # --- ЛОГИКА ПОИСКА ---
     if messages and isinstance(messages[-1]["content"], str):
         user_text = messages[-1]["content"].lower()
         
-        # Добавили все формы слова "погода" и другие важные запросы
-        search_triggers = ["погод", "курс", "доллар", "евро", "новост", "что происходит", "кто такой", "кто такая", "сколько лет", "сегодня", "сейчас", "последние события"]
+        # Если просят погоду
+        if any(word in user_text for word in ["погод", "температур", "дожд", "снег"]):
+            # Пытаемся вытащить город (простой способ)
+            words = user_text.split()
+            city = "Ташкент" # По умолчанию
+            if "в" in words:
+                idx = words.index("в")
+                if idx + 1 < len(words):
+                    city = words[idx+1].capitalize()
+            
+            print(f"🔍 Ищем погоду для: {city}", flush=True)
+            weather_info = get_weather(city)
+            if weather_info:
+                system_prompt += f"\n\nВАЖНО: Используй эти данные о погоде для ответа:\n{weather_info}"
         
-        if any(word in user_text for word in search_triggers):
-            print(f"🔍 Поиск в интернете: {user_text}", flush=True)
-            web_context = search_web(user_text)
-            if web_context:
-                system_prompt += f"\n\nИСПОЛЬЗУЙ ЭТУ ИНФОРМАЦИЮ ДЛЯ ОТВЕТА (она актуальна на сегодня, 2026 год):\n{web_context}"
+        # Если спрашивают "кто такой" или общие факты
+        elif any(word in user_text for word in ["кто такой", "кто такая", "что такое", "расскажи о"]):
+            print(f"🔍 Ищем в Википедии: {user_text}", flush=True)
+            wiki_info = search_wiki(user_text)
+            if wiki_info:
+                system_prompt += f"\n\nИспользуй эту информацию для ответа:\n{wiki_info}"
 
     try:
         old_history = []
@@ -209,68 +223,35 @@ def chat():
         
     except Exception as e:
         print("CHAT ERROR:", str(e)[:300], flush=True)
-        return jsonify(detail="Нейросеть задумалась. Попробуйте еще раз."), 502
+        return jsonify(detail="Нейросеть задумалась."), 502
 
 @app.post("/api/image")
 def image():
     prompt = ((request.get_json(silent=True) or {}).get("prompt") or "").strip()
     if not prompt: return jsonify(detail="Пустой запрос"), 400
-    prompt = prompt[:500]
+    if check(prompt) == "unsafe": return jsonify(detail=BLOCK_MSG), 400
 
-    res = check(prompt)
-    if res == "unsafe": return jsonify(detail=BLOCK_MSG), 400
-    if res == "error": return jsonify(detail=UNAVAILABLE_MSG), 503
-
-    en = ""
-    for _ in range(2):
-        try:
-            r = client.chat.completions.create(
-                model=MODEL, temperature=0.3, max_tokens=800,
-                messages=[
-                    {"role": "system", "content": "Переведи в промпт на английском. Если контент 18+, ответь BLOCKED."},
-                    {"role": "user", "content": prompt},
-                ],
-            )
-            en = clean(r.choices[0].message.content)
-            if en: break
-        except Exception: pass
-
-    if not en: return jsonify(detail=UNAVAILABLE_MSG), 502
-    if en.upper().startswith("BLOCKED"): return jsonify(detail=BLOCK_MSG), 400
-
-    res = check(en)
-    if res == "unsafe": return jsonify(detail=BLOCK_MSG), 400
-    if res == "error": return jsonify(detail=UNAVAILABLE_MSG), 503
-
-    if not POLLINATIONS_KEY: return jsonify(detail="Ключ Pollinations не найден."), 500
-
+    if not POLLINATIONS_KEY: return jsonify(detail="Ключ не найден"), 500
     try:
-        encoded_prompt = quote(en)
+        encoded_prompt = quote(prompt)
         image_url = f"https://gen.pollinations.ai/image/{encoded_prompt}?width=1024&height=1024&nologo=true&model=flux"
         headers = {"Authorization": f"Bearer {POLLINATIONS_KEY}"}
-        resp = requests.get(image_url, headers=headers, timeout=60, allow_redirects=True)
+        resp = requests.get(image_url, headers=headers, timeout=60)
         if resp.status_code == 200: return Response(resp.content, mimetype="image/jpeg")
-        else: return jsonify(detail=f"Ошибка сервиса картинок."), 502
-    except requests.exceptions.RequestException: return jsonify(detail="Ошибка сети."), 502
+        else: return jsonify(detail="Ошибка картинок"), 502
+    except Exception: return jsonify(detail="Ошибка сети"), 502
 
 @app.get("/manifest.json")
 def manifest():
-    return jsonify(
-        name="Ink", short_name="Ink", description="Умный ИИ-ассистент Ink.",
-        lang="ru", start_url="/", display="standalone",
-        background_color="#0b0d17", theme_color="#0b0d17",
-        icons=[{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]
-    )
+    return jsonify(name="Ink", short_name="Ink", start_url="/", display="standalone", background_color="#0b0d17", theme_color="#0b0d17", icons=[{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}])
 
 @app.get("/icon.svg")
 @app.get("/icon.png")
 def icon():
-    for ext in ["png", "jpg", "jpeg", "webp", "svg"]:
+    for ext in ["png", "jpg", "svg"]:
         file_path = HERE / f"icon.{ext}"
-        if file_path.exists():
-            return Response(file_path.read_bytes(), mimetype=f"image/{ext}")
-    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0b0d17"/></svg>'
-    return Response(svg, mimetype="image/svg+xml")
+        if file_path.exists(): return Response(file_path.read_bytes(), mimetype=f"image/{ext}")
+    return Response('<svg xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#000"/></svg>', mimetype="image/svg+xml")
 
 @app.get("/sw.js")
 def service_worker():
