@@ -549,7 +549,15 @@ inp.addEventListener("input", function() {
     sync();
 });
 
-add("Привет. Как у вас дела? Чем займёмся?", "bot");
+// ИСПРАВЛЕННОЕ ПРИВЕТСТВИЕ (ждем загрузки)
+window.addEventListener("load", () => {
+    setTimeout(() => {
+        if (chat.children.length === 0) {
+            add("Привет. Как у вас дела? Чем займёмся?", "bot");
+        }
+    }, 300);
+});
+
 setIdleTimer();
 
 let speakOn = false, drawOn = false;
