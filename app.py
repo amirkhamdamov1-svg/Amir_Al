@@ -55,15 +55,34 @@ PERSONAS = {
 }
 
 # ---------- ПОИСК В ИНТЕРНЕТЕ (ПОГОДА И ВИКИПЕДИЯ) ----------
-def get_weather(city):
-    """Узнает погоду через бесплатный API Open-Meteo"""
+def get_weather(text):
+    """Умный поиск погоды с учетом стран и городов"""
     try:
-        # 1. Получаем координаты города
+        words = text.split()
+        city = "Ташкент"
+        
+        # Умный поиск города
+        for i, w in enumerate(words):
+            clean_w = re.sub(r'[^\w\s]', '', w)
+            if clean_w.lower() in ["в", "во"] and i + 1 < len(words):
+                city = re.sub(r'[^\w\s]', '', words[i+1]).capitalize()
+                break
+        
+        # Обработка стран
+        if city.lower() in ["узбекистане", "узбекистан", "uzbekistan"]: city = "Tashkent"
+        elif city.lower() in ["россии", "россия", "russia"]: city = "Moscow"
+        elif city.lower() in ["казахстане", "казахстан"]: city = "Astana"
+        elif city.lower() in ["америке", "сша", "usa"]: city = "Washington"
+        
+        print(f"WEATHER: Ищем город -> {city}", flush=True)
+
+        # 1. Получаем координаты
         geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={quote(city)}&count=1&language=ru&format=json"
         geo_resp = requests.get(geo_url, timeout=10).json()
         
         if "results" not in geo_resp or not geo_resp["results"]:
-            return f"Не удалось найти город {city}."
+            print(f"WEATHER ERROR: Город {city} не найден", flush=True)
+            return ""
             
         lat = geo_resp["results"][0]["latitude"]
         lon = geo_resp["results"][0]["longitude"]
@@ -79,7 +98,6 @@ def get_weather(city):
         wind = current.get("wind_speed_10m")
         code = current.get("weather_code")
         
-        # Расшифровка кода погоды (упрощенно)
         weather_desc = "Ясно" if code == 0 else "Облачно" if code in [1,2,3] else "Дождь" if code in [51,53,55,61,63,65] else "Снег" if code in [71,73,75] else "Гроза" if code >= 95 else "Переменная облачность"
         
         return f"Погода в {city_name} сейчас: {weather_desc}, температура {temp}°C, влажность {humidity}%, ветер {wind} км/ч."
@@ -88,17 +106,14 @@ def get_weather(city):
         return ""
 
 def search_wiki(query):
-    """Ищет факты в Википедии"""
     try:
         url = f"https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch={quote(query)}&utf8=&format=json&srlimit=2"
         resp = requests.get(url, timeout=10).json()
-        
         if "query" in resp and "search" in resp["query"]:
             results = resp["query"]["search"]
             if results:
                 context = "Информация из Википедии:\n"
                 for r in results:
-                    # Убираем HTML-теги
                     snippet = re.sub(r'<[^>]+>', '', r['snippet'])
                     context += f"- {r['title']}: {snippet}...\n"
                 return context
@@ -141,7 +156,6 @@ BLOCK_MSG = "Запрос заблокирован фильтром."
 UNAVAILABLE_MSG = "Проверка безопасности недоступна."
 
 def clean(text): return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
-
 def check(text):
     if BLOCK_RE.search(text or ""): return "unsafe"
     return "safe"
@@ -170,26 +184,18 @@ def chat():
 
     # --- ЛОГИКА ПОИСКА ---
     if messages and isinstance(messages[-1]["content"], str):
-        user_text = messages[-1]["content"].lower()
+        user_text = messages[-1]["content"]
         
-        # Если просят погоду
-        if any(word in user_text for word in ["погод", "температур", "дожд", "снег"]):
-            # Пытаемся вытащить город (простой способ)
-            words = user_text.split()
-            city = "Ташкент" # По умолчанию
-            if "в" in words:
-                idx = words.index("в")
-                if idx + 1 < len(words):
-                    city = words[idx+1].capitalize()
-            
-            print(f"🔍 Ищем погоду для: {city}", flush=True)
-            weather_info = get_weather(city)
+        if any(word in user_text.lower() for word in ["погод", "температур", "дожд", "снег"]):
+            print(f"🔍 Запрос погоды: {user_text}", flush=True)
+            weather_info = get_weather(user_text)
             if weather_info:
                 system_prompt += f"\n\nВАЖНО: Используй эти данные о погоде для ответа:\n{weather_info}"
+            else:
+                system_prompt += "\n\n(Примечание: не удалось получить данные о погоде, скажи об этом честно)."
         
-        # Если спрашивают "кто такой" или общие факты
-        elif any(word in user_text for word in ["кто такой", "кто такая", "что такое", "расскажи о"]):
-            print(f"🔍 Ищем в Википедии: {user_text}", flush=True)
+        elif any(word in user_text.lower() for word in ["кто такой", "кто такая", "что такое", "расскажи о"]):
+            print(f"🔍 Запрос Википедии: {user_text}", flush=True)
             wiki_info = search_wiki(user_text)
             if wiki_info:
                 system_prompt += f"\n\nИспользуй эту информацию для ответа:\n{wiki_info}"
@@ -230,7 +236,6 @@ def image():
     prompt = ((request.get_json(silent=True) or {}).get("prompt") or "").strip()
     if not prompt: return jsonify(detail="Пустой запрос"), 400
     if check(prompt) == "unsafe": return jsonify(detail=BLOCK_MSG), 400
-
     if not POLLINATIONS_KEY: return jsonify(detail="Ключ не найден"), 500
     try:
         encoded_prompt = quote(prompt)
@@ -243,7 +248,7 @@ def image():
 
 @app.get("/manifest.json")
 def manifest():
-    return jsonify(name="Ink", short_name="Ink", start_url="/", display="standalone", background_color="#0b0d17", theme_color="#0b0d17", icons=[{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}])
+    return jsonify(name="Ink", short_name="Ink", start_url="/", display="standalone", background_color="#0b0d17", theme_color="#0b0d17")
 
 @app.get("/icon.svg")
 @app.get("/icon.png")
