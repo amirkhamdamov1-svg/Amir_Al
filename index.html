@@ -82,6 +82,38 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
 .ctx-menu { position: fixed; background: rgba(15,10,8,0.95); border: 1px solid var(--acc); border-radius: 12px; padding: 6px; display: none; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.8); flex-direction: column; backdrop-filter: blur(10px); }
 .ctx-menu button { background: none; border: none; color: var(--ink); padding: 10px 16px; text-align: left; font-size: 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
 .ctx-menu button:active { background: rgba(255,122,26,0.2); }
+
+/* ========================================= */
+/* НОВЫЕ СТИЛИ ДЛЯ ПРЫГАЮЩИХ ВОЛН (ЭКВАЛАЙЗЕР) */
+/* ========================================= */
+.voice-waves {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 44px;
+  height: 44px;
+}
+.voice-waves.active {
+  display: flex;
+}
+.voice-waves span {
+  display: block;
+  width: 3px;
+  height: 12px;
+  background-color: #fff;
+  border-radius: 2px;
+  animation: jump 0.8s infinite ease-in-out;
+}
+.voice-waves span:nth-child(1) { animation-delay: 0s; }
+.voice-waves span:nth-child(2) { animation-delay: 0.2s; }
+.voice-waves span:nth-child(3) { animation-delay: 0.4s; }
+.voice-waves span:nth-child(4) { animation-delay: 0.1s; }
+
+@keyframes jump {
+  0%, 100% { transform: scaleY(1); opacity: 0.7; }
+  50% { transform: scaleY(2.5); opacity: 1; }
+}
 </style>
 </head>
 <body>
@@ -145,6 +177,12 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
   <div class="row">
     <button class="cam" id="cam" type="button" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
     <input id="inp" type="text" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off">
+    
+    <!-- СЮДА МЫ ДОБАВИЛИ БЛОК С ВОЛНАМИ -->
+    <div class="voice-waves" id="voiceWaves">
+      <span></span><span></span><span></span><span></span>
+    </div>
+
     <button id="micBtn" type="button" aria-label="Голос"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button id="sendBtn" type="button" aria-label="Отправить" style="display:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
@@ -365,6 +403,9 @@ $("#file").onchange = e => {
   rd.readAsDataURL(f); e.target.value = "";
 };
 
+// ====== ЛОГИКА ВОЛН ПРИ ЗАПИСИ ======
+const wavesEl = document.getElementById('voiceWaves');
+
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; 
 let rec = null, listening = false;
 sendI.onclick = () => send(inp.value);
@@ -375,13 +416,37 @@ micI.onclick = (e) => {
   try {
     rec = new SR(); 
     rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
-    rec.onstart = () => { listening = true; micI.classList.add("rec"); stEl.textContent = "Слушаю…"; };
+    
+    rec.onstart = () => { 
+        listening = true; 
+        micI.classList.add("rec"); 
+        stEl.textContent = "Слушаю…"; 
+        // ПОКАЗЫВАЕМ ВОЛНЫ
+        micI.style.display = "none";
+        wavesEl.classList.add("active");
+    };
+    
     rec.onresult = e => { inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); sync(); };
+    
     rec.onerror = (event) => { 
         if (event.error !== 'no-speech' && event.error !== 'aborted') add("Ошибка микрофона: " + event.error, "bot"); 
-        listening = false; micI.classList.remove("rec"); stEl.textContent = "Готов слушать";
+        listening = false; 
+        micI.classList.remove("rec"); 
+        stEl.textContent = "Готов слушать";
+        // СКРЫВАЕМ ВОЛНЫ
+        wavesEl.classList.remove("active");
+        sync();
     };
-    rec.onend = () => { listening = false; micI.classList.remove("rec"); stEl.textContent = "Готов слушать"; };
+    
+    rec.onend = () => { 
+        listening = false; 
+        micI.classList.remove("rec"); 
+        stEl.textContent = "Готов слушать"; 
+        // СКРЫВАЕМ ВОЛНЫ
+        wavesEl.classList.remove("active");
+        sync();
+    };
+    
     stopVoice(); rec.start();
   } catch(err) { add("Не удалось запустить микрофон.", "bot"); }
 };
