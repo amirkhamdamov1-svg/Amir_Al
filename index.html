@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#000000">
 <title>Ink</title>
 <style>
-/* ДОБАВЛЕНЫ ПЕРЕМЕННЫЕ ДЛЯ НАСТРОЕНИЯ */
 :root{
     color-scheme:dark;
     --bg:#000;--ink:#F3E8DC;--muted:#8F7B6B;--line:rgba(255,255,255,.1);--glass:rgba(12,7,4,.5);--me:rgba(255,122,26,.14);--acc:#FF7A1A;--acc2:#FFB45E;
@@ -43,14 +42,22 @@ header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#
 
 /* Сцена с медузой */
 .stage{position:relative;margin:0 auto;max-width:340px;flex-shrink: 0;}
-.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease;}
+.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease; cursor: pointer; /* Добавили курсор-руку */ }
 .hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle, var(--mood-glow), transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity; transition: background 1.5s ease;}
 @keyframes pl{50%{opacity:.7;transform:scale(1.1)}}
 
-/* Состояния настроения (меняют переменные) */
+/* Состояния настроения */
 .hero.mood-sad { --mood-glow: rgba(50, 100, 255, 0.5); --mood-stop1: #A8C0FF; --mood-stop2: #4A60D0; }
 .hero.mood-happy { --mood-glow: rgba(255, 200, 0, 0.5); --mood-stop1: #FFF6C4; --mood-stop2: #FFC420; }
 .hero.mood-sleep { --mood-glow: rgba(100, 100, 100, 0.2); --mood-stop1: #A0A0A0; --mood-stop2: #505050; }
+
+/* Анимация при клике (пульсация) */
+.hero.poked svg { animation: poke-anim 0.4s ease-out; }
+@keyframes poke-anim {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05) translateY(-5px); }
+    100% { transform: scale(1); }
+}
 
 .hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 6s ease-in-out infinite;transform-origin:50% 20%;
 filter: drop-shadow(0 0 15px var(--mood-glow));
@@ -163,7 +170,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
         
         <svg id="jelly" viewBox="0 0 512 512" aria-label="Ink">
           <defs>
-            <!-- ЗДЕСЬ ТОЖЕ ИСПОЛЬЗУЮТСЯ ПЕРЕМЕННЫЕ -->
             <radialGradient id="bg1" cx="50%" cy="42%" r="62%">
                 <stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".95"/>
                 <stop offset=".28" stop-color="var(--mood-stop2)" stop-opacity=".88"/>
@@ -233,11 +239,46 @@ const CHIPS = [
   ["ЗНАНИЯ","Объясни просто"],["ЯЗЫК","Переведи текст"]
 ];
 
-// ====== НАСТРОЕНИЕ И ПИТОМЕЦ ======
+// ====== НАСТРОЕНИЕ, ПИТОМЕЦ И КЛИКИ ======
 const heroEl = document.getElementById('hero');
 const rootEl = document.documentElement;
 let idleTimer;
 let isSleeping = false;
+let clickCount = 0;
+let clickTimer;
+
+// Список фраз для кликов
+const pokeReplies = [
+    "Ой! Щекотно! 🫧",
+    "Мур-р-р... 🐱 (я же медуза, но всё равно приятно)",
+    "Ты меня разбудил! Я тут медитировала... 🧘‍♀️",
+    "Хи-хи, перестань! 😄",
+    "Я тут! Слушаю тебя внимательно. 👀",
+    "Ещё разочек по мне? Ну ладно... ✨",
+    "Осторожно, я могу ужалить! (шучу) ⚡"
+];
+
+heroEl.addEventListener('click', () => {
+    setIdleTimer(); // Просыпаемся
+    
+    // Добавляем визуальный эффект "тыка"
+    heroEl.classList.add('poked');
+    setTimeout(() => heroEl.classList.remove('poked'), 400);
+
+    // Логика частых кликов
+    clickCount++;
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => { clickCount = 0; }, 3000); // Сброс счетчика через 3 секунды
+
+    if (clickCount === 3) {
+        add("Хватит меня тыкать, я работаю! 😠 (но мне приятно)", "bot");
+        clickCount = 0;
+    } else {
+        // Случайный ответ
+        const randomReply = pokeReplies[Math.floor(Math.random() * pokeReplies.length)];
+        add(randomReply, "bot");
+    }
+});
 
 function setIdleTimer() {
     clearTimeout(idleTimer);
@@ -246,7 +287,6 @@ function setIdleTimer() {
     idleTimer = setTimeout(() => {
         isSleeping = true;
         heroEl.classList.add('sleeping', 'mood-sleep');
-        // Сбрасываем эмоции при сне
         heroEl.classList.remove('mood-sad', 'mood-happy');
         
         if (Math.random() > 0.5) {
@@ -261,7 +301,6 @@ document.addEventListener('keydown', setIdleTimer);
 
 function updateMood(text) {
     const lowerText = text.toLowerCase();
-    
     heroEl.classList.remove('mood-sad', 'mood-happy', 'mood-sleep');
     
     if (lowerText.match(/(груст|плохо|устал|болит|скучно|одинок|депресс)/)) {
