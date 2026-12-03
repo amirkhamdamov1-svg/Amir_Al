@@ -21,7 +21,7 @@ body{margin:0;height:100%;color:var(--ink);background:#000;font:16px/1.5 -apple-
 
 /* Шапка */
 header{display:flex;align-items:center;gap:12px;padding:16px 18px 0;position:relative;z-index:10;flex-shrink: 0;}
-.ic{width:34px;height:34px;flex:none;border-radius:10px;background:#0c0503;border:1px solid rgba(255,150,60,.45);box-shadow:0 0 18px rgba(255,106,16,.35)}
+.ic{width:34px;height:34px;flex:none;border-radius:10px;background:#0c0503;border:1px solid rgba(255,150,60,.45);box-shadow:0 0 18px rgba(255,106,16,.35); transition: filter 1s ease;}
 header .hd{display:flex;flex-direction:column;line-height:1.15}
 header b{font-size:13px;font-weight:600;letter-spacing:.32em}
 header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
@@ -36,16 +36,25 @@ header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#
 
 /* Сцена с медузой */
 .stage{position:relative;margin:0 auto;max-width:340px;flex-shrink: 0;}
-.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out;}
-.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle,rgba(255,110,20,.6),transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity;}
+.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease;}
+.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle,rgba(255,110,20,.6),transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity; transition: background 1.5s ease;}
 @keyframes pl{50%{opacity:.7;transform:scale(1.1)}}
+
+/* Новые состояния для настроения */
+.hero.mood-sad::before { background: radial-gradient(circle, rgba(50, 100, 255, 0.4), transparent 68%); }
+.hero.mood-sad svg { filter: drop-shadow(0 0 15px rgba(50, 100, 255, 0.5)); }
+.hero.mood-happy::before { background: radial-gradient(circle, rgba(255, 200, 0, 0.5), transparent 68%); }
+.hero.mood-happy svg { filter: drop-shadow(0 0 15px rgba(255, 200, 0, 0.5)); }
+
 .hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 6s ease-in-out infinite;transform-origin:50% 20%;
 filter: drop-shadow(0 0 15px rgba(255, 122, 26, 0.5));
-transition: filter 0.3s ease; will-change: transform, filter;}
+transition: filter 0.5s ease; will-change: transform, filter;}
 @keyframes br{50%{transform:scale(1.015,.99)}}
 .hero.glowing svg {
     filter: drop-shadow(0 0 25px #FF7A1A) drop-shadow(0 0 60px rgba(255, 100, 0, 0.8)) drop-shadow(0 0 100px rgba(255, 50, 0, 0.5));
 }
+/* Эффект "зевания" */
+.hero.sleeping svg { animation-duration: 12s; opacity: 0.8; }
 
 /* Море */
 .sea-container { position: absolute; bottom: -20%; left: 50%; transform: translateX(-50%); width: 160%; height: 180px; z-index: 1; pointer-events: none; overflow: hidden;
@@ -86,10 +95,7 @@ transition: filter 0.3s ease; will-change: transform, filter;}
 .bar .tool.on{border-color:var(--acc);color:var(--acc2);box-shadow:0 0 16px rgba(255,106,16,.35)}
 .row{display:flex;gap:10px;align-items:flex-end;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:24px;padding:6px 6px 6px 8px}
 .row:focus-within{border-color:var(--acc)}
-
-/* TEXTAREA вместо INPUT */
 .bar .row textarea{flex:1;min-width:0;background:none;border:0;border-radius:0;padding:10px 4px;font:inherit;font-size:16px;color:var(--ink);outline:none;resize:none;max-height:120px;line-height:1.4;overflow-y:auto;}
-
 .bar .cam{width:40px;height:40px;border-radius:50%;background:none;box-shadow:none;color:#A08A78;border:0;display:grid;place-items:center;cursor:pointer;flex:none;margin-bottom:2px;}
 .bar #micBtn, .bar #sendBtn { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; background: linear-gradient(135deg,#FFA040,#FF5A0A); border: none; color: white; cursor:pointer; margin-bottom:2px;}
 .bar #micBtn.rec { animation: rp 1.2s infinite; }
@@ -98,12 +104,10 @@ transition: filter 0.3s ease; will-change: transform, filter;}
 .me .gen{margin:0}
 input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
-/* Контекстное меню */
 .ctx-menu { position: fixed; background: rgba(15,10,8,0.95); border: 1px solid var(--acc); border-radius: 12px; padding: 6px; display: none; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.8); flex-direction: column; backdrop-filter: blur(10px); }
 .ctx-menu button { background: none; border: none; color: var(--ink); padding: 10px 16px; text-align: left; font-size: 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
 .ctx-menu button:active { background: rgba(255,122,26,0.2); }
 
-/* Эквалайзер */
 .voice-waves { display: none; align-items: center; justify-content: center; gap: 4px; width: 40px; height: 40px; background: rgba(255, 122, 26, 0.1); border-radius: 50%; border: 1px solid rgba(255, 122, 26, 0.3); box-shadow: 0 0 15px rgba(255, 122, 26, 0.2); flex:none; margin-bottom:2px;}
 .voice-waves.active { display: flex; }
 .voice-waves span { display: block; width: 3px; height: 12px; background-color: #FF7A1A; border-radius: 4px; animation: equalize 1s infinite ease-in-out; box-shadow: 0 0 8px rgba(255, 122, 26, 0.8); }
@@ -119,7 +123,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <div class="rays"><i></i><i></i><i></i></div>
 <div class="app">
 <header>
-  <svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><defs><radialGradient id="ig" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".55" stop-color="#FF8420"/><stop offset="1" stop-color="#C8420A"/></radialGradient></defs><path d="M7 22C5 11 11 6 18 6s13 5 11 16c-4 2-8 1-11 2-3-1-7 0-11-2Z" fill="url(#ig)"/><circle cx="14" cy="13" r="2" fill="#fff" opacity=".6"/><path d="M11 24q-1 4-2 6M15 25q0 4-1 7M21 25q0 4 1 7M25 24q1 4 2 6" stroke="#FFB45E" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg>
+  <svg class="ic" id="headerIcon" viewBox="0 0 36 36" aria-hidden="true"><defs><radialGradient id="ig" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".55" stop-color="#FF8420"/><stop offset="1" stop-color="#C8420A"/></radialGradient></defs><path d="M7 22C5 11 11 6 18 6s13 5 11 16c-4 2-8 1-11 2-3-1-7 0-11-2Z" fill="url(#ig)"/><circle cx="14" cy="13" r="2" fill="#fff" opacity=".6"/><path d="M11 24q-1 4-2 6M15 25q0 4-1 7M21 25q0 4 1 7M25 24q1 4 2 6" stroke="#FFB45E" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg>
   <div class="hd"><b id="name">INK</b><small id="st">Готов слушать</small></div>
   <div class="header-tools">
     <select id="personaSelect" class="persona-select">
@@ -182,14 +186,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
   <div class="tools"><button class="tool" id="tDraw">Рисовать</button><button class="tool" id="tSpeak">Озвучка</button></div>
   <div class="row">
     <button class="cam" id="cam" type="button" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
-    
-    <!-- ЗАМЕНА INPUT НА TEXTAREA -->
     <textarea id="inp" rows="1" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off"></textarea>
-    
-    <div class="voice-waves" id="voiceWaves">
-      <span></span><span></span><span></span><span></span>
-    </div>
-
+    <div class="voice-waves" id="voiceWaves"><span></span><span></span><span></span><span></span></div>
     <button id="micBtn" type="button" aria-label="Голос"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button id="sendBtn" type="button" aria-label="Отправить" style="display:none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>
@@ -211,6 +209,47 @@ const CHIPS = [
   ["КОД","Помоги с кодом"],["ВИЗУАЛ","Нарисуй образ"],
   ["ЗНАНИЯ","Объясни просто"],["ЯЗЫК","Переведи текст"]
 ];
+
+// ====== ЛОГИКА НАСТРОЕНИЯ И ПИТОМЦА ======
+const heroEl = document.getElementById('hero');
+const headerIcon = document.getElementById('headerIcon');
+let idleTimer;
+let isSleeping = false;
+
+function setIdleTimer() {
+    clearTimeout(idleTimer);
+    if (isSleeping) { heroEl.classList.remove('sleeping'); isSleeping = false; }
+    
+    // Если ничего не делать 2 минуты (120000 мс) - медуза "засыпает" и скучает
+    idleTimer = setTimeout(() => {
+        isSleeping = true;
+        heroEl.classList.add('sleeping');
+        if (Math.random() > 0.5) {
+            add("Я тут немного заскучала... Ты ещё здесь? 🥺", "bot");
+        }
+    }, 120000); 
+}
+
+document.addEventListener('mousemove', setIdleTimer);
+document.addEventListener('touchstart', setIdleTimer);
+document.addEventListener('keydown', setIdleTimer);
+
+function updateMood(text) {
+    const lowerText = text.toLowerCase();
+    
+    // Сброс предыдущего настроения
+    heroEl.classList.remove('mood-sad', 'mood-happy');
+    
+    // Печальные слова
+    if (lowerText.match(/(груст|плохо|устал|болит|скучно|одинок|депресс)/)) {
+        heroEl.classList.add('mood-sad');
+    } 
+    // Радостные слова
+    else if (lowerText.match(/(ура|круто|супер|спасибо|люблю|отлично|привет)/)) {
+        heroEl.classList.add('mood-happy');
+    }
+}
+// ==========================================
 
 // ====== ЗВУК МОРЯ ======
 let seaAudioCtx = null;
@@ -360,11 +399,11 @@ let isSending = false;
 async function send(text){
   text = (text || "").trim(); if(!text) return;
   if(isSending) return; isSending = true; 
-  add(text,"me"); 
-  inp.value = ""; 
-  inp.style.height = 'auto'; // Сброс высоты
-  sync(); 
-  lastPrompt = text; 
+  
+  updateMood(text); // Вызываем смену настроения
+  setIdleTimer();   // Сбрасываем таймер сна
+  
+  add(text,"me"); inp.value = ""; inp.style.height = 'auto'; sync(); lastPrompt = text; 
   const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
   chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
   let ans; 
@@ -372,12 +411,8 @@ async function send(text){
   t.remove(); add(ans,"bot"); say(ans); isSending = false; 
 }
 
-// ОБРАБОТКА ВВОДА: ENTER для отправки, авто-высота
 inp.addEventListener("keydown", e => { 
-    if(e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        send(inp.value); 
-    }
+    if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(inp.value); }
 });
 inp.addEventListener("input", function() {
     this.style.height = 'auto';
@@ -386,6 +421,7 @@ inp.addEventListener("input", function() {
 });
 
 add("Привет. Как у вас дела? Чем займёмся?", "bot");
+setIdleTimer();
 
 let speakOn = false, drawOn = false;
 const tDraw = $("#tDraw"), tSpeak = $("#tSpeak"), micI = $("#micBtn"), sendI = $("#sendBtn"), stEl = $("#st");
@@ -408,9 +444,7 @@ async function say(t){
         audio = new Audio(url);
         stEl.textContent = "Говорю…";
         audio.onended = audio.onerror = () => { 
-            stEl.textContent = "Готов слушать"; 
-            URL.revokeObjectURL(url); 
-            audio = null;
+            stEl.textContent = "Готов слушать"; URL.revokeObjectURL(url); audio = null;
             if(seaEnabled) setSeaVolume(SEA_VOLUME, 2);
         };
         await audio.play();
@@ -447,11 +481,11 @@ async function askAboutPhoto(dataUrl, text){
 send = async function(text){
   text = (text || "").trim(); if(!text) return;
   if(isSending) return; isSending = true;
-  add(text, "me"); 
-  inp.value = ""; 
-  inp.style.height = 'auto'; 
-  sync(); 
-  lastPrompt = text;
+  
+  updateMood(text); // Смена настроения
+  setIdleTimer();   // Сброс таймера
+  
+  add(text, "me"); inp.value = ""; inp.style.height = 'auto'; sync(); lastPrompt = text;
   const t = typing(); let ans, img = null;
   try {
     if(drawOn){ drawOff(); img = await drawImage(text); ans = "Готово."; }
@@ -490,14 +524,10 @@ micI.onclick = (e) => {
   try {
     rec = new SR(); 
     rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
-    rec.onstart = () => { 
-        listening = true; micI.classList.add("rec"); stEl.textContent = "Слушаю…"; micI.style.display = "none"; wavesEl.classList.add("active"); 
-    };
+    rec.onstart = () => { listening = true; micI.classList.add("rec"); stEl.textContent = "Слушаю…"; micI.style.display = "none"; wavesEl.classList.add("active"); };
     rec.onresult = e => { 
         inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); 
-        inp.style.height = 'auto';
-        inp.style.height = (inp.scrollHeight) + 'px';
-        sync(); 
+        inp.style.height = 'auto'; inp.style.height = (inp.scrollHeight) + 'px'; sync(); 
     };
     rec.onerror = (event) => { 
         if (event.error !== 'no-speech' && event.error !== 'aborted') add("Ошибка микрофона: " + event.error, "bot"); 
