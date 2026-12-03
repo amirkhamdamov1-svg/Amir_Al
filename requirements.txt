@@ -3,6 +3,4 @@ gunicorn
 openai
 edge-tts
 requests
-
 packaging
-duckduckgo-search
