@@ -1,8 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Ink</title>
+<style>
+:root{
+    color-scheme:dark;
+    --bg:#000;--ink:#F3E8DC;--muted:#8F7B6B;--line:rgba(255,255,255,.1);--glass:rgba(12,7,4,.5);--me:rgba(255,122,26,.14);--acc:#FF7A1A;--acc2:#FFB45E;
+    --mood-glow: rgba(255, 122, 26, 0.5);
+    --mood-stop1: #FFF0C4;
+    --mood-stop2: #FF8420;
+    box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:#000; height: 100%; overflow: hidden;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100%;color:var(--ink);background:#000;font:16px/1.5 -apple-system,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.rays{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.rays i{position:absolute;top:-10%;width:34%;height:85%;background:linear-gradient(rgba(255,150,60,.13),transparent 85%);transform-origin:top center;animation:sw 14s ease-in-out infinite}
+.rays i:nth-child(1){left:6%;transform:rotate(12deg)}.rays i:nth-child(2){left:36%;width:26%;animation-delay:-5s;transform:rotate(-3deg)}.rays i:nth-child(3){left:60%;animation-delay:-9s;transform:rotate(-14deg)}
+@keyframes sw{50%{opacity:.45;translate:12px 0}}
+
+.app{position:relative;z-index:1;max-width:480px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
 /* Шапка */
 header{
     display:flex;
     align-items:center;
-    flex-wrap: wrap; /* Позволяет элементам переноситься на новую строку, если места мало */
+    flex-wrap: wrap;
     gap:8px;
     padding: 12px 14px 0;
     position:relative;
@@ -14,22 +41,19 @@ header .hd{display:flex;flex-direction:column;line-height:1.15;margin-right:auto
 header b{font-size:13px;font-weight:600;letter-spacing:.32em}
 header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
 
-/* Контейнер для инструментов справа */
 .header-tools { 
     display: flex; 
     gap: 6px; 
     align-items: center; 
     margin-left: auto; 
-    flex-wrap: nowrap; /* Инструменты всегда в один ряд */
+    flex-wrap: nowrap;
 }
 
-/* Стили для кнопок (личность, кубик, призрак, волна) */
 .persona-select { background: var(--glass); color: var(--acc); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; font-size: 12px; outline: none; -webkit-appearance: none; max-width: 90px;}
 .incog-btn, .sea-btn, .dice-btn { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.5; transition: 0.2s; padding: 0 2px;}
 .incog-btn.active, .sea-btn.active { opacity: 1; filter: drop-shadow(0 0 8px #ff7a1a); }
 .dice-btn:hover { opacity: 1; transform: rotate(20deg); }
 
-/* Кнопка корзинки */
 .clr-btn { 
     background: none; 
     border: 0; 
@@ -41,3 +65,249 @@ header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em
     line-height: 1;
 }
 .clr-btn:hover, .clr-btn:active { color: var(--acc); }
+
+/* Скроллящаяся область */
+.scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; padding-bottom: 10px; }
+
+/* Сцена с медузой */
+.stage{position:relative;margin:0 auto;max-width:340px;flex-shrink: 0;}
+.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease; cursor: pointer; }
+.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle, var(--mood-glow), transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity; transition: background 1.5s ease;}
+@keyframes pl{50%{opacity:.7;transform:scale(1.1)}}
+
+/* Состояния настроения и погоды */
+.hero.mood-sad { --mood-glow: rgba(50, 100, 255, 0.5); --mood-stop1: #A8C0FF; --mood-stop2: #4A60D0; }
+.hero.mood-happy { --mood-glow: rgba(255, 200, 0, 0.5); --mood-stop1: #FFF6C4; --mood-stop2: #FFC420; }
+.hero.mood-sleep { --mood-glow: rgba(100, 100, 100, 0.2); --mood-stop1: #A0A0A0; --mood-stop2: #505050; }
+.hero.mood-weather-rain { --mood-glow: rgba(0, 150, 255, 0.4); --mood-stop1: #7BC8FF; --mood-stop2: #2A6B9A; }
+.hero.mood-weather-sun { --mood-glow: rgba(255, 150, 0, 0.6); --mood-stop1: #FFF0A0; --mood-stop2: #FF8C00; }
+
+.hero.poked svg { animation: poke-anim 0.4s ease-out; }
+@keyframes poke-anim { 0% { transform: scale(1); } 50% { transform: scale(1.05) translateY(-5px); } 100% { transform: scale(1); } }
+
+.hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 6s ease-in-out infinite;transform-origin:50% 20%;
+filter: drop-shadow(0 0 15px var(--mood-glow));
+transition: filter 0.5s ease; will-change: transform, filter;}
+@keyframes br{50%{transform:scale(1.015,.99)}}
+.hero.glowing svg { filter: drop-shadow(0 0 25px var(--mood-glow)) drop-shadow(0 0 60px var(--mood-glow)) drop-shadow(0 0 100px var(--mood-glow)); }
+.hero.sleeping svg { animation-duration: 12s; opacity: 0.8; }
+
+/* Море */
+.sea-container { position: absolute; bottom: -20%; left: 50%; transform: translateX(-50%); width: 160%; height: 180px; z-index: 1; pointer-events: none; overflow: hidden; mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%); -webkit-mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%); }
+.wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; border-radius: 45%; background: radial-gradient(ellipse at center, rgba(255, 120, 20, 0.15) 0%, transparent 60%); animation: wave-rotate 12s linear infinite; will-change: transform; transition: background 1.5s ease; }
+.wave:nth-child(1) { background: radial-gradient(ellipse at center, rgba(255, 150, 50, 0.2) 0%, transparent 60%); animation-duration: 10s; bottom: -10%; opacity: 0.8; }
+.wave:nth-child(2) { background: radial-gradient(ellipse at center, rgba(255, 90, 10, 0.15) 0%, transparent 60%); animation-duration: 15s; animation-direction: reverse; bottom: -20%; opacity: 0.6; }
+.wave:nth-child(3) { background: radial-gradient(ellipse at center, rgba(255, 200, 100, 0.1) 0%, transparent 60%); animation-duration: 20s; bottom: -30%; opacity: 0.5; }
+@keyframes wave-rotate { 0% { transform: rotate(0deg) scale(1.5); } 100% { transform: rotate(360deg) scale(1.5); } }
+.sea-foam { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(circle at 10% 80%, rgba(255, 220, 150, 0.4) 0%, transparent 10%), radial-gradient(circle at 30% 90%, rgba(255, 220, 150, 0.3) 0%, transparent 8%), radial-gradient(circle at 50% 85%, rgba(255, 220, 150, 0.5) 0%, transparent 12%), radial-gradient(circle at 70% 95%, rgba(255, 220, 150, 0.2) 0%, transparent 6%), radial-gradient(circle at 90% 80%, rgba(255, 220, 150, 0.4) 0%, transparent 10%); background-size: 100% 100%; animation: foam-float 6s ease-in-out infinite alternate; opacity: 0.8; will-change: transform, opacity; }
+@keyframes foam-float { 0% { transform: translateY(0) scale(1); opacity: 0.5; } 100% { transform: translateY(-10px) scale(1.05); opacity: 0.9; } }
+
+#tent{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+.grid{position:relative;z-index:3;margin:-5% 16px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:72px;flex-shrink: 0;}
+.col{display:flex;flex-direction:column;gap:12px}.col.r{padding-top:28px}
+.chip{font:inherit;color:var(--ink);text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 12px 11px;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .15s,border-color .2s,box-shadow .2s}
+.chip small{display:block;font-size:9px;font-weight:600;letter-spacing:.18em;color:var(--acc);margin-bottom:3px}
+.chip span{font-size:14px;font-weight:550;letter-spacing:-.01em}
+.chip:active{transform:scale(.96);border-color:var(--acc);box-shadow:0 0 18px rgba(255,106,16,.4)}
+
+/* Чат */
+.chat{flex:1;padding:26px 18px 10px;display:flex;flex-direction:column;gap:16px;min-height: 200px;}
+.msg{font-size:15.5px;max-width:88%;animation:pop .3s ease-out;position:relative; word-wrap: break-word; overflow-wrap: break-word;}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.bot::before{content:"INK";display:block;font-size:9px;font-weight:600;letter-spacing:.2em;color:var(--acc);margin-bottom:3px}
+.me{align-self:flex-end;background:var(--me);border:1px solid rgba(255,122,26,.32);padding:9px 14px;border-radius:14px 14px 3px 14px}
+.regen-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; margin-top: 6px; background: none; border: none; padding: 0; }
+.regen-btn:hover { color: var(--acc); }
+.typing{display:flex;gap:4px;padding-top:6px}.typing s{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:dd 1s infinite}
+.typing s:nth-child(2){animation-delay:.15s}.typing s:nth-child(3){animation-delay:.3s}
+@keyframes dd{50%{transform:translateY(-4px);opacity:.35}}
+
+/* Панель ввода */
+.bar{position:relative;flex-shrink: 0;display:flex;flex-direction:column;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:#000;z-index:10;}
+.bar .tools{display:flex;gap:8px;}
+.bar .tool{width:auto;height:auto;display:block;font:inherit;font-size:13.5px;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;box-shadow:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s;cursor:pointer;}
+.bar .tool.on{border-color:var(--acc);color:var(--acc2);box-shadow:0 0 16px rgba(255,106,16,.35)}
+.row{display:flex;gap:10px;align-items:flex-end;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:24px;padding:6px 6px 6px 8px}
+.row:focus-within{border-color:var(--acc)}
+.bar .row textarea{flex:1;min-width:0;background:none;border:0;border-radius:0;padding:10px 4px;font:inherit;font-size:16px;color:var(--ink);outline:none;resize:none;max-height:120px;line-height:1.4;overflow-y:auto;}
+.bar .cam{width:40px;height:40px;border-radius:50%;background:none;box-shadow:none;color:#A08A78;border:0;display:grid;place-items:center;cursor:pointer;flex:none;margin-bottom:2px;}
+.bar #micBtn, .bar #sendBtn { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; background: linear-gradient(135deg,#FFA040,#FF5A0A); border: none; color: white; cursor:pointer; margin-bottom:2px;}
+.bar #micBtn.rec { animation: rp 1.2s infinite; }
+@keyframes rp{0%{box-shadow:0 0 0 0 rgba(255,106,16,.75)}100%{box-shadow:0 0 0 18px rgba(255,106,16,0)}}
+.gen{display:block;max-width:100%;border-radius:12px;margin-top:8px}
+.me .gen{margin:0}
+input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+.ctx-menu { position: fixed; background: rgba(15,10,8,0.95); border: 1px solid var(--acc); border-radius: 12px; padding: 6px; display: none; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.8); flex-direction: column; backdrop-filter: blur(10px); }
+.ctx-menu button { background: none; border: none; color: var(--ink); padding: 10px 16px; text-align: left; font-size: 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.ctx-menu button:active { background: rgba(255,122,26,0.2); }
+
+.voice-waves { display: none; align-items: center; justify-content: center; gap: 4px; width: 40px; height: 40px; background: rgba(255, 122, 26, 0.1); border-radius: 50%; border: 1px solid rgba(255, 122, 26, 0.3); box-shadow: 0 0 15px rgba(255, 122, 26, 0.2); flex:none; margin-bottom:2px;}
+.voice-waves.active { display: flex; }
+.voice-waves span { display: block; width: 3px; height: 12px; background-color: #FF7A1A; border-radius: 4px; animation: equalize 1s infinite ease-in-out; box-shadow: 0 0 8px rgba(255, 122, 26, 0.8); }
+.voice-waves span:nth-child(1) { animation-delay: 0s; }
+.voice-waves span:nth-child(2) { animation-delay: 0.2s; }
+.voice-waves span:nth-child(3) { animation-delay: 0.4s; }
+.voice-waves span:nth-child(4) { animation-delay: 0.1s; }
+@keyframes equalize { 0%, 100% { transform: scaleY(1); opacity: 0.7; } 50% { transform: scaleY(2.5); opacity: 1; } }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="rays"><i></i><i></i><i></i></div>
+<div class="app">
+<header>
+  <svg class="ic" id="headerIcon" viewBox="0 0 36 36" aria-hidden="true">
+    <defs>
+        <radialGradient id="ig" cx="50%" cy="35%" r="70%">
+            <stop offset="0" stop-color="var(--mood-stop1)"/>
+            <stop offset=".55" stop-color="var(--mood-stop2)"/>
+            <stop offset="1" stop-color="#C8420A"/>
+        </radialGradient>
+    </defs>
+    <path d="M7 22C5 11 11 6 18 6s13 5 11 16c-4 2-8 1-11 2-3-1-7 0-11-2Z" fill="url(#ig)"/>
+    <circle cx="14" cy="13" r="2" fill="#fff" opacity=".6"/>
+    <path d="M11 24q-1 4-2 6M15 25q0 4-1 7M21 25q0 4 1 7M25 24q1 4 2 6" stroke="var(--mood-stop2)" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+  </svg>
+  <div class="hd"><b id="name">INK</b><small id="st">Готов слушать</small></div>
+  
+  <button class="clr-btn" id="clr" title="Очистить историю">🗑</button>
+
+  <div class="header-tools">
+    <select id="personaSelect" class="persona-select">
+      <option value="default">🤖 Обычный</option>
+      <option value="pirate">🏴‍☠️ Пират</option>
+      <option value="sarcastic">😏 Сарказм</option>
+      <option value="teacher">👩‍🏫 Учитель</option>
+    </select>
+    <button class="dice-btn" id="diceBtn" title="Случайный факт">🎲</button>
+    <button class="incog-btn" id="incogBtn" title="Режим инкогнито">👻</button>
+    <button class="sea-btn" id="seaBtn" title="Звук моря">🌊</button>
+  </div>
+</header>
+
+<div class="scroll-area" id="scrollArea">
+    <div class="stage" id="stage">
+      <div class="hero" id="hero">
+        <div class="sea-container">
+            <div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="sea-foam"></div>
+        </div>
+        
+        <svg id="jelly" viewBox="0 0 512 512" aria-label="Ink">
+          <defs>
+            <radialGradient id="bg1" cx="50%" cy="42%" r="62%">
+                <stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".95"/>
+                <stop offset=".28" stop-color="var(--mood-stop2)" stop-opacity=".88"/>
+                <stop offset=".62" stop-color="#FF8420" stop-opacity=".72"/>
+                <stop offset=".9" stop-color="#D84408" stop-opacity=".55"/>
+                <stop offset="1" stop-color="#9A2A00" stop-opacity=".4"/>
+            </radialGradient>
+            <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5A1400" stop-opacity=".45"/></linearGradient>
+            <linearGradient id="tn" gradientUnits="userSpaceOnUse" x1="0" y1="262" x2="0" y2="510"><stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".9"/><stop offset=".6" stop-color="var(--mood-stop2)" stop-opacity=".5"/><stop offset="1" stop-color="#FF5A10" stop-opacity="0"/></linearGradient>
+            <linearGradient id="ar" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="450"><stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".95"/><stop offset=".55" stop-color="var(--mood-stop2)" stop-opacity=".6"/><stop offset="1" stop-color="#FF6A1A" stop-opacity="0"/></linearGradient>
+            <filter id="b1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1"/></filter>
+            <filter id="b3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+            <filter id="b12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+            <filter id="fr" x="-40%" y="-20%" width="180%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".8"/></filter>
+            <clipPath id="bc"><path id="bp" d="M118 252C108 128 184 62 256 62S404 128 394 252C382 270 360 274 340 269C312 281 282 273 256 278C230 273 200 281 172 269C152 274 130 270 118 252Z"/></clipPath>
+          </defs>
+          <g id="tBack" fill="none" stroke="url(#tn)" stroke-linecap="round" filter="url(#b3)" opacity=".75"></g>
+          <g id="tFront" fill="none" stroke="url(#tn)" stroke-linecap="round"></g>
+          <g id="arms" fill="none" stroke="url(#ar)" stroke-linecap="round" filter="url(#fr)"></g>
+          <use href="#bp" fill="var(--mood-stop2)" opacity=".8" filter="url(#b12)"/>
+          <use href="#bp" fill="url(#bg1)"/>
+          <g clip-path="url(#bc)">
+            <rect x="100" y="50" width="310" height="240" fill="url(#sh)"/>
+            <g id="canals" fill="none" stroke="#FFF0CC" stroke-opacity=".3" stroke-linecap="round"></g>
+            <ellipse cx="256" cy="180" rx="60" ry="50" fill="#FFF3D0" opacity=".35" filter="url(#b12)"/>
+            <g fill="#FFF4D8" fill-opacity=".18" stroke="#FFF6DC" stroke-width="7" stroke-opacity=".85" filter="url(#b1)"><ellipse cx="256" cy="148" rx="19" ry="15"/><ellipse cx="256" cy="212" rx="19" ry="15"/><ellipse cx="222" cy="180" rx="17" ry="19"/><ellipse cx="290" cy="180" rx="17" ry="19"/></g>
+            <g id="spk" fill="#FFF3D0"></g>
+          </g>
+          <path d="M118 252C108 128 184 62 256 62S404 128 394 252" fill="none" stroke="#FFE6B4" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round" filter="url(#b1)"/>
+          <path d="M118 252C130 270 152 274 172 269C200 281 230 273 256 278C282 273 312 281 340 269C360 274 382 270 394 252" fill="none" stroke="#FFF0CC" stroke-opacity=".9" stroke-width="3" stroke-linecap="round"/>
+          <path d="M150 150C164 106 206 80 250 76" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="9" stroke-linecap="round" filter="url(#b1)"/>
+          <g id="marg" stroke="#FFE0A8" stroke-linecap="round" fill="none"></g>
+        </svg>
+      </div>
+      <svg id="tent" aria-hidden="true"></svg>
+      <div class="grid"><div class="col" id="cl"></div><div class="col r" id="cr"></div></div>
+    </div>
+
+    <main class="chat" id="chat"></main>
+</div>
+
+<div class="bar">
+  <div class="tools"><button class="tool" id="tDraw">Рисовать</button><button class="tool" id="tSpeak">Озвучка</button></div>
+  <div class="row">
+    <button class="cam" id="cam" type="button" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
+    <textarea id="inp" rows="1" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off"></textarea>
+    <div class="voice-waves" id="voiceWaves"><span></span><span></span><span></span><span></span></div>
+    <button id="micBtn" type="button" aria-label="Голос"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button id="sendBtn" type="button" aria-label="Отправить" style="display:none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+</div>
+</div>
+
+<div class="ctx-menu" id="ctxMenu">
+  <button id="ctxCopy">📋 Копировать</button>
+  <button id="ctxSpeak">🗣 Озвучить</button>
+  <button id="ctxRegen">🔄 Пересоздать</button>
+</div>
+
+<script>
+const BOT_NAME = "Ink";
+const CHIPS = [
+  ["РАЗГОВОР","Как дела?"],["ПЛАН","Чем займёмся?"],
+  ["ИДЕИ","Придумай идею"],["ЮМОР","Расскажи шутку"],
+  ["КОД","Помоги с кодом"],["ВИЗУАЛ","Нарисуй образ"],
+  ["ЗНАНИЯ","Объясни просто"],["ЯЗЫК","Переведи текст"]
+];
+
+// ====== НАСТРОЕНИЕ, ПИТОМЕЦ, КЛИКИ И ПОГОДА ======
+const heroEl = document.getElementById('hero');
+const rootEl = document.documentElement;
+let idleTimer;
+let isSleeping = false;
+let clickCount = 0;
+let clickTimer;
+
+const pokeReplies = [
+    "Ой! Щекотно! 🫧", "Мур-р-р... 🐱 (я же медуза, но всё равно приятно)",
+    "Ты меня разбудил! Я тут медитировала... 🧘‍♀️", "Хи-хи, перестань! 😄",
+    "Я тут! Слушаю тебя внимательно. 👀", "Ещё разочек по мне? Ну ладно... ✨",
+    "Осторожно, я могу ужалить! (шучу) ⚡"
+];
+
+heroEl.addEventListener('click', () => {
+    setIdleTimer();
+    heroEl.classList.add('poked');
+    setTimeout(() => heroEl.classList.remove('poked'), 400);
+
+    clickCount++;
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => { clickCount = 0; }, 3000);
+
+    if (clickCount === 3) {
+        add("Хватит меня тыкать, я работаю! 😠 (но мне приятно)", "bot");
+        clickCount = 0;
+    } else {
+        const randomReply = pokeReplies[Math.floor(Math.random() * pokeReplies.length)];
+        add(randomReply, "bot");
+    }
+});
+
+function setIdleTimer() {
+    clearTimeout(idleTimer);
+    if (isSleeping) { heroEl.classList.remove('sleeping', 'mood-sleep'); isSleeping = false; }
+    idleTimer = setTimeout(() => {
+        isSleeping = true;
+        heroEl.classList.add('sleeping', 'mood-sleep');
+        heroEl.classList.remove('mood-sad', 'mood-happy', 'mood-weather-rain', 'mood-weather-sun');
+        if (Math.random() > 0.5) add("Я тут немного заскучала... Ты ещё здесь? 🥺", "bot");
+    }, 120000); 
+}
+
+document.addEventListener('mousemove', setIdleTimer);
+document.addEventListener('touchstart', setIdleTimer);
+document.addEventListener('keydown', setIdleTimer
