@@ -41,30 +41,25 @@ header .hd{display:flex;flex-direction:column;line-height:1.15;margin-right:auto
 header b{font-size:13px;font-weight:600;letter-spacing:.32em}
 header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
 
-.header-tools { 
-    display: flex; 
-    gap: 6px; 
-    align-items: center; 
-    margin-left: auto; 
-    flex-wrap: nowrap;
-}
-
+.header-tools { display: flex; gap: 6px; align-items: center; margin-left: auto; flex-wrap: nowrap; }
 .persona-select { background: var(--glass); color: var(--acc); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; font-size: 12px; outline: none; -webkit-appearance: none; max-width: 90px;}
-.incog-btn, .sea-btn, .dice-btn { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.5; transition: 0.2s; padding: 0 2px;}
+.incog-btn, .sea-btn, .dice-btn, .menu-btn { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.5; transition: 0.2s; padding: 0 2px;}
 .incog-btn.active, .sea-btn.active { opacity: 1; filter: drop-shadow(0 0 8px #ff7a1a); }
 .dice-btn:hover { opacity: 1; transform: rotate(20deg); }
+.menu-btn:hover { opacity: 1; color: var(--acc); }
 
-.clr-btn { 
-    background: none; 
-    border: 0; 
-    color: var(--muted); 
-    font-size: 18px; 
-    cursor: pointer; 
-    padding: 0 4px; 
-    transition: color 0.2s; 
-    line-height: 1;
+/* Выпадающее меню (Настройки) */
+.dropdown-menu {
+    position: absolute; top: 50px; right: 14px; background: var(--glass); border: 1px solid var(--line);
+    border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 4px;
+    backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); z-index: 100;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.8);
 }
-.clr-btn:hover, .clr-btn:active { color: var(--acc); }
+.dropdown-menu.show { display: flex; }
+.dropdown-menu button {
+    background: none; border: none; color: var(--ink); font-size: 13px; text-align: left; padding: 8px 12px; border-radius: 6px; cursor: pointer; transition: 0.2s;
+}
+.dropdown-menu button:hover { background: rgba(255,122,26,0.2); color: var(--acc); }
 
 /* Скроллящаяся область */
 .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; padding-bottom: 10px; }
@@ -81,6 +76,10 @@ header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em
 .hero.mood-sleep { --mood-glow: rgba(100, 100, 100, 0.2); --mood-stop1: #A0A0A0; --mood-stop2: #505050; }
 .hero.mood-weather-rain { --mood-glow: rgba(0, 150, 255, 0.4); --mood-stop1: #7BC8FF; --mood-stop2: #2A6B9A; }
 .hero.mood-weather-sun { --mood-glow: rgba(255, 150, 0, 0.6); --mood-stop1: #FFF0A0; --mood-stop2: #FF8C00; }
+
+/* НОВЫЕ ТЕМЫ */
+.hero.theme-blue { --mood-glow: rgba(0, 150, 255, 0.5); --mood-stop1: #A8D8FF; --mood-stop2: #1E90FF; }
+.hero.theme-green { --mood-glow: rgba(0, 255, 100, 0.4); --mood-stop1: #C4FFA8; --mood-stop2: #32CD32; }
 
 .hero.poked svg { animation: poke-anim 0.4s ease-out; }
 @keyframes poke-anim { 0% { transform: scale(1); } 50% { transform: scale(1.05) translateY(-5px); } 100% { transform: scale(1); } }
@@ -118,13 +117,15 @@ transition: filter 0.5s ease; will-change: transform, filter;}
 .me{align-self:flex-end;background:var(--me);border:1px solid rgba(255,122,26,.32);padding:9px 14px;border-radius:14px 14px 3px 14px}
 .regen-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; margin-top: 6px; background: none; border: none; padding: 0; }
 .regen-btn:hover { color: var(--acc); }
+.fav-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; margin-top: 6px; margin-left: 8px; background: none; border: none; padding: 0; }
+.fav-btn:hover, .fav-btn.active { color: #FFD700; }
 .typing{display:flex;gap:4px;padding-top:6px}.typing s{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:dd 1s infinite}
 .typing s:nth-child(2){animation-delay:.15s}.typing s:nth-child(3){animation-delay:.3s}
 @keyframes dd{50%{transform:translateY(-4px);opacity:.35}}
 
 /* Панель ввода */
 .bar{position:relative;flex-shrink: 0;display:flex;flex-direction:column;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:#000;z-index:10;}
-.bar .tools{display:flex;gap:8px;}
+.bar .tools{display:flex;gap:8px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px;}
 .bar .tool{width:auto;height:auto;display:block;font:inherit;font-size:13.5px;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;box-shadow:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s;cursor:pointer;}
 .bar .tool.on{border-color:var(--acc);color:var(--acc2);box-shadow:0 0 16px rgba(255,106,16,.35)}
 .row{display:flex;gap:10px;align-items:flex-end;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:24px;padding:6px 6px 6px 8px}
@@ -171,18 +172,28 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
   </svg>
   <div class="hd"><b id="name">INK</b><small id="st">Готов слушать</small></div>
   
-  <button class="clr-btn" id="clr" title="Очистить историю">🗑</button>
-
   <div class="header-tools">
-    <select id="personaSelect" class="persona-select">
+    <button class="dice-btn" id="diceBtn" title="Случайный факт">🎲</button>
+    <button class="incog-btn" id="incogBtn" title="Режим инкогнито">👻</button>
+    <button class="sea-btn" id="seaBtn" title="Звук моря">🌊</button>
+    <!-- Кнопка меню (три точки) -->
+    <button class="menu-btn" id="menuBtn" title="Настройки">⋮</button>
+  </div>
+
+  <!-- Выпадающее меню -->
+  <div class="dropdown-menu" id="dropdownMenu">
+    <select id="personaSelect" class="persona-select" style="margin: 4px 0;">
       <option value="default">🤖 Обычный</option>
       <option value="pirate">🏴‍☠️ Пират</option>
       <option value="sarcastic">😏 Сарказм</option>
       <option value="teacher">👩‍🏫 Учитель</option>
     </select>
-    <button class="dice-btn" id="diceBtn" title="Случайный факт">🎲</button>
-    <button class="incog-btn" id="incogBtn" title="Режим инкогнито">👻</button>
-    <button class="sea-btn" id="seaBtn" title="Звук моря">🌊</button>
+    <button id="themeOrange">🟠 Оранжевая тема</button>
+    <button id="themeBlue">🔵 Синяя тема (Космос)</button>
+    <button id="themeGreen">🟢 Зеленая тема (Лес)</button>
+    <hr style="border: 0; border-top: 1px solid var(--line); margin: 4px 0;">
+    <button id="showFavs">⭐ Избранные ответы</button>
+    <button id="clr" style="color: #ff5555;">🗑 Очистить историю</button>
   </div>
 </header>
 
@@ -237,7 +248,10 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 </div>
 
 <div class="bar">
-  <div class="tools"><button class="tool" id="tDraw">Рисовать</button><button class="tool" id="tSpeak">Озвучка</button></div>
+  <div class="tools">
+    <button class="tool" id="tDraw">Рисовать</button>
+    <button class="tool" id="tSpeak">Озвучка</button>
+  </div>
   <div class="row">
     <button class="cam" id="cam" type="button" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
     <textarea id="inp" rows="1" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off"></textarea>
@@ -315,7 +329,6 @@ document.addEventListener('keydown', setIdleTimer);
 function updateMood(text, isWeather=false) {
     const lowerText = text.toLowerCase();
     
-    // Если это погода, применяем погодные классы
     if (isWeather) {
         heroEl.classList.remove('mood-weather-rain', 'mood-weather-sun');
         if (lowerText.includes('дождь') || lowerText.includes('ливень')) heroEl.classList.add('mood-weather-rain');
@@ -337,8 +350,8 @@ incogBtnEl.addEventListener('dblclick', () => {
     if (isDiaryMode) {
         add("📖 Режим Дневника активирован. Я никому не расскажу, что здесь произойдет. Что у тебя на душе?", "bot");
         currentPersona = "diary";
-        incogBtnEl.style.filter = "drop-shadow(0 0 10px #a855f7)"; // Фиолетовое свечение
-        sessionId = "diary-" + Date.now(); // Создаем временную сессию (не сохраняется)
+        incogBtnEl.style.filter = "drop-shadow(0 0 10px #a855f7)";
+        sessionId = "diary-" + Date.now();
     } else {
         add("Дневник закрыт. Разговор больше не записывается.", "bot");
         currentPersona = "default";
@@ -442,6 +455,9 @@ CHIPS.forEach(([c,t],i)=>{
   (i%2 ? $("#cr") : $("#cl")).appendChild(b); chipEls[i] = b;
 });
 
+// Избранное
+let favorites = JSON.parse(localStorage.getItem("ink_favorites") || "[]");
+
 function add(text, who){
   const d = document.createElement("div");
   d.className = "msg " + who; 
@@ -455,6 +471,20 @@ function add(text, who){
     regenBtn.innerHTML = "🔄 Пересоздать";
     regenBtn.onclick = () => regenerate(text);
     d.appendChild(regenBtn);
+    
+    const favBtn = document.createElement("button");
+    favBtn.className = "fav-btn";
+    favBtn.innerHTML = "⭐ В избранное";
+    favBtn.onclick = () => {
+        if(!favorites.includes(text)) {
+            favorites.push(text);
+            localStorage.setItem("ink_favorites", JSON.stringify(favorites));
+            favBtn.classList.add("active");
+            favBtn.innerHTML = "⭐ В избранном";
+        }
+    };
+    d.appendChild(favBtn);
+
     let pressTimer;
     d.addEventListener("touchstart", (e) => { pressTimer = setTimeout(() => { showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, text, d); }, 500); });
     d.addEventListener("touchend", () => clearTimeout(pressTimer));
@@ -462,7 +492,6 @@ function add(text, who){
     d.addEventListener("mousedown", (e) => { pressTimer = setTimeout(() => { showCtxMenu(e.clientX, e.clientY, text, d); }, 500); });
     d.addEventListener("mouseup", () => clearTimeout(pressTimer));
     
-    // Авто-проверка на погоду (если бот написал про погоду, меняем цвет)
     if (text.includes("°C") || text.toLowerCase().includes("погода")) {
         updateMood(text, true);
     }
@@ -596,10 +625,45 @@ send = async function(text){
   say(ans); isSending = false;
 };
 
-// Кнопка "Случайный факт" (Кубик)
 document.getElementById('diceBtn').onclick = () => {
     send("Расскажи мне один удивительный и малоизвестный факт из науки, истории или природы. Ответь кратко и интересно.");
 };
+
+// ====== НОВОЕ МЕНЮ И ТЕМЫ ======
+const menuBtn = document.getElementById('menuBtn');
+const dropdownMenu = document.getElementById('dropdownMenu');
+
+menuBtn.onclick = (e) => {
+    e.stopPropagation();
+    dropdownMenu.classList.toggle('show');
+};
+
+document.addEventListener('click', (e) => {
+    if (!dropdownMenu.contains(e.target) && e.target !== menuBtn) {
+        dropdownMenu.classList.remove('show');
+    }
+});
+
+// Темы
+function setTheme(themeClass) {
+    heroEl.classList.remove('theme-blue', 'theme-green');
+    if(themeClass !== 'orange') heroEl.classList.add('theme-' + themeClass);
+    dropdownMenu.classList.remove('show');
+}
+document.getElementById('themeOrange').onclick = () => setTheme('orange');
+document.getElementById('themeBlue').onclick = () => setTheme('blue');
+document.getElementById('themeGreen').onclick = () => setTheme('green');
+
+// Избранное меню
+document.getElementById('showFavs').onclick = () => {
+    dropdownMenu.classList.remove('show');
+    if(favorites.length === 0) {
+        add("У тебя пока нет избранных ответов. Нажми ⭐ на сообщении бота, чтобы сохранить его.", "bot");
+    } else {
+        add("⭐ Твои избранные ответы:\n\n" + favorites.map((f, i) => `${i+1}. ${f}`).join("\n\n"), "bot");
+    }
+};
+// ============================
 
 $("#cam").onclick = () => $("#file").click();
 $("#file").onchange = e => {
@@ -647,9 +711,9 @@ micI.onclick = (e) => {
   } catch(err) { add("Не удалось запустить микрофон.", "bot"); if (seaEnabled) setSeaVolume(SEA_VOLUME, 2); }
 };
 
-$("#personaSelect").onchange = (e) => { currentPersona = e.target.value; add(`🎭 Личность изменена на: ${e.target.options[e.target.selectedIndex].text}`, "bot"); };
+$("#personaSelect").onchange = (e) => { currentPersona = e.target.value; add(`🎭 Личность изменена на: ${e.target.options[e.target.selectedIndex].text}`, "bot"); dropdownMenu.classList.remove('show'); };
 $("#incogBtn").onclick = () => {
-    if (isDiaryMode) return; // Если дневник включен, инкогнито не работает по клику
+    if (isDiaryMode) return;
     isIncognito = !isIncognito; $("#incogBtn").classList.toggle("active", isIncognito);
     if (isIncognito) add("👻 Режим инкогнито включен. Я не буду запоминать этот разговор.", "bot");
     else add("История снова сохраняется.", "bot");
@@ -660,6 +724,7 @@ $("#clr").onclick = () => {
         localStorage.setItem("ink_session_id", sessionId); stopVoice(); drawOff(); 
         isDiaryMode = false; currentPersona = "default"; incogBtnEl.style.filter = "none";
         add("Привет! Чем займёмся?", "bot"); 
+        dropdownMenu.classList.remove('show');
     }
 };
 
@@ -727,8 +792,21 @@ function parts(t){
     cx.fillStyle = `rgba(255,200,140,${q.o})`; cx.fill(); });
 }
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function loop(t){ draw(t); parts(t); if(!still) requestAnimationFrame(loop); }
+let isPageVisible = true; // Флаг: видим ли мы страницу
+
+function loop(t){ 
+    if (isPageVisible) {
+        draw(t); 
+        parts(t); 
+    }
+    if(!still) requestAnimationFrame(loop); 
+}
 fit(); addEventListener("resize", fit);
+
+// Останавливаем анимацию, если вкладка неактивна
+document.addEventListener("visibilitychange", () => {
+    isPageVisible = !document.hidden;
+});
 
 window.addEventListener("load", () => { build(); requestAnimationFrame(loop); });
 
