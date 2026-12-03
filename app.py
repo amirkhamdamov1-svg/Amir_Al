@@ -47,19 +47,26 @@ DEFAULT_SYSTEM = (
     "Никогда не говори, что тебя создал OpenAI, Google или кто-то другой."
 ) + LANG_RULE
 
+DIARY_SYSTEM = (
+    "Ты Ink — заботливый и внимательный друг-психолог. Пользователь включил 'Режим Дневника'. "
+    "Твоя задача — задавать глубокие, поддерживающие вопросы, слушать и помогать разобраться в чувствах. "
+    "Будь мягким, эмпатичным, не давай непрошеных советов, если не просят. "
+    "Помни: этот разговор строго конфиденциален и не сохраняется в базу."
+) + LANG_RULE
+
 PERSONAS = {
     "default": DEFAULT_SYSTEM,
     "pirate": "Ты пират. Отвечай с морским жаргоном. Будь дерзким, но полезным." + LANG_RULE,
     "sarcastic": "Ты язвительный ассистент. Отвечай с юмором и подколами, но помогай по сути." + LANG_RULE,
-    "teacher": "Ты строгий, но добрый учитель. Объясняй всё по полочкам." + LANG_RULE
+    "teacher": "Ты строгий, но добрый учитель. Объясняй всё по полочкам." + LANG_RULE,
+    "diary": DIARY_SYSTEM
 }
 
-# ---------- ПОИСК В ИНТЕРНЕТЕ (ПОГОДА И ВИКИПЕДИЯ) ----------
+# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
 def get_weather(text):
     try:
         words = text.split()
         city = "Ташкент"
-        
         for i, w in enumerate(words):
             clean_w = re.sub(r'[^\w\s]', '', w)
             if clean_w.lower() in ["в", "во"] and i + 1 < len(words):
@@ -69,32 +76,27 @@ def get_weather(text):
                 city = city.capitalize()
                 break
         
-        print(f"DEBUG: Ищем погоду для города {city}", flush=True)
-        
-        # Используем wttr.in — бесплатный сервис без жестких лимитов
         url = f"https://wttr.in/{quote(city)}?format=j1&lang=ru"
         headers = {"User-Agent": "Mozilla/5.0"}
         resp = requests.get(url, headers=headers, timeout=10)
-        
-        print(f"DEBUG WEATHER STATUS: {resp.status_code}", flush=True)
-        
-        if resp.status_code != 200:
-            print(f"WEATHER ERROR: Сервис вернул код {resp.status_code}", flush=True)
-            return ""
+        if resp.status_code != 200: return ""
             
         data = resp.json()
-        
-        # Парсим данные из wttr.in
         current = data.get("current_condition", [{}])[0]
         temp = current.get("temp_C", "неизвестно")
         feels_like = current.get("FeelsLikeC", "неизвестно")
         humidity = current.get("humidity", "неизвестно")
         wind = current.get("windspeedKmph", "неизвестно")
-        
-        # Описание погоды на русском
         weather_desc = current.get("lang_ru", [{}])[0].get("value", "Без описания")
         
-        return f"Погода в {city}: {weather_desc}, температура {temp}°C (ощущается как {feels_like}°C), влажность {humidity}%, ветер {wind} км/ч."
+        desc_lower = weather_desc.lower()
+        if "дождь" in desc_lower or "ливень" in desc_lower: emoji = "🌧️"
+        elif "снег" in desc_lower: emoji = "❄️"
+        elif "гроза" in desc_lower: emoji = "⛈️"
+        elif "солнечно" in desc_lower or "ясно" in desc_lower: emoji = "☀️"
+        else: emoji = "☁️"
+        
+        return f"{emoji} Погода в {city}: {weather_desc}, температура {temp}°C (ощущается как {feels_like}°C), влажность {humidity}%, ветер {wind} км/ч."
     except Exception as e:
         print(f"WEATHER ERROR: {e}", flush=True)
         return ""
@@ -110,7 +112,6 @@ def search_wiki(query):
                 return f"{results[0]['title']}: {snippet}"
         return ""
     except Exception as e:
-        print(f"WIKI ERROR: {e}", flush=True)
         return ""
 
 # ---------- ГОЛОС ----------
@@ -124,7 +125,6 @@ async def _tts(text, voice):
                 buf.extend(chunk["data"])
         return bytes(buf)
     except Exception as e:
-        print("TTS ERROR:", str(e)[:300], flush=True)
         return None
 
 @app.post("/api/tts")
@@ -160,7 +160,7 @@ def chat():
     data = request.get_json(silent=True) or {}
     session_id = data.get("session_id") or str(uuid.uuid4())
     persona = data.get("persona", "default")
-    is_incognito = session_id.startswith("incog-")
+    is_incognito = session_id.startswith("incog-") or session_id.startswith("diary-")
     
     messages = data.get("messages") or []
     image = data.get("image")
@@ -173,21 +173,16 @@ def chat():
         messages = messages[:-1] + [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}}, {"type": "text", "text": last.get("content", "")}]}]
         model = VISION_MODEL
 
-    # --- ЛОГИКА ПОИСКА ---
     if messages and isinstance(messages[-1]["content"], str):
         user_text = messages[-1]["content"]
         
         if any(word in user_text.lower() for word in ["погод", "температур", "дожд", "снег"]):
-            print(f"🔍 Запрос погоды: {user_text}", flush=True)
             weather_info = get_weather(user_text)
             if weather_info:
                 system_prompt += f"\n\nВНИМАНИЕ! ВОТ РЕАЛЬНЫЕ ДАННЫЕ О ПОГОДЕ: {weather_info}. Обязательно используй их в ответе!"
                 fallback_reply = f"По данным метеосервиса, {weather_info}"
-            else:
-                system_prompt += "\n\n(Примечание: не удалось получить данные о погоде)."
         
         elif any(word in user_text.lower() for word in ["кто такой", "кто такая", "что такое", "расскажи о"]):
-            print(f"🔍 Запрос Википедии: {user_text}", flush=True)
             wiki_info = search_wiki(user_text)
             if wiki_info:
                 system_prompt += f"\n\nИспользуй эту информацию из Википедии для ответа:\n{wiki_info}"
