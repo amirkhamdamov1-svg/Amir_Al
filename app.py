@@ -69,15 +69,15 @@ def get_weather(text):
                 city = city.capitalize()
                 break
         
-        def fetch_geo(city_name):
-            geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={quote(city_name)}&count=1&language=ru&format=json"
-            return requests.get(geo_url, timeout=10).json()
-
-        geo_resp = fetch_geo(city)
+        # 1. Геокодинг (получаем координаты)
+        geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={quote(city)}&count=1&language=ru&format=json"
+        geo_resp = requests.get(geo_url, timeout=10).json()
         
         if "results" not in geo_resp or not geo_resp["results"]:
-            geo_resp = fetch_geo(city[:-1] if len(city) > 3 else city)
-
+            # Пробуем без последней буквы
+            geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={quote(city[:-1])}&count=1&language=ru&format=json"
+            geo_resp = requests.get(geo_url, timeout=10).json()
+            
         if "results" not in geo_resp or not geo_resp["results"]:
             print(f"WEATHER ERROR: Город {city} не найден", flush=True)
             return ""
@@ -86,32 +86,27 @@ def get_weather(text):
         lon = geo_resp["results"][0]["longitude"]
         city_name = geo_resp["results"][0]["name"]
         
-        weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto"
+        # 2. Запрос погоды (ПРОСТОЙ И НАДЕЖНЫЙ)
+        weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current_weather=true"
+        print(f"DEBUG WEATHER URL: {weather_url}", flush=True)
         w_resp = requests.get(weather_url, timeout=10).json()
+        print(f"DEBUG WEATHER RESPONSE: {w_resp}", flush=True) # <-- ЭТО ПОКАЖЕТ, ЧТО ПРИХОДИТ
         
-        current = w_resp.get("current", {})
-        temp = current.get("temperature_2m", "неизвестно")
-        humidity = current.get("relative_humidity_2m", "неизвестно")
-        wind = current.get("wind_speed_10m", "неизвестно")
-        code = current.get("weather_code") # Может быть None!
+        # 3. Парсим данные
+        current = w_resp.get("current_weather", {})
+        temp = current.get("temperature", "неизвестно")
+        wind = current.get("windspeed", "неизвестно")
+        code = current.get("weathercode", None)
         
-        # ИСПРАВЛЕНИЕ ОШИБКИ ЗДЕСЬ:
-        if code is None:
-            weather_desc = "Погода без описания"
-        elif code == 0:
-            weather_desc = "Ясно"
-        elif code in [1, 2, 3]:
-            weather_desc = "Облачно"
-        elif code in [51, 53, 55, 61, 63, 65]:
-            weather_desc = "Дождь"
-        elif code in [71, 73, 75]:
-            weather_desc = "Снег"
-        elif code >= 95: # Теперь код точно число, если дошел сюда
-            weather_desc = "Гроза"
-        else:
-            weather_desc = "Переменная облачность"
+        if code is None: weather_desc = "Без описания"
+        elif code == 0: weather_desc = "Ясно"
+        elif code in [1, 2, 3]: weather_desc = "Облачно"
+        elif code in [51, 53, 55, 61, 63, 65]: weather_desc = "Дождь"
+        elif code in [71, 73, 75]: weather_desc = "Снег"
+        elif code >= 95: weather_desc = "Гроза"
+        else: weather_desc = "Переменная облачность"
         
-        return f"Погода в {city_name}: {weather_desc}, {temp}°C, влажность {humidity}%, ветер {wind} км/ч."
+        return f"Погода в {city_name}: {weather_desc}, {temp}°C, ветер {wind} км/ч."
     except Exception as e:
         print(f"WEATHER ERROR: {e}", flush=True)
         return ""
