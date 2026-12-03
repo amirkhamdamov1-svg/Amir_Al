@@ -84,33 +84,38 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
 .ctx-menu button:active { background: rgba(255,122,26,0.2); }
 
 /* ========================================= */
-/* НОВЫЕ СТИЛИ ДЛЯ ПРЫГАЮЩИХ ВОЛН (ЭКВАЛАЙЗЕР) */
+/* ОРАНЖЕВЫЙ ЭКВАЛАЙЗЕР */
 /* ========================================= */
 .voice-waves {
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   width: 44px;
   height: 44px;
+  background: rgba(255, 122, 26, 0.1); /* Легкий оранжевый фон */
+  border-radius: 50%;
+  border: 1px solid rgba(255, 122, 26, 0.3);
+  box-shadow: 0 0 15px rgba(255, 122, 26, 0.2);
 }
 .voice-waves.active {
   display: flex;
 }
 .voice-waves span {
   display: block;
-  width: 3px;
-  height: 12px;
-  background-color: #fff;
-  border-radius: 2px;
-  animation: jump 0.8s infinite ease-in-out;
+  width: 4px;
+  height: 14px;
+  background-color: #FF7A1A; /* Оранжевый цвет */
+  border-radius: 4px;
+  animation: equalize 1s infinite ease-in-out;
+  box-shadow: 0 0 8px rgba(255, 122, 26, 0.8); /* Оранжевое свечение */
 }
 .voice-waves span:nth-child(1) { animation-delay: 0s; }
 .voice-waves span:nth-child(2) { animation-delay: 0.2s; }
 .voice-waves span:nth-child(3) { animation-delay: 0.4s; }
 .voice-waves span:nth-child(4) { animation-delay: 0.1s; }
 
-@keyframes jump {
+@keyframes equalize {
   0%, 100% { transform: scaleY(1); opacity: 0.7; }
   50% { transform: scaleY(2.5); opacity: 1; }
 }
@@ -178,7 +183,7 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
     <button class="cam" id="cam" type="button" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
     <input id="inp" type="text" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off">
     
-    <!-- СЮДА МЫ ДОБАВИЛИ БЛОК С ВОЛНАМИ -->
+    <!-- БЛОК С ПОЛОСКАМИ ЭКВАЛАЙЗЕРА -->
     <div class="voice-waves" id="voiceWaves">
       <span></span><span></span><span></span><span></span>
     </div>
@@ -403,7 +408,7 @@ $("#file").onchange = e => {
   rd.readAsDataURL(f); e.target.value = "";
 };
 
-// ====== ЛОГИКА ВОЛН ПРИ ЗАПИСИ ======
+// ====== ЛОГИКА ЭКВАЛАЙЗЕРА ПРИ ЗАПИСИ ======
 const wavesEl = document.getElementById('voiceWaves');
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; 
@@ -421,7 +426,7 @@ micI.onclick = (e) => {
         listening = true; 
         micI.classList.add("rec"); 
         stEl.textContent = "Слушаю…"; 
-        // ПОКАЗЫВАЕМ ВОЛНЫ
+        // ПОЛНОСТЬЮ СКРЫВАЕМ КНОПКУ МИКРОФОНА И ПОКАЗЫВАЕМ ЭКВАЛАЙЗЕР
         micI.style.display = "none";
         wavesEl.classList.add("active");
     };
@@ -433,7 +438,7 @@ micI.onclick = (e) => {
         listening = false; 
         micI.classList.remove("rec"); 
         stEl.textContent = "Готов слушать";
-        // СКРЫВАЕМ ВОЛНЫ
+        // ВОЗВРАЩАЕМ МИКРОФОН И СКРЫВАЕМ ЭКВАЛАЙЗЕР
         wavesEl.classList.remove("active");
         sync();
     };
@@ -442,7 +447,7 @@ micI.onclick = (e) => {
         listening = false; 
         micI.classList.remove("rec"); 
         stEl.textContent = "Готов слушать"; 
-        // СКРЫВАЕМ ВОЛНЫ
+        // ВОЗВРАЩАЕМ МИКРОФОН И СКРЫВАЕМ ЭКВАЛАЙЗЕР
         wavesEl.classList.remove("active");
         sync();
     };
