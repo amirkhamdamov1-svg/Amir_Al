@@ -56,30 +56,28 @@ PERSONAS = {
 
 # ---------- ПОИСК В ИНТЕРНЕТЕ (ПОГОДА И ВИКИПЕДИЯ) ----------
 def get_weather(text):
-    """Умный поиск погоды с учетом стран и городов"""
     try:
         words = text.split()
         city = "Ташкент"
         
-        # Умный поиск города
         for i, w in enumerate(words):
             clean_w = re.sub(r'[^\w\s]', '', w)
             if clean_w.lower() in ["в", "во"] and i + 1 < len(words):
-                city = re.sub(r'[^\w\s]', '', words[i+1]).capitalize()
+                city = re.sub(r'[^\w\s]', '', words[i+1])
+                if city.lower().endswith("е"): city = city[:-1]
+                if city.lower().endswith("и"): city = city[:-1]
+                city = city.capitalize()
                 break
         
-        # Обработка стран
-        if city.lower() in ["узбекистане", "узбекистан", "uzbekistan"]: city = "Tashkent"
-        elif city.lower() in ["россии", "россия", "russia"]: city = "Moscow"
-        elif city.lower() in ["казахстане", "казахстан"]: city = "Astana"
-        elif city.lower() in ["америке", "сша", "usa"]: city = "Washington"
-        
-        print(f"WEATHER: Ищем город -> {city}", flush=True)
+        def fetch_geo(city_name):
+            geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={quote(city_name)}&count=1&language=ru&format=json"
+            return requests.get(geo_url, timeout=10).json()
 
-        # 1. Получаем координаты
-        geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={quote(city)}&count=1&language=ru&format=json"
-        geo_resp = requests.get(geo_url, timeout=10).json()
+        geo_resp = fetch_geo(city)
         
+        if "results" not in geo_resp or not geo_resp["results"]:
+            geo_resp = fetch_geo(city[:-1] if len(city) > 3 else city)
+
         if "results" not in geo_resp or not geo_resp["results"]:
             print(f"WEATHER ERROR: Город {city} не найден", flush=True)
             return ""
@@ -88,7 +86,6 @@ def get_weather(text):
         lon = geo_resp["results"][0]["longitude"]
         city_name = geo_resp["results"][0]["name"]
         
-        # 2. Получаем погоду
         weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto"
         w_resp = requests.get(weather_url, timeout=10).json()
         
@@ -100,23 +97,20 @@ def get_weather(text):
         
         weather_desc = "Ясно" if code == 0 else "Облачно" if code in [1,2,3] else "Дождь" if code in [51,53,55,61,63,65] else "Снег" if code in [71,73,75] else "Гроза" if code >= 95 else "Переменная облачность"
         
-        return f"Погода в {city_name} сейчас: {weather_desc}, температура {temp}°C, влажность {humidity}%, ветер {wind} км/ч."
+        return f"Погода в {city_name}: {weather_desc}, {temp}°C, влажность {humidity}%, ветер {wind} км/ч."
     except Exception as e:
         print(f"WEATHER ERROR: {e}", flush=True)
         return ""
 
 def search_wiki(query):
     try:
-        url = f"https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch={quote(query)}&utf8=&format=json&srlimit=2"
+        url = f"https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch={quote(query)}&utf8=&format=json&srlimit=1"
         resp = requests.get(url, timeout=10).json()
         if "query" in resp and "search" in resp["query"]:
             results = resp["query"]["search"]
             if results:
-                context = "Информация из Википедии:\n"
-                for r in results:
-                    snippet = re.sub(r'<[^>]+>', '', r['snippet'])
-                    context += f"- {r['title']}: {snippet}...\n"
-                return context
+                snippet = re.sub(r'<[^>]+>', '', results[0]['snippet'])
+                return f"{results[0]['title']}: {snippet}"
         return ""
     except Exception as e:
         print(f"WIKI ERROR: {e}", flush=True)
@@ -153,7 +147,6 @@ def tts():
 # ---------- ФИЛЬТР ----------
 BLOCK_RE = re.compile(r"(порн|эротик|секс|интим|nsfw|nude|porn|erotic|hentai|18\+)", re.I)
 BLOCK_MSG = "Запрос заблокирован фильтром."
-UNAVAILABLE_MSG = "Проверка безопасности недоступна."
 
 def clean(text): return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
 def check(text):
@@ -176,6 +169,7 @@ def chat():
     image = data.get("image")
     model = MODEL
     system_prompt = PERSONAS.get(persona, DEFAULT_SYSTEM)
+    fallback_reply = None
 
     if image and messages:
         last = messages[-1]
@@ -190,15 +184,17 @@ def chat():
             print(f"🔍 Запрос погоды: {user_text}", flush=True)
             weather_info = get_weather(user_text)
             if weather_info:
-                system_prompt += f"\n\nВАЖНО: Используй эти данные о погоде для ответа:\n{weather_info}"
+                system_prompt += f"\n\nВНИМАНИЕ! ВОТ РЕАЛЬНЫЕ ДАННЫЕ О ПОГОДЕ: {weather_info}. Обязательно используй их в ответе!"
+                fallback_reply = f"По данным метеосервиса, {weather_info}"
             else:
-                system_prompt += "\n\n(Примечание: не удалось получить данные о погоде, скажи об этом честно)."
+                system_prompt += "\n\n(Примечание: не удалось получить данные о погоде)."
         
         elif any(word in user_text.lower() for word in ["кто такой", "кто такая", "что такое", "расскажи о"]):
             print(f"🔍 Запрос Википедии: {user_text}", flush=True)
             wiki_info = search_wiki(user_text)
             if wiki_info:
-                system_prompt += f"\n\nИспользуй эту информацию для ответа:\n{wiki_info}"
+                system_prompt += f"\n\nИспользуй эту информацию из Википедии для ответа:\n{wiki_info}"
+                fallback_reply = f"Вот что я нашел: {wiki_info}"
 
     try:
         old_history = []
@@ -212,9 +208,12 @@ def chat():
         full_messages = [{"role": "system", "content": system_prompt}] + old_history + messages
 
         r = client.chat.completions.create(
-            model=model, temperature=0.7, messages=full_messages, max_tokens=300, timeout=20.0
+            model=model, temperature=0.6, messages=full_messages, max_tokens=300, timeout=20.0
         )
         reply = clean(r.choices[0].message.content)
+
+        if fallback_reply and ("не могу" in reply.lower() or "нет доступа" in reply.lower() or "не знаю" in reply.lower()):
+            reply = fallback_reply
 
         if not is_incognito:
             conn = sqlite3.connect('memory.db')
@@ -229,6 +228,7 @@ def chat():
         
     except Exception as e:
         print("CHAT ERROR:", str(e)[:300], flush=True)
+        if fallback_reply: return jsonify(reply=fallback_reply, session_id=session_id)
         return jsonify(detail="Нейросеть задумалась."), 502
 
 @app.post("/api/image")
