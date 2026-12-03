@@ -29,7 +29,8 @@ client = OpenAI(
     api_key=os.environ["GROQ_API_KEY"],
     base_url="https://api.groq.com/openai/v1",
 )
-MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+# САМАЯ МОЩНАЯ МОДЕЛЬ НА GROQ
+MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
 POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
@@ -41,13 +42,15 @@ LANG_RULE = (
     "пользователь пишет целыми предложениями на этом языке или прямо просит об этом."
 )
 
-DEFAULT_SYSTEM = os.environ.get(
-    "SYSTEM_PROMPT",
-    "Ты Ink — умный и живой собеседник. Отвечай как нормальный человек: "
-    "естественно, по делу, без канцелярита и лишних оговорок, можно с лёгким "
-    "юмором. На простые вопросы отвечай коротко и прямо, на сложные — "
-    "подробнее. Не повторяй вопрос, не извиняйся без причины. Если чего-то "
-    "не знаешь, так и скажи.",
+# ОБНОВЛЕННЫЙ СИСТЕМНЫЙ ПРОМПТ С ИМЕНЕМ И ДАТОЙ
+DEFAULT_SYSTEM = (
+    "Ты Ink — умный и живой собеседник, созданный Ａｍｉｒ ＧＧ ＷＰ 1 декабря 2026 года. "
+    "Отвечай как нормальный человек: естественно, по делу, без канцелярита и лишних оговорок, можно с лёгким "
+    "юмором. На простые вопросы отвечай коротко и прямо, на сложные — подробнее. Не повторяй вопрос, "
+    "не извиняйся без причины. Если чего-то не знаешь, так и скажи. "
+    "ВАЖНО: Если тебя спросят, кто тебя создал, твой создатель — только Ａｍｉｒ ＧＧ ＷＰ. "
+    "Если спросят, когда ты был создан, отвечай: '1 декабря 2026 года'. "
+    "Никогда не говори, что тебя создал OpenAI, Google или кто-то другой."
 ) + LANG_RULE
 
 PERSONAS = {
@@ -183,7 +186,7 @@ def chat():
             temperature=0.7,
             messages=full_messages,
             max_tokens=250, 
-            timeout=15.0 
+            timeout=20.0 # Увеличил таймаут для мощной модели
         )
         reply = clean(r.choices[0].message.content)
 
@@ -273,7 +276,7 @@ def manifest():
     return jsonify(
         name="Ink", 
         short_name="Ink", 
-        description="Умный ИИ-ассистент Ink с голосовым вводом и памятью.", # <-- ДОБАВЛЕНО ДЛЯ УСТАНОВКИ
+        description="Умный ИИ-ассистент Ink с голосовым вводом и памятью.",
         lang="ru",
         start_url="/", 
         display="standalone",
@@ -303,7 +306,6 @@ def icon():
            'font-weight="700" text-anchor="middle" fill="#8b7cff">I</text></svg>')
     return Response(svg, mimetype="image/svg+xml")
 
-# --- ДОБАВЛЕНО ДЛЯ УСТАНОВКИ ПРИЛОЖЕНИЯ ---
 @app.get("/sw.js")
 def service_worker():
     js_code = "self.addEventListener('fetch', function(event) {});"
