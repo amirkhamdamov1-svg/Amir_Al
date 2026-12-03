@@ -24,18 +24,64 @@ header b{font-size:13px;font-weight:600;letter-spacing:.32em}
 header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}
 header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#3DDC84;box-shadow:0 0 9px #3DDC84}
 
-/* Стили для шапки (персона, инкогнито) */
 .header-tools { display: flex; gap: 8px; margin-left: auto; align-items: center; }
 .persona-select { background: var(--glass); color: var(--acc); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12px; outline: none; -webkit-appearance: none; }
-.incog-btn { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.5; transition: 0.2s; }
-.incog-btn.active { opacity: 1; filter: drop-shadow(0 0 8px #ff7a1a); }
+.incog-btn, .sea-btn { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.5; transition: 0.2s; }
+.incog-btn.active, .sea-btn.active { opacity: 1; filter: drop-shadow(0 0 8px #ff7a1a); }
 
 .stage{position:relative;margin:0 auto;max-width:340px}
-.hero{position:relative;width:100%;aspect-ratio:1/1}
-.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle,rgba(255,110,20,.5),transparent 68%);filter:blur(22px);animation:pl 5s ease-in-out infinite}
-@keyframes pl{50%{opacity:.55;transform:scale(1.08)}}
-.hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 7s ease-in-out infinite;transform-origin:50% 20%}
+.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out;}
+.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle,rgba(255,110,20,.6),transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite}
+@keyframes pl{50%{opacity:.7;transform:scale(1.1)}}
+.hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 6s ease-in-out infinite;transform-origin:50% 20%;
+filter: drop-shadow(0 0 15px rgba(255, 122, 26, 0.5));
+transition: filter 0.3s ease;}
 @keyframes br{50%{transform:scale(1.015,.99)}}
+.hero.glowing svg {
+    filter: drop-shadow(0 0 25px #FF7A1A) drop-shadow(0 0 60px rgba(255, 100, 0, 0.8)) drop-shadow(0 0 100px rgba(255, 50, 0, 0.5));
+}
+
+.sea-container {
+    position: absolute;
+    bottom: -20%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 160%;
+    height: 180px;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+    mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%);
+}
+.wave {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    border-radius: 45%;
+    background: radial-gradient(ellipse at center, rgba(255, 120, 20, 0.15) 0%, transparent 60%);
+    animation: wave-rotate 12s linear infinite;
+}
+.wave:nth-child(1) { background: radial-gradient(ellipse at center, rgba(255, 150, 50, 0.2) 0%, transparent 60%); animation-duration: 10s; bottom: -10%; opacity: 0.8; }
+.wave:nth-child(2) { background: radial-gradient(ellipse at center, rgba(255, 90, 10, 0.15) 0%, transparent 60%); animation-duration: 15s; animation-direction: reverse; bottom: -20%; opacity: 0.6; }
+.wave:nth-child(3) { background: radial-gradient(ellipse at center, rgba(255, 200, 100, 0.1) 0%, transparent 60%); animation-duration: 20s; bottom: -30%; opacity: 0.5; }
+@keyframes wave-rotate { 0% { transform: rotate(0deg) scale(1.5); } 100% { transform: rotate(360deg) scale(1.5); } }
+.sea-foam {
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+    background-image: 
+        radial-gradient(circle at 10% 80%, rgba(255, 220, 150, 0.4) 0%, transparent 10%),
+        radial-gradient(circle at 30% 90%, rgba(255, 220, 150, 0.3) 0%, transparent 8%),
+        radial-gradient(circle at 50% 85%, rgba(255, 220, 150, 0.5) 0%, transparent 12%),
+        radial-gradient(circle at 70% 95%, rgba(255, 220, 150, 0.2) 0%, transparent 6%),
+        radial-gradient(circle at 90% 80%, rgba(255, 220, 150, 0.4) 0%, transparent 10%);
+    background-size: 100% 100%;
+    animation: foam-float 6s ease-in-out infinite alternate;
+    opacity: 0.8;
+}
+@keyframes foam-float { 0% { transform: translateY(0) scale(1); opacity: 0.5; } 100% { transform: translateY(-10px) scale(1.05); opacity: 0.9; } }
+
 #tent{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
 .title{position:absolute;left:0;right:0;top:3%;z-index:2;text-align:center;pointer-events:none}
 .grid{position:relative;z-index:3;margin:-5% 16px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:72px}
@@ -50,7 +96,6 @@ header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#
 .bot::before{content:"INK";display:block;font-size:9px;font-weight:600;letter-spacing:.2em;color:var(--acc);margin-bottom:3px}
 .me{align-self:flex-end;background:var(--me);border:1px solid rgba(255,122,26,.32);padding:9px 14px;border-radius:14px 14px 3px 14px}
 
-/* Кнопка пересоздания */
 .regen-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; margin-top: 6px; background: none; border: none; padding: 0; }
 .regen-btn:hover { color: var(--acc); }
 
@@ -78,47 +123,18 @@ header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#
 .lnk{margin-left:auto;font-size:13px;font-weight:550;color:var(--acc2);border:1px solid rgba(255,122,26,.5);border-radius:999px;padding:6px 14px;text-decoration:none;box-shadow:0 0 14px rgba(255,106,16,.25)}
 input, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
-/* Контекстное меню (Long-press) */
 .ctx-menu { position: fixed; background: rgba(15,10,8,0.95); border: 1px solid var(--acc); border-radius: 12px; padding: 6px; display: none; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.8); flex-direction: column; backdrop-filter: blur(10px); }
 .ctx-menu button { background: none; border: none; color: var(--ink); padding: 10px 16px; text-align: left; font-size: 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
 .ctx-menu button:active { background: rgba(255,122,26,0.2); }
 
-/* ========================================= */
-/* ОРАНЖЕВЫЙ ЭКВАЛАЙЗЕР */
-/* ========================================= */
-.voice-waves {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 44px;
-  height: 44px;
-  background: rgba(255, 122, 26, 0.1); /* Легкий оранжевый фон */
-  border-radius: 50%;
-  border: 1px solid rgba(255, 122, 26, 0.3);
-  box-shadow: 0 0 15px rgba(255, 122, 26, 0.2);
-}
-.voice-waves.active {
-  display: flex;
-}
-.voice-waves span {
-  display: block;
-  width: 4px;
-  height: 14px;
-  background-color: #FF7A1A; /* Оранжевый цвет */
-  border-radius: 4px;
-  animation: equalize 1s infinite ease-in-out;
-  box-shadow: 0 0 8px rgba(255, 122, 26, 0.8); /* Оранжевое свечение */
-}
+.voice-waves { display: none; align-items: center; justify-content: center; gap: 4px; width: 44px; height: 44px; background: rgba(255, 122, 26, 0.1); border-radius: 50%; border: 1px solid rgba(255, 122, 26, 0.3); box-shadow: 0 0 15px rgba(255, 122, 26, 0.2); }
+.voice-waves.active { display: flex; }
+.voice-waves span { display: block; width: 4px; height: 14px; background-color: #FF7A1A; border-radius: 4px; animation: equalize 1s infinite ease-in-out; box-shadow: 0 0 8px rgba(255, 122, 26, 0.8); }
 .voice-waves span:nth-child(1) { animation-delay: 0s; }
 .voice-waves span:nth-child(2) { animation-delay: 0.2s; }
 .voice-waves span:nth-child(3) { animation-delay: 0.4s; }
 .voice-waves span:nth-child(4) { animation-delay: 0.1s; }
-
-@keyframes equalize {
-  0%, 100% { transform: scaleY(1); opacity: 0.7; }
-  50% { transform: scaleY(2.5); opacity: 1; }
-}
+@keyframes equalize { 0%, 100% { transform: scaleY(1); opacity: 0.7; } 50% { transform: scaleY(2.5); opacity: 1; } }
 </style>
 </head>
 <body>
@@ -136,12 +152,20 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
       <option value="teacher">👩‍🏫 Учитель</option>
     </select>
     <button class="incog-btn" id="incogBtn" title="Режим инкогнито">👻</button>
+    <button class="sea-btn" id="seaBtn" title="Звук моря">🌊</button>
   </div>
   <button class="clr" id="clr">Очистить</button>
 </header>
 
 <div class="stage" id="stage">
   <div class="hero" id="hero">
+    <div class="sea-container">
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="sea-foam"></div>
+    </div>
+    
     <svg id="jelly" viewBox="0 0 512 512" aria-label="Ink">
       <defs>
         <radialGradient id="bg1" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#FFF0C4" stop-opacity=".95"/><stop offset=".28" stop-color="#FFC25E" stop-opacity=".88"/><stop offset=".62" stop-color="#FF8420" stop-opacity=".72"/><stop offset=".9" stop-color="#D84408" stop-opacity=".55"/><stop offset="1" stop-color="#9A2A00" stop-opacity=".4"/></radialGradient>
@@ -183,7 +207,6 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
     <button class="cam" id="cam" type="button" aria-label="Камера"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.6 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.6L15 4H9Zm3 4.5a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4Zm0 1.8a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></button>
     <input id="inp" type="text" placeholder="Напиши или скажи…" enterkeyhint="send" autocomplete="off">
     
-    <!-- БЛОК С ПОЛОСКАМИ ЭКВАЛАЙЗЕРА -->
     <div class="voice-waves" id="voiceWaves">
       <span></span><span></span><span></span><span></span>
     </div>
@@ -195,7 +218,6 @@ input, button { touch-action: manipulation; -webkit-tap-highlight-color: transpa
 </div>
 </div>
 
-<!-- Контекстное меню -->
 <div class="ctx-menu" id="ctxMenu">
   <button id="ctxCopy">📋 Копировать</button>
   <button id="ctxSpeak">🗣 Озвучить</button>
@@ -211,7 +233,74 @@ const CHIPS = [
   ["ЗНАНИЯ","Объясни просто"],["ЯЗЫК","Переведи текст"]
 ];
 
-// ====== НЕЙРОСЕТЬ: запросы к серверу ======
+// ====== ЗВУК МОРЯ ======
+let seaAudioCtx = null;
+let seaNoiseSource = null;
+let seaGainNode = null;
+let seaEnabled = false;
+let seaStarted = false;
+const seaBtn = document.getElementById('seaBtn');
+
+function initSeaSound() {
+    if (seaStarted) return;
+    seaStarted = true;
+    seaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    const bufferSize = seaAudioCtx.sampleRate * 4; 
+    const buffer = seaAudioCtx.createBuffer(1, bufferSize, seaAudioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + (0.02 * white)) / 1.02;
+        data[i] = lastOut * 3.5;
+    }
+    
+    seaNoiseSource = seaAudioCtx.createBufferSource();
+    seaNoiseSource.buffer = buffer;
+    seaNoiseSource.loop = true;
+    
+    const lowpass = seaAudioCtx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 600;
+    
+    seaGainNode = seaAudioCtx.createGain();
+    seaGainNode.gain.value = 0;
+    
+    seaNoiseSource.connect(lowpass);
+    lowpass.connect(seaGainNode);
+    seaGainNode.connect(seaAudioCtx.destination);
+    seaNoiseSource.start(0);
+}
+
+function toggleSeaSound(on) {
+    if (!seaAudioCtx) initSeaSound();
+    if (seaAudioCtx.state === 'suspended') seaAudioCtx.resume();
+    
+    seaEnabled = on;
+    seaBtn.classList.toggle('active', on);
+    
+    const now = seaAudioCtx.currentTime;
+    seaGainNode.gain.cancelScheduledValues(now);
+    seaGainNode.gain.setValueAtTime(seaGainNode.gain.value, now);
+    seaGainNode.gain.linearRampToValueAtTime(on ? 0.15 : 0.0, now + 2);
+}
+
+seaBtn.onclick = () => toggleSeaSound(!seaEnabled);
+
+function startSeaOnFirstTouch() {
+    if (!seaStarted) {
+        toggleSeaSound(true);
+        seaBtn.classList.add('active');
+    }
+    document.removeEventListener('click', startSeaOnFirstTouch);
+    document.removeEventListener('touchstart', startSeaOnFirstTouch);
+}
+document.addEventListener('click', startSeaOnFirstTouch);
+document.addEventListener('touchstart', startSeaOnFirstTouch);
+
+// ====== НЕЙРОСЕТЬ ======
 const history = [];
 let sessionId = localStorage.getItem("ink_session_id");
 if (!sessionId) {
@@ -234,11 +323,8 @@ async function askModel(text){
   try {
     const sendSessionId = isIncognito ? ("incog-" + Date.now()) : sessionId;
     const {reply, session_id} = await (await api("/api/chat", {
-        messages:history, 
-        session_id: sendSessionId,
-        persona: currentPersona
+        messages:history, session_id: sendSessionId, persona: currentPersona
     })).json();
-    
     if(session_id && !isIncognito) {
         sessionId = session_id;
         localStorage.setItem("ink_session_id", sessionId);
@@ -283,7 +369,6 @@ function add(text, who){
     });
     d.addEventListener("mouseup", () => clearTimeout(pressTimer));
   }
-
   chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"}); return d;
 }
 
@@ -378,7 +463,6 @@ async function askAboutPhoto(dataUrl, text){
   return reply;
 }
 
-const originalSend = send;
 send = async function(text){
   text = (text || "").trim(); if(!text) return;
   if(isSending) return; isSending = true;
@@ -408,50 +492,59 @@ $("#file").onchange = e => {
   rd.readAsDataURL(f); e.target.value = "";
 };
 
-// ====== ЛОГИКА ЭКВАЛАЙЗЕРА ПРИ ЗАПИСИ ======
 const wavesEl = document.getElementById('voiceWaves');
-
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; 
 let rec = null, listening = false;
 sendI.onclick = () => send(inp.value);
+
+// ОБНОВЛЕННАЯ ЛОГИКА МИКРОФОНА
 micI.onclick = (e) => {
   e.preventDefault(); 
+  
+  // ЗДЕСЬ МЫ ГЛУШИМ ШУМ МОРЯ ПЕРЕД ЗАПИСЬЮ, ЧТОБЫ ОН НЕ МЕШАЛ И НЕ БЫЛО РЕЗКОГО ЗВУКА
+  if (seaAudioCtx && seaGainNode) {
+      const now = seaAudioCtx.currentTime;
+      seaGainNode.gain.cancelScheduledValues(now);
+      seaGainNode.gain.setValueAtTime(seaGainNode.gain.value, now);
+      seaGainNode.gain.linearRampToValueAtTime(0.0, now + 0.5); // Плавно убираем звук за 0.5 сек
+  }
+
   if(listening){ if(rec) rec.stop(); return; }
   if(!SR){ add("Голосовой ввод не поддерживается. Попробуй Chrome.", "bot"); return; }
   try {
     rec = new SR(); 
     rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
-    
     rec.onstart = () => { 
         listening = true; 
         micI.classList.add("rec"); 
         stEl.textContent = "Слушаю…"; 
-        // ПОЛНОСТЬЮ СКРЫВАЕМ КНОПКУ МИКРОФОНА И ПОКАЗЫВАЕМ ЭКВАЛАЙЗЕР
-        micI.style.display = "none";
-        wavesEl.classList.add("active");
+        micI.style.display = "none"; 
+        wavesEl.classList.add("active"); 
     };
-    
     rec.onresult = e => { inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); sync(); };
-    
     rec.onerror = (event) => { 
         if (event.error !== 'no-speech' && event.error !== 'aborted') add("Ошибка микрофона: " + event.error, "bot"); 
         listening = false; 
         micI.classList.remove("rec"); 
-        stEl.textContent = "Готов слушать";
-        // ВОЗВРАЩАЕМ МИКРОФОН И СКРЫВАЕМ ЭКВАЛАЙЗЕР
-        wavesEl.classList.remove("active");
+        stEl.textContent = "Готов слушать"; 
+        wavesEl.classList.remove("active"); 
         sync();
+        // ВОЗВРАЩАЕМ ЗВУК МОРЯ ПОСЛЕ ОШИБКИ
+        if (seaEnabled && seaAudioCtx) {
+            seaGainNode.gain.linearRampToValueAtTime(0.15, seaAudioCtx.currentTime + 2);
+        }
     };
-    
     rec.onend = () => { 
         listening = false; 
         micI.classList.remove("rec"); 
         stEl.textContent = "Готов слушать"; 
-        // ВОЗВРАЩАЕМ МИКРОФОН И СКРЫВАЕМ ЭКВАЛАЙЗЕР
-        wavesEl.classList.remove("active");
+        wavesEl.classList.remove("active"); 
         sync();
+        // ВОЗВРАЩАЕМ ЗВУК МОРЯ ПОСЛЕ ОКОНЧАНИЯ ЗАПИСИ
+        if (seaEnabled && seaAudioCtx) {
+            seaGainNode.gain.linearRampToValueAtTime(0.15, seaAudioCtx.currentTime + 2);
+        }
     };
-    
     stopVoice(); rec.start();
   } catch(err) { add("Не удалось запустить микрофон.", "bot"); }
 };
@@ -470,7 +563,6 @@ $("#clr").onclick = () => {
     }
 };
 
-// ====== медуза ======
 (function(){
   let s = 11; const rnd = () => (s = (s*16807) % 2147483647) / 2147483647;
   const U = (a,b) => a + rnd()*(b-a), f = n => n.toFixed(1);
@@ -495,7 +587,6 @@ $("#clr").onclick = () => {
   put("marg", h);
 })();
 
-// ====== нити ======
 const NS = "http://www.w3.org/2000/svg", svg = $("#tent"), stage = $("#stage"), hero = $("#hero");
 let items = [];
 const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for(const k in a) e.setAttribute(k, a[k]); return e; };
@@ -526,7 +617,6 @@ function draw(t){
   });
 }
 
-// ====== частицы ======
 const cv = $("#fx"), cx = cv.getContext("2d"); let P = [];
 function fit(){ cv.width = innerWidth; cv.height = innerHeight; P = Array.from({length:46},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.5+.4,s:Math.random()*.25+.05,p:Math.random()*6.3,o:Math.random()*.5+.15})); }
 function parts(t){
@@ -541,7 +631,29 @@ fit(); addEventListener("resize", fit);
 new ResizeObserver(build).observe(stage);
 window.addEventListener("load", () => { build(); requestAnimationFrame(loop); });
 
-// РЕГИСТРАЦИЯ SERVICE WORKER ДЛЯ УСТАНОВКИ
+const medusaHero = document.getElementById('hero');
+
+function handleMove(clientX, clientY) {
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+    const deltaX = (clientX - centerX) / 25; 
+    const deltaY = (clientY - centerY) / 25;
+    medusaHero.style.transform = `translate(${deltaX}px, ${deltaY}px) rotate(${deltaX * 0.4}deg)`;
+    medusaHero.classList.add('glowing');
+}
+
+function resetMedusa() {
+    medusaHero.style.transform = 'translate(0px, 0px) rotate(0deg)';
+    medusaHero.classList.remove('glowing');
+}
+
+document.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY));
+document.addEventListener('mouseleave', resetMedusa);
+document.addEventListener('touchmove', (e) => {
+    if(e.touches.length > 0) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+document.addEventListener('touchend', resetMedusa);
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW error:', err));
