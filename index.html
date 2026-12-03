@@ -310,4 +310,453 @@ function setIdleTimer() {
 
 document.addEventListener('mousemove', setIdleTimer);
 document.addEventListener('touchstart', setIdleTimer);
-document.addEventListener('keydown', setIdleTimer
+document.addEventListener('keydown', setIdleTimer);
+
+function updateMood(text, isWeather=false) {
+    const lowerText = text.toLowerCase();
+    
+    // Если это погода, применяем погодные классы
+    if (isWeather) {
+        heroEl.classList.remove('mood-weather-rain', 'mood-weather-sun');
+        if (lowerText.includes('дождь') || lowerText.includes('ливень')) heroEl.classList.add('mood-weather-rain');
+        if (lowerText.includes('солнечно') || lowerText.includes('ясно')) heroEl.classList.add('mood-weather-sun');
+        return;
+    }
+
+    heroEl.classList.remove('mood-sad', 'mood-happy', 'mood-sleep', 'mood-weather-rain', 'mood-weather-sun');
+    if (lowerText.match(/(груст|плохо|устал|болит|скучно|одинок|депресс)/)) heroEl.classList.add('mood-sad');
+    else if (lowerText.match(/(ура|круто|супер|спасибо|люблю|отлично|привет)/)) heroEl.classList.add('mood-happy');
+}
+
+// ====== ДНЕВНИК (СЕКРЕТНЫЙ РЕЖИМ) ======
+let isDiaryMode = false;
+const incogBtnEl = document.getElementById('incogBtn');
+
+incogBtnEl.addEventListener('dblclick', () => {
+    isDiaryMode = !isDiaryMode;
+    if (isDiaryMode) {
+        add("📖 Режим Дневника активирован. Я никому не расскажу, что здесь произойдет. Что у тебя на душе?", "bot");
+        currentPersona = "diary";
+        incogBtnEl.style.filter = "drop-shadow(0 0 10px #a855f7)"; // Фиолетовое свечение
+        sessionId = "diary-" + Date.now(); // Создаем временную сессию (не сохраняется)
+    } else {
+        add("Дневник закрыт. Разговор больше не записывается.", "bot");
+        currentPersona = "default";
+        incogBtnEl.style.filter = "none";
+    }
+});
+
+// ====== ЗВУК МОРЯ ======
+let seaAudioCtx = null;
+let seaNoiseSource = null;
+let seaGainNode = null;
+let seaEnabled = false;
+let seaStarted = false;
+const seaBtn = document.getElementById('seaBtn');
+const SEA_VOLUME = 0.15;
+const SEA_MUTED_VOLUME = 0.0;
+
+function initSeaSound() {
+    if (seaStarted) return;
+    seaStarted = true;
+    seaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const bufferSize = seaAudioCtx.sampleRate * 4; 
+    const buffer = seaAudioCtx.createBuffer(1, bufferSize, seaAudioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + (0.02 * white)) / 1.02;
+        data[i] = lastOut * 3.5;
+    }
+    seaNoiseSource = seaAudioCtx.createBufferSource();
+    seaNoiseSource.buffer = buffer;
+    seaNoiseSource.loop = true;
+    const lowpass = seaAudioCtx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 600;
+    seaGainNode = seaAudioCtx.createGain();
+    seaGainNode.gain.value = 0;
+    seaNoiseSource.connect(lowpass);
+    lowpass.connect(seaGainNode);
+    seaGainNode.connect(seaAudioCtx.destination);
+    seaNoiseSource.start(0);
+}
+function setSeaVolume(targetVol, duration = 1) {
+    if (!seaAudioCtx || !seaGainNode) return;
+    const now = seaAudioCtx.currentTime;
+    seaGainNode.gain.cancelScheduledValues(now);
+    seaGainNode.gain.setValueAtTime(seaGainNode.gain.value, now);
+    seaGainNode.gain.linearRampToValueAtTime(targetVol, now + duration);
+}
+function toggleSeaSound(on) {
+    if (!seaAudioCtx) initSeaSound();
+    if (seaAudioCtx.state === 'suspended') seaAudioCtx.resume();
+    seaEnabled = on;
+    seaBtn.classList.toggle('active', on);
+    setSeaVolume(on ? SEA_VOLUME : SEA_MUTED_VOLUME, 2);
+}
+seaBtn.onclick = () => toggleSeaSound(!seaEnabled);
+function startSeaOnFirstTouch() {
+    if (!seaStarted) { toggleSeaSound(true); seaBtn.classList.add('active'); }
+    document.removeEventListener('click', startSeaOnFirstTouch);
+    document.removeEventListener('touchstart', startSeaOnFirstTouch);
+}
+document.addEventListener('click', startSeaOnFirstTouch);
+document.addEventListener('touchstart', startSeaOnFirstTouch);
+
+// ====== НЕЙРОСЕТЬ ======
+const history = [];
+let sessionId = localStorage.getItem("ink_session_id");
+if (!sessionId) {
+    sessionId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    localStorage.setItem("ink_session_id", sessionId);
+}
+let isIncognito = false; 
+let currentPersona = "default"; 
+let lastPrompt = ""; 
+let lastBotMessageEl = null; 
+
+async function api(path, body){
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if(!r.ok){ let d = "Ошибка сервера (" + r.status + ")"; try { d = (await r.json()).detail || d; } catch(_){} throw new Error(d); }
+  return r;
+}
+async function askModel(text){
+  history.push({role:"user", content:text});
+  try {
+    const sendSessionId = isIncognito ? ("incog-" + Date.now()) : (isDiaryMode ? "diary-" + Date.now() : sessionId);
+    const {reply, session_id} = await (await api("/api/chat", {messages:history, session_id: sendSessionId, persona: currentPersona})).json();
+    if(session_id && !isIncognito && !isDiaryMode) { sessionId = session_id; localStorage.setItem("ink_session_id", sessionId); }
+    history.push({role:"assistant", content:reply});
+    return reply;
+  } catch(e){ history.pop(); throw e; }
+}
+
+const $ = s => document.querySelector(s);
+const chat = $("#chat"), inp = $("#inp"), chipEls = [], boost = new Array(8).fill(0);
+CHIPS.forEach(([c,t],i)=>{
+  const b = document.createElement("button");
+  b.className = "chip"; b.innerHTML = `<small>${c}</small><span>${t}</span>`;
+  b.onclick = () => { boost[i] = 1; send(t); };
+  (i%2 ? $("#cr") : $("#cl")).appendChild(b); chipEls[i] = b;
+});
+
+function add(text, who){
+  const d = document.createElement("div");
+  d.className = "msg " + who; 
+  const textSpan = document.createElement("span");
+  textSpan.textContent = text;
+  d.appendChild(textSpan);
+  if (who === "bot") {
+    lastBotMessageEl = d;
+    const regenBtn = document.createElement("button");
+    regenBtn.className = "regen-btn";
+    regenBtn.innerHTML = "🔄 Пересоздать";
+    regenBtn.onclick = () => regenerate(text);
+    d.appendChild(regenBtn);
+    let pressTimer;
+    d.addEventListener("touchstart", (e) => { pressTimer = setTimeout(() => { showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, text, d); }, 500); });
+    d.addEventListener("touchend", () => clearTimeout(pressTimer));
+    d.addEventListener("touchmove", () => clearTimeout(pressTimer));
+    d.addEventListener("mousedown", (e) => { pressTimer = setTimeout(() => { showCtxMenu(e.clientX, e.clientY, text, d); }, 500); });
+    d.addEventListener("mouseup", () => clearTimeout(pressTimer));
+    
+    // Авто-проверка на погоду (если бот написал про погоду, меняем цвет)
+    if (text.includes("°C") || text.toLowerCase().includes("погода")) {
+        updateMood(text, true);
+    }
+  }
+  chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"}); return d;
+}
+
+const ctxMenu = $("#ctxMenu");
+let activeCtxData = { text: "", el: null };
+function showCtxMenu(x, y, text, el) {
+  activeCtxData = { text, el };
+  ctxMenu.style.display = "flex";
+  ctxMenu.style.left = Math.min(x, window.innerWidth - 150) + "px";
+  ctxMenu.style.top = Math.min(y, window.innerHeight - 150) + "px";
+}
+document.addEventListener("click", (e) => { if (!ctxMenu.contains(e.target)) ctxMenu.style.display = "none"; });
+$("#ctxCopy").onclick = () => { navigator.clipboard.writeText(activeCtxData.text); ctxMenu.style.display = "none"; };
+$("#ctxSpeak").onclick = () => { say(activeCtxData.text); ctxMenu.style.display = "none"; };
+$("#ctxRegen").onclick = () => { regenerate(activeCtxData.text, activeCtxData.el); ctxMenu.style.display = "none"; };
+
+async function regenerate(oldText, targetEl) {
+  if (isSending || !lastPrompt) return;
+  if (targetEl) targetEl.remove();
+  else if (lastBotMessageEl) lastBotMessageEl.remove();
+  if (history.length > 1 && history[history.length-1].role === "assistant") history.pop();
+  isSending = true;
+  const t = typing();
+  try { const reply = await askModel(lastPrompt); t.remove(); add(reply, "bot"); say(reply); } 
+  catch(e) { t.remove(); add("Ошибка при пересоздании.", "bot"); }
+  isSending = false;
+}
+
+let isSending = false; 
+async function send(text){
+  text = (text || "").trim(); if(!text) return;
+  if(isSending) return; isSending = true; 
+  
+  updateMood(text);
+  setIdleTimer();
+  
+  add(text,"me"); inp.value = ""; inp.style.height = 'auto'; sync(); lastPrompt = text; 
+  const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
+  chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
+  let ans; 
+  try { ans = await askModel(text); } catch(e){ ans = "Что-то пошло не так. Попробуйте ещё раз."; }
+  t.remove(); add(ans,"bot"); say(ans); isSending = false; 
+}
+
+inp.addEventListener("keydown", e => { 
+    if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(inp.value); }
+});
+inp.addEventListener("input", function() {
+    this.style.height = 'auto';
+    this.style.height = (this.scrollHeight) + 'px';
+    sync();
+});
+
+add("Привет. Как у вас дела? Чем займёмся?", "bot");
+setIdleTimer();
+
+let speakOn = false, drawOn = false;
+const tDraw = $("#tDraw"), tSpeak = $("#tSpeak"), micI = $("#micBtn"), sendI = $("#sendBtn"), stEl = $("#st");
+function sync(){ const has = inp.value.trim().length > 0; micI.style.display = has ? "none" : "grid"; sendI.style.display = has ? "grid" : "none"; }
+sync();
+function typing(){ const t = document.createElement("div"); t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>"; chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"}); return t; }
+
+let audio = null;
+function stopVoice(){ if(audio){ audio.pause(); audio = null; } if(window.speechSynthesis) speechSynthesis.cancel(); }
+
+async function say(t){
+    if(!speakOn || !t) return; 
+    stopVoice();
+    setSeaVolume(SEA_MUTED_VOLUME, 0.5);
+    try {
+        stEl.textContent = "Генерирую голос...";
+        const response = await api("/api/tts", {text:t});
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        audio = new Audio(url);
+        stEl.textContent = "Говорю…";
+        audio.onended = audio.onerror = () => { 
+            stEl.textContent = "Готов слушать"; URL.revokeObjectURL(url); audio = null;
+            if(seaEnabled) setSeaVolume(SEA_VOLUME, 2);
+        };
+        await audio.play();
+    } catch(e) { 
+        stEl.textContent = "Резервный голос...";
+        const apiKey = "f74186b01fe34717a1935083f8fb8e06"; 
+        const voice = "ru-ru-Xenia"; 
+        const url = `https://api.voicerss.org/?key=${apiKey}&hl=${voice}&src=${encodeURIComponent(t.substring(0, 500))}`;
+        audio = new Audio(url);
+        audio.onended = () => { stEl.textContent = "Готов слушать"; audio = null; if(seaEnabled) setSeaVolume(SEA_VOLUME, 2); };
+        audio.onerror = () => { stEl.textContent = "Ошибка озвучки"; audio = null; if(seaEnabled) setSeaVolume(SEA_VOLUME, 2); };
+        await audio.play();
+    }
+}
+tSpeak.onclick = () => { 
+    speakOn = !speakOn; 
+    tSpeak.classList.toggle("on", speakOn); 
+    if(!speakOn) { stopVoice(); if(seaEnabled) setSeaVolume(SEA_VOLUME, 1); } 
+    else { say("Озвучка включена"); }
+};
+function drawOff(){ drawOn = false; tDraw.classList.remove("on"); inp.placeholder = "Напиши или скажи…"; }
+tDraw.onclick = () => { drawOn = !drawOn; tDraw.classList.toggle("on", drawOn); inp.placeholder = drawOn ? "Опиши, что нарисовать…" : "Напиши или скажи…"; inp.focus(); };
+
+async function drawImage(prompt){ const blob = await (await api("/api/image", {prompt})).blob(); return URL.createObjectURL(blob); }
+async function askAboutPhoto(dataUrl, text){
+  text = text || "Что на этом фото?";
+  const msgs = history.concat([{role:"user", content:text}]);
+  const sendSessionId = isIncognito ? ("incog-" + Date.now()) : (isDiaryMode ? "diary-" + Date.now() : sessionId);
+  const {reply} = await (await api("/api/chat", {messages:msgs, image:dataUrl, session_id: sendSessionId, persona: currentPersona})).json();
+  history.push({role:"user", content:"[фото] " + text}, {role:"assistant", content:reply});
+  return reply;
+}
+
+send = async function(text){
+  text = (text || "").trim(); if(!text) return;
+  if(isSending) return; isSending = true;
+  
+  updateMood(text);
+  setIdleTimer();
+  
+  add(text, "me"); inp.value = ""; inp.style.height = 'auto'; sync(); lastPrompt = text;
+  const t = typing(); let ans, img = null;
+  try {
+    if(drawOn){ drawOff(); img = await drawImage(text); ans = "Готово."; }
+    else ans = await askModel(text);
+  } catch(e){ ans = e.message || "Что-то пошло не так. Попробуй ещё раз."; }
+  t.remove(); const m = add(ans, "bot");
+  if(img){ const im = new Image(); im.src = img; im.className = "gen"; m.append(im); }
+  say(ans); isSending = false;
+};
+
+// Кнопка "Случайный факт" (Кубик)
+document.getElementById('diceBtn').onclick = () => {
+    send("Расскажи мне один удивительный и малоизвестный факт из науки, истории или природы. Ответь кратко и интересно.");
+};
+
+$("#cam").onclick = () => $("#file").click();
+$("#file").onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    const d = document.createElement("div"); d.className = "msg me";
+    const im = new Image(); im.src = rd.result; im.className = "gen"; d.append(im);
+    chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"});
+    const t = typing(); let ans;
+    try { ans = await askAboutPhoto(rd.result, inp.value.trim()); } catch(e){ ans = e.message || "Не получилось разобрать фото."; }
+    t.remove(); add(ans, "bot"); say(ans);
+  };
+  rd.readAsDataURL(f); e.target.value = "";
+};
+
+const wavesEl = document.getElementById('voiceWaves');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; 
+let rec = null, listening = false;
+sendI.onclick = () => send(inp.value);
+
+micI.onclick = (e) => {
+  e.preventDefault(); 
+  if (seaEnabled) setSeaVolume(SEA_MUTED_VOLUME, 0.5);
+  if(listening){ if(rec) rec.stop(); return; }
+  if(!SR){ add("Голосовой ввод не поддерживается. Попробуй Chrome.", "bot"); return; }
+  try {
+    rec = new SR(); 
+    rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false;
+    rec.onstart = () => { listening = true; micI.classList.add("rec"); stEl.textContent = "Слушаю…"; micI.style.display = "none"; wavesEl.classList.add("active"); };
+    rec.onresult = e => { 
+        inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); 
+        inp.style.height = 'auto'; inp.style.height = (inp.scrollHeight) + 'px'; sync(); 
+    };
+    rec.onerror = (event) => { 
+        if (event.error !== 'no-speech' && event.error !== 'aborted') add("Ошибка микрофона: " + event.error, "bot"); 
+        listening = false; micI.classList.remove("rec"); stEl.textContent = "Готов слушать"; wavesEl.classList.remove("active"); sync();
+        if (seaEnabled) setSeaVolume(SEA_VOLUME, 2);
+    };
+    rec.onend = () => { 
+        listening = false; micI.classList.remove("rec"); stEl.textContent = "Готов слушать"; wavesEl.classList.remove("active"); sync();
+        if (seaEnabled) setSeaVolume(SEA_VOLUME, 2);
+    };
+    stopVoice(); rec.start();
+  } catch(err) { add("Не удалось запустить микрофон.", "bot"); if (seaEnabled) setSeaVolume(SEA_VOLUME, 2); }
+};
+
+$("#personaSelect").onchange = (e) => { currentPersona = e.target.value; add(`🎭 Личность изменена на: ${e.target.options[e.target.selectedIndex].text}`, "bot"); };
+$("#incogBtn").onclick = () => {
+    if (isDiaryMode) return; // Если дневник включен, инкогнито не работает по клику
+    isIncognito = !isIncognito; $("#incogBtn").classList.toggle("active", isIncognito);
+    if (isIncognito) add("👻 Режим инкогнито включен. Я не буду запоминать этот разговор.", "bot");
+    else add("История снова сохраняется.", "bot");
+};
+$("#clr").onclick = () => { 
+    if(confirm("Стереть историю общения?")) {
+        chat.innerHTML = ""; history.length = 0; sessionId = "sess-" + Date.now();
+        localStorage.setItem("ink_session_id", sessionId); stopVoice(); drawOff(); 
+        isDiaryMode = false; currentPersona = "default"; incogBtnEl.style.filter = "none";
+        add("Привет! Чем займёмся?", "bot"); 
+    }
+};
+
+(function(){
+  let s = 11; const rnd = () => (s = (s*16807) % 2147483647) / 2147483647;
+  const U = (a,b) => a + rnd()*(b-a), f = n => n.toFixed(1);
+  const sm = p => { let d = `M${f(p[0][0])} ${f(p[0][1])}`; for(let i=1;i<p.length-1;i++) d += `Q${f(p[i][0])} ${f(p[i][1])} ${f((p[i][0]+p[i+1][0])/2)} ${f((p[i][1]+p[i+1][1])/2)}`; return d + `T${f(p[p.length-1][0])} ${f(p[p.length-1][1])}`; };
+  const wv = (x0,y0,x1,y1,amp,fr,ph,n=10) => { const p = []; for(let i=0;i<=n;i++){ const t = i/n; p.push([x0+(x1-x0)*t+amp*Math.sin(ph+t*fr)*(.25+t), y0+(y1-y0)*t]); } return sm(p); };
+  const put = (id, h) => document.getElementById(id).innerHTML = h;
+  let h = "";
+  for(let i=0;i<7;i++){ const x = U(140,372); h += `<path d="${wv(x,262,x+U(-50,50),U(430,505),U(10,22),U(5,9),U(0,6))}" stroke-width="${f(U(2.5,4))}"/>`; }
+  put("tBack", h); h = "";
+  for(let i=0;i<20;i++){ const x = 150+i*11.2+U(-4,4); h += `<path d="${wv(x,266,x+U(-35,35)+(x-256)*.15,U(400,508),U(6,18),U(6,11),U(0,6.3),12)}" stroke-width="${f(U(.9,2.2))}" opacity="${f(U(.55,.95))}"/>`; }
+  put("tFront", h);
+  put("arms", `<path d="${wv(238,250,222,432,10,5,.4)}" stroke-width="16"/><path d="${wv(274,250,290,432,10,5,2.6)}" stroke-width="16"/><path d="${wv(256,256,256,450,12,5.5,1.8)}" stroke-width="12"/>`);
+  h = "";
+  for(let i=0;i<26;i++){ const a = Math.PI*(.04+.92*i/25), sn = Math.abs(Math.sin(a)), ex = 256-Math.cos(a)*150, ey = 268-sn*10;
+    h += `<path d="M${f(256+(ex-256)*.12)} 190Q${f(256+(ex-256)*.6)} ${f(100+sn*20+(1-sn)*80)} ${f(ex)} ${f(ey)}" stroke-width="1"/>`; }
+  put("canals", h); h = "";
+  for(let i=0;i<60;i++){ const a = U(0,6.28), r = U(30,130), x = 256+Math.cos(a)*r*1.05, y = 180+Math.sin(a)*r*.7;
+    if(y < 258) h += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(U(.6,1.8))}" opacity="${f(U(.3,.8))}"/>`; }
+  put("spk", h); h = "";
+  for(let i=0;i<90;i++){ const t = i/89, x = 124+t*264, y = 270+Math.sin(t*Math.PI*7)*4+((t>.1&&t<.9)?6:0), L = U(10,26);
+    h += `<path d="M${f(x)} ${f(y)}q${f(U(-4,4))} ${f(L/2)} ${f(U(-6,6))} ${f(L)}" stroke-width="${f(U(.7,1.4))}" opacity="${f(U(.35,.8))}"/>`; }
+  put("marg", h);
+})();
+
+const NS = "http://www.w3.org/2000/svg", svg = $("#tent"), stage = $("#stage"), hero = $("#hero");
+let items = [];
+const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for(const k in a) e.setAttribute(k, a[k]); return e; };
+
+function build(){
+  const sr = stage.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${sr.width} ${sr.height}`); svg.innerHTML = ""; items = [];
+  const hx = sr.width/2, hy = hr.top - sr.top + hr.height*0.535;
+  chipEls.forEach((c,i) => {
+    const r = c.getBoundingClientRect(), left = i%2 === 0, k = i>>1;
+    const sx = hx + (left ? -hr.width*0.17 + k*hr.width*0.04 : hr.width*0.17 - k*hr.width*0.04);
+    const ex = left ? r.right - sr.left : r.left - sr.left, ey = r.top - sr.top + r.height/2;
+    const gr = mk("linearGradient", {id:"tg"+i, gradientUnits:"userSpaceOnUse", x1:sx, y1:hy, x2:ex, y2:ey});
+    gr.append(mk("stop",{offset:0,"stop-color":"#FFD9A0"}), mk("stop",{offset:1,"stop-color":"#FF6A10","stop-opacity":".85"}));
+    const gl = mk("path",{fill:"none",stroke:"#FF7A1A","stroke-opacity":".22","stroke-width":9,"stroke-linecap":"round"});
+    const b  = mk("path",{fill:"none",stroke:`url(#tg${i})`,"stroke-width":1.7,"stroke-linecap":"round"});
+    const dg = mk("circle",{cx:ex,cy:ey,r:9,fill:"#FF8A22","fill-opacity":".3"}), dot = mk("circle",{cx:ex,cy:ey,r:3,fill:"#FFE9C8"});
+    svg.append(gr,gl,b,dg,dot);
+    items.push({ps:[gl,b],sx,sy:hy,ex,ey,dir:left?1:-1,k:i});
+  });
+  draw(0);
+}
+function draw(t){
+  items.forEach(it => {
+    boost[it.k] *= .96;
+    const a = t*.0016 + it.k*.8, w = Math.sin(a)*(4 + boost[it.k]*16);
+    const d = `M${it.sx} ${it.sy}C${it.sx+w} ${it.sy+(it.ey-it.sy)*.6} ${it.ex+it.dir*50+Math.cos(a*.9)*5} ${it.ey+Math.sin(a)*4} ${it.ex} ${it.ey}`;
+    it.ps.forEach(p => p.setAttribute("d", d));
+  });
+}
+
+const cv = $("#fx"), cx = cv.getContext("2d"); let P = [];
+function fit(){ cv.width = innerWidth; cv.height = innerHeight; P = Array.from({length:46},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.5+.4,s:Math.random()*.25+.05,p:Math.random()*6.3,o:Math.random()*.5+.15})); }
+function parts(t){
+  cx.clearRect(0,0,cv.width,cv.height);
+  P.forEach(q => { q.y -= q.s; if(q.y < -5) q.y = cv.height+5;
+    cx.beginPath(); cx.arc(q.x+Math.sin(t*.0006+q.p)*8, q.y, q.r, 0, 6.3);
+    cx.fillStyle = `rgba(255,200,140,${q.o})`; cx.fill(); });
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(t){ draw(t); parts(t); if(!still) requestAnimationFrame(loop); }
+fit(); addEventListener("resize", fit);
+
+window.addEventListener("load", () => { build(); requestAnimationFrame(loop); });
+
+const medusaHero = document.getElementById('hero');
+function handleMove(clientX, clientY) {
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+    const deltaX = (clientX - centerX) / 25; 
+    const deltaY = (clientY - centerY) / 25;
+    medusaHero.style.transform = `translate(${deltaX}px, ${deltaY}px) rotate(${deltaX * 0.4}deg)`;
+    medusaHero.classList.add('glowing');
+}
+function resetMedusa() {
+    medusaHero.style.transform = 'translate(0px, 0px) rotate(0deg)';
+    medusaHero.classList.remove('glowing');
+}
+document.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY));
+document.addEventListener('mouseleave', resetMedusa);
+document.addEventListener('touchmove', (e) => {
+    if(e.touches.length > 0) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+document.addEventListener('touchend', resetMedusa);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW error:', err));
+  });
+}
+</script>
+</body>
+</html>
