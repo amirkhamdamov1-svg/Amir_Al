@@ -34,44 +34,38 @@ header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.12em
 header em::before{content:"";width:6px;height:6px;border-radius:50%;background:#3DDC84;box-shadow:0 0 9px #3DDC84}
 .header-tools { display: flex; gap: 8px; margin-left: auto; align-items: center; }
 .persona-select { background: var(--glass); color: var(--acc); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12px; outline: none; -webkit-appearance: none; }
-.incog-btn, .sea-btn { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.5; transition: 0.2s; }
+.incog-btn, .sea-btn, .dice-btn { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.5; transition: 0.2s; }
 .incog-btn.active, .sea-btn.active { opacity: 1; filter: drop-shadow(0 0 8px #ff7a1a); }
+.dice-btn:hover { opacity: 1; transform: rotate(20deg); }
 
 /* Скроллящаяся область */
 .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; padding-bottom: 10px; }
 
 /* Сцена с медузой */
 .stage{position:relative;margin:0 auto;max-width:340px;flex-shrink: 0;}
-.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease; cursor: pointer; /* Добавили курсор-руку */ }
+.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease; cursor: pointer; }
 .hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle, var(--mood-glow), transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity; transition: background 1.5s ease;}
 @keyframes pl{50%{opacity:.7;transform:scale(1.1)}}
 
-/* Состояния настроения */
+/* Состояния настроения и погоды */
 .hero.mood-sad { --mood-glow: rgba(50, 100, 255, 0.5); --mood-stop1: #A8C0FF; --mood-stop2: #4A60D0; }
 .hero.mood-happy { --mood-glow: rgba(255, 200, 0, 0.5); --mood-stop1: #FFF6C4; --mood-stop2: #FFC420; }
 .hero.mood-sleep { --mood-glow: rgba(100, 100, 100, 0.2); --mood-stop1: #A0A0A0; --mood-stop2: #505050; }
+.hero.mood-weather-rain { --mood-glow: rgba(0, 150, 255, 0.4); --mood-stop1: #7BC8FF; --mood-stop2: #2A6B9A; }
+.hero.mood-weather-sun { --mood-glow: rgba(255, 150, 0, 0.6); --mood-stop1: #FFF0A0; --mood-stop2: #FF8C00; }
 
-/* Анимация при клике (пульсация) */
 .hero.poked svg { animation: poke-anim 0.4s ease-out; }
-@keyframes poke-anim {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.05) translateY(-5px); }
-    100% { transform: scale(1); }
-}
+@keyframes poke-anim { 0% { transform: scale(1); } 50% { transform: scale(1.05) translateY(-5px); } 100% { transform: scale(1); } }
 
 .hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 6s ease-in-out infinite;transform-origin:50% 20%;
 filter: drop-shadow(0 0 15px var(--mood-glow));
 transition: filter 0.5s ease; will-change: transform, filter;}
 @keyframes br{50%{transform:scale(1.015,.99)}}
-.hero.glowing svg {
-    filter: drop-shadow(0 0 25px var(--mood-glow)) drop-shadow(0 0 60px var(--mood-glow)) drop-shadow(0 0 100px var(--mood-glow));
-}
+.hero.glowing svg { filter: drop-shadow(0 0 25px var(--mood-glow)) drop-shadow(0 0 60px var(--mood-glow)) drop-shadow(0 0 100px var(--mood-glow)); }
 .hero.sleeping svg { animation-duration: 12s; opacity: 0.8; }
 
 /* Море */
-.sea-container { position: absolute; bottom: -20%; left: 50%; transform: translateX(-50%); width: 160%; height: 180px; z-index: 1; pointer-events: none; overflow: hidden;
-    mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%); }
+.sea-container { position: absolute; bottom: -20%; left: 50%; transform: translateX(-50%); width: 160%; height: 180px; z-index: 1; pointer-events: none; overflow: hidden; mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%); -webkit-mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%); }
 .wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; border-radius: 45%; background: radial-gradient(ellipse at center, rgba(255, 120, 20, 0.15) 0%, transparent 60%); animation: wave-rotate 12s linear infinite; will-change: transform; transition: background 1.5s ease; }
 .wave:nth-child(1) { background: radial-gradient(ellipse at center, rgba(255, 150, 50, 0.2) 0%, transparent 60%); animation-duration: 10s; bottom: -10%; opacity: 0.8; }
 .wave:nth-child(2) { background: radial-gradient(ellipse at center, rgba(255, 90, 10, 0.15) 0%, transparent 60%); animation-duration: 15s; animation-direction: reverse; bottom: -20%; opacity: 0.6; }
@@ -155,6 +149,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
       <option value="sarcastic">😏 Сарказм</option>
       <option value="teacher">👩‍🏫 Учитель</option>
     </select>
+    <button class="dice-btn" id="diceBtn" title="Случайный факт">🎲</button>
     <button class="incog-btn" id="incogBtn" title="Режим инкогнито">👻</button>
     <button class="sea-btn" id="seaBtn" title="Звук моря">🌊</button>
   </div>
@@ -239,7 +234,7 @@ const CHIPS = [
   ["ЗНАНИЯ","Объясни просто"],["ЯЗЫК","Переведи текст"]
 ];
 
-// ====== НАСТРОЕНИЕ, ПИТОМЕЦ И КЛИКИ ======
+// ====== НАСТРОЕНИЕ, ПИТОМЕЦ, КЛИКИ И ПОГОДА ======
 const heroEl = document.getElementById('hero');
 const rootEl = document.documentElement;
 let idleTimer;
@@ -247,34 +242,26 @@ let isSleeping = false;
 let clickCount = 0;
 let clickTimer;
 
-// Список фраз для кликов
 const pokeReplies = [
-    "Ой! Щекотно! 🫧",
-    "Мур-р-р... 🐱 (я же медуза, но всё равно приятно)",
-    "Ты меня разбудил! Я тут медитировала... 🧘‍♀️",
-    "Хи-хи, перестань! 😄",
-    "Я тут! Слушаю тебя внимательно. 👀",
-    "Ещё разочек по мне? Ну ладно... ✨",
+    "Ой! Щекотно! 🫧", "Мур-р-р... 🐱 (я же медуза, но всё равно приятно)",
+    "Ты меня разбудил! Я тут медитировала... 🧘‍♀️", "Хи-хи, перестань! 😄",
+    "Я тут! Слушаю тебя внимательно. 👀", "Ещё разочек по мне? Ну ладно... ✨",
     "Осторожно, я могу ужалить! (шучу) ⚡"
 ];
 
 heroEl.addEventListener('click', () => {
-    setIdleTimer(); // Просыпаемся
-    
-    // Добавляем визуальный эффект "тыка"
+    setIdleTimer();
     heroEl.classList.add('poked');
     setTimeout(() => heroEl.classList.remove('poked'), 400);
 
-    // Логика частых кликов
     clickCount++;
     clearTimeout(clickTimer);
-    clickTimer = setTimeout(() => { clickCount = 0; }, 3000); // Сброс счетчика через 3 секунды
+    clickTimer = setTimeout(() => { clickCount = 0; }, 3000);
 
     if (clickCount === 3) {
         add("Хватит меня тыкать, я работаю! 😠 (но мне приятно)", "bot");
         clickCount = 0;
     } else {
-        // Случайный ответ
         const randomReply = pokeReplies[Math.floor(Math.random() * pokeReplies.length)];
         add(randomReply, "bot");
     }
@@ -283,15 +270,11 @@ heroEl.addEventListener('click', () => {
 function setIdleTimer() {
     clearTimeout(idleTimer);
     if (isSleeping) { heroEl.classList.remove('sleeping', 'mood-sleep'); isSleeping = false; }
-    
     idleTimer = setTimeout(() => {
         isSleeping = true;
         heroEl.classList.add('sleeping', 'mood-sleep');
-        heroEl.classList.remove('mood-sad', 'mood-happy');
-        
-        if (Math.random() > 0.5) {
-            add("Я тут немного заскучала... Ты ещё здесь? 🥺", "bot");
-        }
+        heroEl.classList.remove('mood-sad', 'mood-happy', 'mood-weather-rain', 'mood-weather-sun');
+        if (Math.random() > 0.5) add("Я тут немного заскучала... Ты ещё здесь? 🥺", "bot");
     }, 120000); 
 }
 
@@ -299,17 +282,39 @@ document.addEventListener('mousemove', setIdleTimer);
 document.addEventListener('touchstart', setIdleTimer);
 document.addEventListener('keydown', setIdleTimer);
 
-function updateMood(text) {
+function updateMood(text, isWeather=false) {
     const lowerText = text.toLowerCase();
-    heroEl.classList.remove('mood-sad', 'mood-happy', 'mood-sleep');
     
-    if (lowerText.match(/(груст|плохо|устал|болит|скучно|одинок|депресс)/)) {
-        heroEl.classList.add('mood-sad');
-    } 
-    else if (lowerText.match(/(ура|круто|супер|спасибо|люблю|отлично|привет)/)) {
-        heroEl.classList.add('mood-happy');
+    // Если это погода, применяем погодные классы
+    if (isWeather) {
+        heroEl.classList.remove('mood-weather-rain', 'mood-weather-sun');
+        if (lowerText.includes('дождь') || lowerText.includes('ливень')) heroEl.classList.add('mood-weather-rain');
+        if (lowerText.includes('солнечно') || lowerText.includes('ясно')) heroEl.classList.add('mood-weather-sun');
+        return;
     }
+
+    heroEl.classList.remove('mood-sad', 'mood-happy', 'mood-sleep', 'mood-weather-rain', 'mood-weather-sun');
+    if (lowerText.match(/(груст|плохо|устал|болит|скучно|одинок|депресс)/)) heroEl.classList.add('mood-sad');
+    else if (lowerText.match(/(ура|круто|супер|спасибо|люблю|отлично|привет)/)) heroEl.classList.add('mood-happy');
 }
+
+// ====== ДНЕВНИК (СЕКРЕТНЫЙ РЕЖИМ) ======
+let isDiaryMode = false;
+const incogBtnEl = document.getElementById('incogBtn');
+
+incogBtnEl.addEventListener('dblclick', () => {
+    isDiaryMode = !isDiaryMode;
+    if (isDiaryMode) {
+        add("📖 Режим Дневника активирован. Я никому не расскажу, что здесь произойдет. Что у тебя на душе?", "bot");
+        currentPersona = "diary";
+        incogBtnEl.style.filter = "drop-shadow(0 0 10px #a855f7)"; // Фиолетовое свечение
+        sessionId = "diary-" + Date.now(); // Создаем временную сессию (не сохраняется)
+    } else {
+        add("Дневник закрыт. Разговор больше не записывается.", "bot");
+        currentPersona = "default";
+        incogBtnEl.style.filter = "none";
+    }
+});
 
 // ====== ЗВУК МОРЯ ======
 let seaAudioCtx = null;
@@ -390,9 +395,9 @@ async function api(path, body){
 async function askModel(text){
   history.push({role:"user", content:text});
   try {
-    const sendSessionId = isIncognito ? ("incog-" + Date.now()) : sessionId;
+    const sendSessionId = isIncognito ? ("incog-" + Date.now()) : (isDiaryMode ? "diary-" + Date.now() : sessionId);
     const {reply, session_id} = await (await api("/api/chat", {messages:history, session_id: sendSessionId, persona: currentPersona})).json();
-    if(session_id && !isIncognito) { sessionId = session_id; localStorage.setItem("ink_session_id", sessionId); }
+    if(session_id && !isIncognito && !isDiaryMode) { sessionId = session_id; localStorage.setItem("ink_session_id", sessionId); }
     history.push({role:"assistant", content:reply});
     return reply;
   } catch(e){ history.pop(); throw e; }
@@ -426,6 +431,11 @@ function add(text, who){
     d.addEventListener("touchmove", () => clearTimeout(pressTimer));
     d.addEventListener("mousedown", (e) => { pressTimer = setTimeout(() => { showCtxMenu(e.clientX, e.clientY, text, d); }, 500); });
     d.addEventListener("mouseup", () => clearTimeout(pressTimer));
+    
+    // Авто-проверка на погоду (если бот написал про погоду, меняем цвет)
+    if (text.includes("°C") || text.toLowerCase().includes("погода")) {
+        updateMood(text, true);
+    }
   }
   chat.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"}); return d;
 }
@@ -532,7 +542,7 @@ async function drawImage(prompt){ const blob = await (await api("/api/image", {p
 async function askAboutPhoto(dataUrl, text){
   text = text || "Что на этом фото?";
   const msgs = history.concat([{role:"user", content:text}]);
-  const sendSessionId = isIncognito ? ("incog-" + Date.now()) : sessionId;
+  const sendSessionId = isIncognito ? ("incog-" + Date.now()) : (isDiaryMode ? "diary-" + Date.now() : sessionId);
   const {reply} = await (await api("/api/chat", {messages:msgs, image:dataUrl, session_id: sendSessionId, persona: currentPersona})).json();
   history.push({role:"user", content:"[фото] " + text}, {role:"assistant", content:reply});
   return reply;
@@ -554,6 +564,11 @@ send = async function(text){
   t.remove(); const m = add(ans, "bot");
   if(img){ const im = new Image(); im.src = img; im.className = "gen"; m.append(im); }
   say(ans); isSending = false;
+};
+
+// Кнопка "Случайный факт" (Кубик)
+document.getElementById('diceBtn').onclick = () => {
+    send("Расскажи мне один удивительный и малоизвестный факт из науки, истории или природы. Ответь кратко и интересно.");
 };
 
 $("#cam").onclick = () => $("#file").click();
@@ -604,6 +619,7 @@ micI.onclick = (e) => {
 
 $("#personaSelect").onchange = (e) => { currentPersona = e.target.value; add(`🎭 Личность изменена на: ${e.target.options[e.target.selectedIndex].text}`, "bot"); };
 $("#incogBtn").onclick = () => {
+    if (isDiaryMode) return; // Если дневник включен, инкогнито не работает по клику
     isIncognito = !isIncognito; $("#incogBtn").classList.toggle("active", isIncognito);
     if (isIncognito) add("👻 Режим инкогнито включен. Я не буду запоминать этот разговор.", "bot");
     else add("История снова сохраняется.", "bot");
@@ -612,6 +628,7 @@ $("#clr").onclick = () => {
     if(confirm("Стереть историю общения?")) {
         chat.innerHTML = ""; history.length = 0; sessionId = "sess-" + Date.now();
         localStorage.setItem("ink_session_id", sessionId); stopVoice(); drawOff(); 
+        isDiaryMode = false; currentPersona = "default"; incogBtnEl.style.filter = "none";
         add("Привет! Чем займёмся?", "bot"); 
     }
 };
