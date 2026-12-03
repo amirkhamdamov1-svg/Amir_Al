@@ -90,12 +90,26 @@ def get_weather(text):
         w_resp = requests.get(weather_url, timeout=10).json()
         
         current = w_resp.get("current", {})
-        temp = current.get("temperature_2m")
-        humidity = current.get("relative_humidity_2m")
-        wind = current.get("wind_speed_10m")
-        code = current.get("weather_code")
+        temp = current.get("temperature_2m", "неизвестно")
+        humidity = current.get("relative_humidity_2m", "неизвестно")
+        wind = current.get("wind_speed_10m", "неизвестно")
+        code = current.get("weather_code") # Может быть None!
         
-        weather_desc = "Ясно" if code == 0 else "Облачно" if code in [1,2,3] else "Дождь" if code in [51,53,55,61,63,65] else "Снег" if code in [71,73,75] else "Гроза" if code >= 95 else "Переменная облачность"
+        # ИСПРАВЛЕНИЕ ОШИБКИ ЗДЕСЬ:
+        if code is None:
+            weather_desc = "Погода без описания"
+        elif code == 0:
+            weather_desc = "Ясно"
+        elif code in [1, 2, 3]:
+            weather_desc = "Облачно"
+        elif code in [51, 53, 55, 61, 63, 65]:
+            weather_desc = "Дождь"
+        elif code in [71, 73, 75]:
+            weather_desc = "Снег"
+        elif code >= 95: # Теперь код точно число, если дошел сюда
+            weather_desc = "Гроза"
+        else:
+            weather_desc = "Переменная облачность"
         
         return f"Погода в {city_name}: {weather_desc}, {temp}°C, влажность {humidity}%, ветер {wind} км/ч."
     except Exception as e:
