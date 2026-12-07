@@ -1,3 +1,4 @@
+
 import os
 import re
 import asyncio
@@ -32,6 +33,8 @@ MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 
 POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
+
+# ТУТ СВЕТЛАНА ДЛЯ ОБЫЧНОГО ЧАТА
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
@@ -115,10 +118,10 @@ def search_wiki(query):
         return ""
 
 # ---------- ГОЛОС ----------
-async def _tts(text, voice):
+async def _tts(text, voice, rate, pitch):
     try:
         import edge_tts
-        comm = edge_tts.Communicate(text, voice, rate="-6%", pitch="+3Hz")
+        comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
         buf = bytearray()
         async for chunk in comm.stream():
             if chunk["type"] == "audio":
@@ -129,13 +132,23 @@ async def _tts(text, voice):
 
 @app.post("/api/tts")
 def tts():
-    text = ((request.get_json(silent=True) or {}).get("text") or "").strip()
+    data = request.get_json(silent=True) or {}
+    text = (data.get("text") or "").strip()
+    is_call = data.get("voice") == "dariya" # Если звонок, то Дария
+    
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
     text = text[:1000] 
     if not text: return jsonify(detail="Пустой текст"), 400
+    
     try:
-        audio = asyncio.run(_tts(text, TTS_VOICE))
+        if is_call:
+            # Для звонка: милая Дария
+            audio = asyncio.run(_tts(text, "ru-RU-DariyaNeural", rate="-10%", pitch="+25Hz"))
+        else:
+            # Для чата: обычная Светлана
+            audio = asyncio.run(_tts(text, TTS_VOICE, rate="-6%", pitch="+3Hz"))
+            
         if not audio: raise RuntimeError("empty audio")
         return Response(audio, mimetype="audio/mpeg")
     except Exception as e:
