@@ -1,6 +1,5 @@
 import os
 import re
-import asyncio
 import requests
 import sqlite3
 import uuid
@@ -122,6 +121,7 @@ def search_wiki(query):
 def tts():
     data = request.get_json(silent=True) or {}
     text = (data.get("text") or "").strip()
+    is_call = data.get("voice") == "dariya"
     
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
