@@ -119,22 +119,28 @@ def search_wiki(query):
 # ---------- ГОЛОС ----------
 async def _tts(text, voice, rate, pitch):
     import edge_tts
-    import asyncio
     
-    # Тройная защита: Дария -> Светлана (с милым голосом) -> Дария
-    voices_to_try = [voice, "ru-RU-SvetlanaNeural", voice]
+    # 5 попыток с разными настройками и голосами
+    attempts = [
+        (voice, rate, pitch),                      # 1. Основной голос (Дария/Светлана)
+        ("ru-RU-DariyaNeural", "-10%", "+25Hz"),   # 2. Дария, чуть выше
+        ("ru-RU-SvetlanaNeural", "-6%", "+10Hz"),  # 3. Светлана с милым тоном
+        (voice, "+0%", "+0Hz"),                    # 4. Основной голос без настроек
+        ("ru-RU-SvetlanaNeural", "+0%", "+0Hz")    # 5. Светлана без настроек
+    ]
     
-    for current_voice in voices_to_try:
+    for v, r, p in attempts:
         try:
-            comm = edge_tts.Communicate(text, current_voice, rate=rate, pitch=pitch)
+            comm = edge_tts.Communicate(text, v, rate=r, pitch=p)
             buf = bytearray()
             async for chunk in comm.stream():
                 if chunk["type"] == "audio":
                     buf.extend(chunk["data"])
-            return bytes(buf)
+            if len(buf) > 0:
+                return bytes(buf)
         except Exception as e:
-            print(f"EDGE-TTS ERROR ({current_voice}): {type(e).__name__}: {e}", flush=True)
-            await asyncio.sleep(0.5)
+            print(f"EDGE-TTS ERROR (Попытка с {v}): {type(e).__name__}", flush=True)
+            await asyncio.sleep(0.4)  # Небольшая пауза перед новой попыткой
             
     return None 
 
@@ -151,13 +157,16 @@ def tts():
     
     try:
         if is_call:
+            # Для звонка пробуем Дарию
             audio = asyncio.run(_tts(text, "ru-RU-DariyaNeural", rate="-10%", pitch="+25Hz"))
         else:
+            # Для чата пробуем Светлану
             audio = asyncio.run(_tts(text, TTS_VOICE, rate="-6%", pitch="+3Hz"))
             
         if not audio: raise RuntimeError("empty audio")
         return Response(audio, mimetype="audio/mpeg")
     except Exception as e:
+        print(f"TTS FINAL ERROR: {e}", flush=True)
         return jsonify(detail="Голос временно недоступен"), 502
 
 # ---------- ФИЛЬТР ----------
