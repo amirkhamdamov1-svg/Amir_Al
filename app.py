@@ -1,14 +1,16 @@
 import os
 import re
-import asyncio
 import requests
 import sqlite3
 import uuid
+import io
 from pathlib import Path
 from urllib.parse import quote
 
 from flask import Flask, request, jsonify, Response
 from openai import OpenAI
+from gtts import gTTS
+import pydub
 
 HERE = Path(__file__).parent
 app = Flask(__name__)
@@ -30,11 +32,7 @@ client = OpenAI(
 )
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
-
 POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
-
-# ТУТ СВЕТЛАНА ДЛЯ ОБЫЧНОГО ЧАТА
-TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
     "\n\nВАЖНО: всегда отвечай на русском языке, даже если вопрос короткий "
@@ -64,7 +62,6 @@ PERSONAS = {
     "diary": DIARY_SYSTEM
 }
 
-# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
 def get_weather(text):
     try:
         words = text.split()
@@ -77,12 +74,10 @@ def get_weather(text):
                 if city.lower().endswith("и"): city = city[:-1]
                 city = city.capitalize()
                 break
-        
         url = f"https://wttr.in/{quote(city)}?format=j1&lang=ru"
         headers = {"User-Agent": "Mozilla/5.0"}
         resp = requests.get(url, headers=headers, timeout=10)
         if resp.status_code != 200: return ""
-            
         data = resp.json()
         current = data.get("current_condition", [{}])[0]
         temp = current.get("temp_C", "неизвестно")
@@ -90,14 +85,12 @@ def get_weather(text):
         humidity = current.get("humidity", "неизвестно")
         wind = current.get("windspeedKmph", "неизвестно")
         weather_desc = current.get("lang_ru", [{}])[0].get("value", "Без описания")
-        
         desc_lower = weather_desc.lower()
         if "дождь" in desc_lower or "ливень" in desc_lower: emoji = "🌧️"
         elif "снег" in desc_lower: emoji = "❄️"
         elif "гроза" in desc_lower: emoji = "⛈️"
         elif "солнечно" in desc_lower or "ясно" in desc_lower: emoji = "☀️"
         else: emoji = "☁️"
-        
         return f"{emoji} Погода в {city}: {weather_desc}, температура {temp}°C (ощущается как {feels_like}°C), влажность {humidity}%, ветер {wind} км/ч."
     except Exception as e:
         print(f"WEATHER ERROR: {e}", flush=True)
@@ -116,34 +109,6 @@ def search_wiki(query):
     except Exception as e:
         return ""
 
-# ---------- ГОЛОС ----------
-async def _tts(text, voice, rate, pitch):
-    import edge_tts
-    
-    # 5 попыток с разными настройками и голосами
-    attempts = [
-        (voice, rate, pitch),                      # 1. Основной голос (Дария/Светлана)
-        ("ru-RU-DariyaNeural", "-10%", "+25Hz"),   # 2. Дария, чуть выше
-        ("ru-RU-SvetlanaNeural", "-6%", "+10Hz"),  # 3. Светлана с милым тоном
-        (voice, "+0%", "+0Hz"),                    # 4. Основной голос без настроек
-        ("ru-RU-SvetlanaNeural", "+0%", "+0Hz")    # 5. Светлана без настроек
-    ]
-    
-    for v, r, p in attempts:
-        try:
-            comm = edge_tts.Communicate(text, v, rate=r, pitch=p)
-            buf = bytearray()
-            async for chunk in comm.stream():
-                if chunk["type"] == "audio":
-                    buf.extend(chunk["data"])
-            if len(buf) > 0:
-                return bytes(buf)
-        except Exception as e:
-            print(f"EDGE-TTS ERROR (Попытка с {v}): {type(e).__name__}", flush=True)
-            await asyncio.sleep(0.4)  # Небольшая пауза перед новой попыткой
-            
-    return None 
-
 @app.post("/api/tts")
 def tts():
     data = request.get_json(silent=True) or {}
@@ -156,23 +121,32 @@ def tts():
     if not text: return jsonify(detail="Пустой текст"), 400
     
     try:
+        # Создаем аудио через gTTS
+        tts = gTTS(text=text, lang='ru', slow=False)
+        fp = io.BytesIO()
+        tts.write_to_fp(fp)
+        audio_bytes = fp.getvalue()
+
+        # Если это звонок, делаем голос выше и милее
         if is_call:
-            # Для звонка пробуем Дарию
-            audio = asyncio.run(_tts(text, "ru-RU-DariyaNeural", rate="-10%", pitch="+25Hz"))
-        else:
-            # Для чата пробуем Светлану
-            audio = asyncio.run(_tts(text, TTS_VOICE, rate="-6%", pitch="+3Hz"))
-            
-        if not audio: raise RuntimeError("empty audio")
-        return Response(audio, mimetype="audio/mpeg")
+            try:
+                seg = pydub.AudioSegment.from_file(io.BytesIO(audio_bytes), format="mp3")
+                # Повышаем тон на 20%
+                new_sample_rate = int(seg.frame_rate * 1.2)
+                seg = seg._spawn(seg.raw_data, overrides={'frame_rate': new_sample_rate}).set_frame_rate(seg.frame_rate)
+                out_fp = io.BytesIO()
+                seg.export(out_fp, format="mp3")
+                audio_bytes = out_fp.getvalue()
+            except Exception as e:
+                print(f"AUDIO PITCH ERROR: {e}", flush=True)
+
+        return Response(audio_bytes, mimetype="audio/mpeg")
     except Exception as e:
-        print(f"TTS FINAL ERROR: {e}", flush=True)
+        print(f"TTS ERROR: {e}", flush=True)
         return jsonify(detail="Голос временно недоступен"), 502
 
-# ---------- ФИЛЬТР ----------
 BLOCK_RE = re.compile(r"(порн|эротик|секс|интим|nsfw|nude|porn|erotic|hentai|18\+)", re.I)
 BLOCK_MSG = "Запрос заблокирован фильтром."
-
 def clean(text): return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
 def check(text):
     if BLOCK_RE.search(text or ""): return "unsafe"
@@ -189,7 +163,6 @@ def chat():
     session_id = data.get("session_id") or str(uuid.uuid4())
     persona = data.get("persona", "default")
     is_incognito = session_id.startswith("incog-") or session_id.startswith("diary-")
-    
     messages = data.get("messages") or []
     image = data.get("image")
     model = MODEL
@@ -203,13 +176,11 @@ def chat():
 
     if messages and isinstance(messages[-1]["content"], str):
         user_text = messages[-1]["content"]
-        
         if any(word in user_text.lower() for word in ["погод", "температур", "дожд", "снег"]):
             weather_info = get_weather(user_text)
             if weather_info:
                 system_prompt += f"\n\nВНИМАНИЕ! ВОТ РЕАЛЬНЫЕ ДАННЫЕ О ПОГОДЕ: {weather_info}. Обязательно используй их в ответе!"
                 fallback_reply = f"По данным метеосервиса, {weather_info}"
-        
         elif any(word in user_text.lower() for word in ["кто такой", "кто такая", "что такое", "расскажи о"]):
             wiki_info = search_wiki(user_text)
             if wiki_info:
@@ -226,10 +197,7 @@ def chat():
             conn.close()
 
         full_messages = [{"role": "system", "content": system_prompt}] + old_history + messages
-
-        r = client.chat.completions.create(
-            model=model, temperature=0.6, messages=full_messages, max_tokens=300, timeout=20.0
-        )
+        r = client.chat.completions.create(model=model, temperature=0.6, messages=full_messages, max_tokens=300, timeout=20.0)
         reply = clean(r.choices[0].message.content)
 
         if fallback_reply and ("не могу" in reply.lower() or "нет доступа" in reply.lower() or "не знаю" in reply.lower()):
@@ -245,7 +213,6 @@ def chat():
             conn.close()
 
         return jsonify(reply=reply, session_id=session_id)
-        
     except Exception as e:
         print("CHAT ERROR:", str(e)[:300], flush=True)
         if fallback_reply: return jsonify(reply=fallback_reply, session_id=session_id)
