@@ -1020,7 +1020,7 @@ const VoiceCall = {
                     audioCtx.decodeAudioData(buffer, (decodedData) => {
                         const source = audioCtx.createBufferSource();
                         source.buffer = decodedData;
-                        source.playbackRate.value = 1.25; // Делает голос выше и милее
+                        source.playbackRate.value = 1.0; // Убираем искажения, голос звучит как есть
                         source.connect(audioCtx.destination);
                         source.onended = () => { URL.revokeObjectURL(url); audioCtx.close(); finish(); };
                         source.start(0);
