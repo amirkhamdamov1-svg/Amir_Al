@@ -1,4 +1,3 @@
-
 import os
 import re
 import asyncio
@@ -119,22 +118,31 @@ def search_wiki(query):
 
 # ---------- ГОЛОС ----------
 async def _tts(text, voice, rate, pitch):
-    try:
-        import edge_tts
-        comm = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
-        buf = bytearray()
-        async for chunk in comm.stream():
-            if chunk["type"] == "audio":
-                buf.extend(chunk["data"])
-        return bytes(buf)
-    except Exception as e:
-        return None
+    import edge_tts
+    import asyncio
+    
+    # Тройная защита: Дария -> Светлана (с милым голосом) -> Дария
+    voices_to_try = [voice, "ru-RU-SvetlanaNeural", voice]
+    
+    for current_voice in voices_to_try:
+        try:
+            comm = edge_tts.Communicate(text, current_voice, rate=rate, pitch=pitch)
+            buf = bytearray()
+            async for chunk in comm.stream():
+                if chunk["type"] == "audio":
+                    buf.extend(chunk["data"])
+            return bytes(buf)
+        except Exception as e:
+            print(f"EDGE-TTS ERROR ({current_voice}): {type(e).__name__}: {e}", flush=True)
+            await asyncio.sleep(0.5)
+            
+    return None 
 
 @app.post("/api/tts")
 def tts():
     data = request.get_json(silent=True) or {}
     text = (data.get("text") or "").strip()
-    is_call = data.get("voice") == "dariya" # Если звонок, то Дария
+    is_call = data.get("voice") == "dariya"
     
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
@@ -143,10 +151,8 @@ def tts():
     
     try:
         if is_call:
-            # Для звонка: милая Дария
             audio = asyncio.run(_tts(text, "ru-RU-DariyaNeural", rate="-10%", pitch="+25Hz"))
         else:
-            # Для чата: обычная Светлана
             audio = asyncio.run(_tts(text, TTS_VOICE, rate="-6%", pitch="+3Hz"))
             
         if not audio: raise RuntimeError("empty audio")
