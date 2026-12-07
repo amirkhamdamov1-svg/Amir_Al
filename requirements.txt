@@ -4,3 +4,5 @@ openai
 edge-tts
 requests
 packaging
+gTTS
+pydub
