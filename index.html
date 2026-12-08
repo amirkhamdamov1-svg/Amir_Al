@@ -943,7 +943,10 @@ const VoiceCall = {
         if (!v) return;
         this.hasVideo = false;
         v.classList.remove('show');
-        v.onloadeddata = () => { this.hasVideo = true; };
+        v.onloadeddata = () => { 
+            this.hasVideo = true; 
+            v.play().then(() => v.pause()).catch(()=>{});
+        };
         v.onerror = () => { this.hasVideo = false; };
         v.src = imgSrc.replace(/\.[^./]+$/, '_talk.mp4');
         v.load();
