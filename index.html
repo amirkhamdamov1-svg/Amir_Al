@@ -140,7 +140,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-glow { position: absolute; inset: -8% -15% -20% -15%; border-radius: 50%; background: radial-gradient(circle, var(--glow-color, #ff9a3a) 0%, transparent 62%); filter: blur(50px); opacity: 0.5; animation: call-glow-pulse 3.4s ease-in-out infinite; pointer-events: none; transition: background 0.7s ease; z-index: 1; }
 @keyframes call-glow-pulse { 0%, 100% { transform: scale(1); opacity: 0.42; } 50% { transform: scale(1.12); opacity: 0.68; } }
 
-.call-avatar-img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: cover; animation: img-breathe 6s ease-in-out infinite; transform-origin: center bottom; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6)); transition: filter 0.5s ease; }
+.call-avatar-img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: cover; animation: img-breathe 6s ease-in-out infinite; transform-origin: center bottom; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6)); transition: filter 0.5s ease; opacity: 1; transition: opacity 0.2s ease; }
 @keyframes img-breathe { 0%,100% { transform: scale(1.02) translate(0,0) rotate(0deg); } 25% { transform: scale(1.035) translate(-3px,-3px) rotate(-.4deg); } 50% { transform: scale(1.05) translate(0,-5px) rotate(0deg); } 75% { transform: scale(1.035) translate(3px,-3px) rotate(.4deg); } }
 
 .call-avatar-wrapper.state-listening::before, .call-avatar-wrapper.state-listening::after { content: ""; position: absolute; inset: 0; border-radius: 24px; border: 2px solid var(--acc); opacity: 0; animation: call-listen-ring 2.2s ease-out infinite; pointer-events: none; z-index: 4; }
@@ -179,8 +179,16 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-sparks span:nth-child(6){left:90%;animation-delay:4.4s}
 @keyframes call-spark{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-340px) translateX(14px) scale(1.1);opacity:0}}
 .call-avatar-wrapper.amp-on.state-speaking .call-avatar-img{animation:none;transform:scale(calc(1.03 + var(--amp,0)*.06)) translateY(calc(var(--amp,0)*-6px));transition:transform .07s linear;filter:drop-shadow(0 0 calc(10px + var(--amp,0)*30px) rgba(255,160,60,.7))}
-.call-avatar-video{position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.12);transform-origin:100% 100%;opacity:0;transition:opacity .2s;pointer-events:none}
+
+/* ИСПРАВЛЕНО: Видео теперь всегда на переднем плане и перекрывает картинку */
+.call-avatar-video{
+    position:absolute;inset:0;z-index:10;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.12);transform-origin:100% 100%;opacity:0;transition:opacity .2s;pointer-events:none;
+}
 .call-avatar-video.show{opacity:1}
+
+/* Скрываем картинку, когда видео включено */
+.call-avatar-wrapper.state-speaking .call-avatar-img { opacity: 0 !important; }
+
 .call-name { position: relative; z-index: 3; font-size: 20px; font-weight: 600; letter-spacing: 0.26em; color: var(--ink); text-align: center; margin-top: 2px; text-shadow: 0 0 20px rgba(255, 140, 60, 0.35); }
 .call-transcript { position: relative; z-index: 3; width: 100%; max-width: 400px; height: 104px; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; overflow: hidden; padding: 0 8px; mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); }
 .call-bubble { padding: 8px 14px; border-radius: 16px; font-size: 13px; line-height: 1.4; max-width: 85%; word-wrap: break-word; opacity: 0; animation: call-bubble-in 0.35s ease-out forwards; }
@@ -945,6 +953,7 @@ const VoiceCall = {
         v.classList.remove('show');
         v.onloadeddata = () => { 
             this.hasVideo = true; 
+            // «Прогрев» видео
             v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(()=>{});
         };
         v.onerror = () => { this.hasVideo = false; };
@@ -961,7 +970,6 @@ const VoiceCall = {
             const playPromise = v.play();
             if (playPromise !== undefined) {
                 playPromise.catch(error => {
-                    console.log("Автоплей заблокирован, пробуем еще раз...");
                     v.muted = true;
                     v.play();
                 });
@@ -989,7 +997,7 @@ const VoiceCall = {
         this.avatarImg.src = randomOutfit;
         this.loadTalkVideo(randomOutfit);
         
-        // Принудительный прогрев
+        // Разблокировка видео при клике на "Позвонить"
         if (this.avatarVideo) {
             this.avatarVideo.muted = true;
             this.avatarVideo.play().then(() => {
@@ -1116,7 +1124,7 @@ const VoiceCall = {
             }).catch(err => {
                 const utter = new SpeechSynthesisUtterance(text);
                 utter.lang = 'ru-RU';
-                utter.pitch = 1.4; 
+                utter.pitch = 1.5; 
                 utter.rate = 1.1;
                 utter.onend = finish;
                 utter.onerror = finish;
