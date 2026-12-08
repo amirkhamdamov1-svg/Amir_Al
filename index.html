@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#000000">
 <title>Ink</title>
 <style>
-/* ... (Весь CSS остается таким же, как в прошлом сообщении) ... */
 :root{
     color-scheme:dark;
     --bg:#000;--ink:#F3E8DC;--muted:#8F7B6B;--line:rgba(255,255,255,.1);--glass:rgba(12,7,4,.5);--me:rgba(255,122,26,.14);--acc:#FF7A1A;--acc2:#FFB45E;
@@ -135,14 +134,11 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-overlay::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 25%, rgba(255,140,60,0.10) 0%, transparent 55%), radial-gradient(circle at 80% 75%, rgba(120,80,255,0.12) 0%, transparent 55%); pointer-events: none; animation: call-bg-shimmer 12s ease-in-out infinite; }
 @keyframes call-bg-shimmer { 0%, 100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
 .call-status { position: relative; z-index: 3; font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--acc2); text-align: center; min-height: 20px; padding: 8px 18px; border-radius: 999px; background: rgba(255, 122, 26, 0.08); border: 1px solid rgba(255, 122, 26, 0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: all 0.3s ease; }
-.call-avatar-wrapper { position: relative; z-index: 2; width: min(80vw, 340px); aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; margin: 4px 0; border-radius: 24px; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.8); }
+.call-avatar-wrapper { position: relative; z-index: 2; width: min(80vw, 340px); aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; margin: 4px 0; border-radius: 24px; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.8); perspective: 1000px; }
 .call-glow { position: absolute; inset: -8% -15% -20% -15%; border-radius: 50%; background: radial-gradient(circle, var(--glow-color, #ff9a3a) 0%, transparent 62%); filter: blur(50px); opacity: 0.5; animation: call-glow-pulse 3.4s ease-in-out infinite; pointer-events: none; transition: background 0.7s ease; z-index: 1; }
 @keyframes call-glow-pulse { 0%, 100% { transform: scale(1); opacity: 0.42; } 50% { transform: scale(1.12); opacity: 0.68; } }
 
-.call-avatar-img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: cover; animation: img-breathe 6s ease-in-out infinite; transform-origin: center bottom; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6)); transition: filter 0.5s ease; display: flex; align-items: center; justify-content: center; background: #222; }
-/* Девочка SVG */
-.call-avatar-svg { width: 90%; height: 90%; max-width: 300px; }
-
+.call-avatar-img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: cover; animation: img-breathe 6s ease-in-out infinite; transform-origin: center bottom; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6)); transition: filter 0.5s ease, transform 0.1s ease-out; }
 @keyframes img-breathe { 0%,100% { transform: scale(1.02) translate(0,0) rotate(0deg); } 25% { transform: scale(1.035) translate(-3px,-3px) rotate(-.4deg); } 50% { transform: scale(1.05) translate(0,-5px) rotate(0deg); } 75% { transform: scale(1.035) translate(3px,-3px) rotate(.4deg); } }
 
 .call-avatar-wrapper.state-listening::before, .call-avatar-wrapper.state-listening::after { content: ""; position: absolute; inset: 0; border-radius: 24px; border: 2px solid var(--acc); opacity: 0; animation: call-listen-ring 2.2s ease-out infinite; pointer-events: none; z-index: 4; }
@@ -195,7 +191,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     transform: scale(calc(1.03 + var(--amp,0)*.02)) !important;
 }
 
-/* Контейнер для девочки */
+/* Контейнер для аватарки */
 .call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 24px; display: flex; align-items: center; justify-content: center; }
 
 .call-name { position: relative; z-index: 3; font-size: 20px; font-weight: 600; letter-spacing: 0.26em; color: var(--ink); text-align: center; margin-top: 2px; text-shadow: 0 0 20px rgba(255, 140, 60, 0.35); }
@@ -332,51 +328,9 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     <div class="call-glow"></div>
     <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     
-    <!-- НАРИСОВАННАЯ ДЕВОЧКА (SVG) -->
-    <div id="callAvatarImg" class="call-avatar-img">
-      <svg class="call-avatar-svg" viewBox="0 0 300 300">
-        <!-- Задние волосы -->
-        <path d="M 50 150 Q 30 50 150 40 Q 270 50 250 150 Q 260 250 200 280 Q 150 300 100 280 Q 40 250 50 150 Z" fill="#FFB45E"/>
-        
-        <!-- Плечи/тело -->
-        <path d="M 80 260 Q 150 220 220 260 L 240 300 L 60 300 Z" fill="#FF7A1A"/>
-        
-        <!-- Лицо -->
-        <ellipse cx="150" cy="150" rx="70" ry="80" fill="#FFF0C4"/>
-        
-        <!-- Челка (передние волосы) -->
-        <path d="M 70 120 Q 80 60 150 50 Q 220 60 230 120 Q 200 80 150 80 Q 100 80 70 120 Z" fill="#FFB45E"/>
-        <path d="M 70 120 Q 90 90 120 100 Q 100 130 70 120 Z" fill="#FFB45E"/>
-        <path d="M 230 120 Q 210 90 180 100 Q 200 130 230 120 Z" fill="#FFB45E"/>
-        
-        <!-- Брови -->
-        <g id="svg-brows" stroke="#C8420A" stroke-width="4" stroke-linecap="round">
-          <line id="brow-left" x1="110" y1="115" x2="140" y2="115" />
-          <line id="brow-right" x1="160" y1="115" x2="190" y2="115" />
-        </g>
-
-        <!-- Глаза -->
-        <g id="svg-eyes">
-          <ellipse cx="125" cy="140" rx="12" ry="15" fill="white"/>
-          <ellipse cx="175" cy="140" rx="12" ry="15" fill="white"/>
-          <!-- Зрачки -->
-          <circle id="eye-l-pupil" cx="125" cy="140" r="6" fill="#333"/>
-          <circle id="eye-r-pupil" cx="175" cy="140" r="6" fill="#333"/>
-          <!-- Блики -->
-          <circle cx="128" cy="137" r="2" fill="white"/>
-          <circle cx="178" cy="137" r="2" fill="white"/>
-          <!-- Счастливые глаза (скрыты) -->
-          <path id="eye-l-happy" d="M 115 145 Q 125 130 135 145" fill="none" stroke="#333" stroke-width="4" stroke-linecap="round" opacity="0"/>
-          <path id="eye-r-happy" d="M 165 145 Q 175 130 185 145" fill="none" stroke="#333" stroke-width="4" stroke-linecap="round" opacity="0"/>
-        </g>
-        
-        <!-- Рот (управляется через JS) -->
-        <ellipse id="svg-mouth" cx="150" cy="190" rx="20" ry="5" fill="#5A1400" />
-        
-        <!-- Румянец -->
-        <ellipse cx="100" cy="160" rx="15" ry="8" fill="#FF8FC4" opacity="0.4"/>
-        <ellipse cx="200" cy="160" rx="15" ry="8" fill="#FF8FC4" opacity="0.4"/>
-      </svg>
+    <!-- ФОНОВАЯ КАРТИНКА (ТВОЯ ДЕВОЧКА) -->
+    <div class="call-avatar-container" id="tiltContainer">
+      <img id="callAvatarImg" class="call-avatar-img" src="/static/images/4_spring.png" alt="Avatar">
     </div>
 
     <video id="callAvatarVideo" class="call-avatar-video" muted playsinline loop preload="auto" autoplay></video>
@@ -394,44 +348,56 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 
 <script>
 // ==========================================
-// ============ УПРАВЛЕНИЕ ЭМОЦИЯМИ ==========
+// ============ ПСЕВДО-3D ЭФФЕКТ =============
 // ==========================================
-function setFaceEmotion(emotion) {
-    const browL = document.getElementById('brow-left');
-    const browR = document.getElementById('brow-right');
-    const eyeLHappy = document.getElementById('eye-l-happy');
-    const eyeRHappy = document.getElementById('eye-r-happy');
-    const eyeLPupil = document.getElementById('eye-l-pupil');
-    const eyeRPupil = document.getElementById('eye-r-pupil');
+function initTiltEffect() {
+    const container = document.getElementById('callAvatarWrapper');
+    const tiltTarget = document.getElementById('tiltContainer');
+    if (!container || !tiltTarget) return;
 
-    if (!browL) return;
+    // Сброс наклона
+    tiltTarget.style.transform = 'rotateX(0deg) rotateY(0deg)';
 
-    // Сброс
-    browL.setAttribute('y1', 115); browL.setAttribute('y2', 115);
-    browR.setAttribute('y1', 115); browR.setAttribute('y2', 115);
-    eyeLPupil.style.opacity = 1; eyeRPupil.style.opacity = 1;
-    eyeLHappy.style.opacity = 0; eyeRHappy.style.opacity = 0;
+    container.addEventListener('mousemove', (e) => {
+        const rect = container.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        
+        const rotateY = ((x - centerX) / centerX) * 10; // Максимум 10 градусов
+        const rotateX = -((y - centerY) / centerY) * 10;
+        
+        tiltTarget.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+    });
 
-    if (emotion === 'happy') {
-        // Улыбка: глаза-дуги
-        eyeLPupil.style.opacity = 0; eyeRPupil.style.opacity = 0;
-        eyeLHappy.style.opacity = 1; eyeRHappy.style.opacity = 1;
-        browL.setAttribute('y1', 105); browL.setAttribute('y2', 100);
-        browR.setAttribute('y1', 105); browR.setAttribute('y2', 100);
-    } 
-    else if (emotion === 'sad') {
-        // Грустные брови
-        browL.setAttribute('y1', 105); browL.setAttribute('y2', 120);
-        browR.setAttribute('y1', 105); browR.setAttribute('y2', 120);
-    }
-    else if (emotion === 'surprised') {
-        // Удивление
-        browL.setAttribute('y1', 95); browL.setAttribute('y2', 95);
-        browR.setAttribute('y1', 95); browR.setAttribute('y2', 95);
-        eyeLPupil.setAttribute('r', 8); eyeRPupil.setAttribute('r', 8);
-    } else {
-        eyeLPupil.setAttribute('r', 6); eyeRPupil.setAttribute('r', 6);
-    }
+    container.addEventListener('mouseleave', () => {
+        tiltTarget.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+        tiltTarget.style.transition = 'transform 0.5s ease';
+        setTimeout(() => { tiltTarget.style.transition = ''; }, 500);
+    });
+    
+    // Для телефона (тач)
+    container.addEventListener('touchmove', (e) => {
+        if(e.touches.length > 0) {
+            const rect = container.getBoundingClientRect();
+            const x = e.touches[0].clientX - rect.left;
+            const y = e.touches[0].clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateY = ((x - centerX) / centerX) * 10;
+            const rotateX = -((y - centerY) / centerY) * 10;
+            
+            tiltTarget.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+        }
+    }, { passive: true });
+
+    container.addEventListener('touchend', () => {
+        tiltTarget.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+        tiltTarget.style.transition = 'transform 0.5s ease';
+        setTimeout(() => { tiltTarget.style.transition = ''; }, 500);
+    });
 }
 
 // ==========================================
@@ -443,10 +409,11 @@ let dataArray = null;
 let animationId = null;
 let currentAudio = null;
 
+// Так как рта нет, мы будем анимировать картинку (пульсация)
 function playTTSAndAnimate(audioUrl) {
     stopTalking(); 
-    const mouthEl = document.getElementById('svg-mouth');
-    if (!mouthEl) return;
+    const tiltTarget = document.getElementById('tiltContainer');
+    if (!tiltTarget) return;
 
     try {
         const audio = new Audio(audioUrl);
@@ -473,9 +440,9 @@ function playTTSAndAnimate(audioUrl) {
 
         dataArray = new Uint8Array(analyser.frequencyBinCount);
 
+        // Анимация пульсации вместо рта
         function animate() {
             if (!analyser || !currentAudio || currentAudio.paused) {
-                if (mouthEl) mouthEl.setAttribute('ry', 5);
                 return;
             }
 
@@ -484,13 +451,13 @@ function playTTSAndAnimate(audioUrl) {
             for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
             const average = sum / dataArray.length;
 
-            let ry = 5;
-            if (average > 20) ry = 15;
-            if (average > 40) ry = 25;
-            if (average > 60) ry = 35;
-            if (average > 80) ry = 45;
-
-            if (mouthEl) mouthEl.setAttribute('ry', ry);
+            // Если громко, картинка чуть увеличивается (эффект "говорит")
+            if (average > 30) {
+                tiltTarget.style.transform = `scale(1.08)`;
+            } else {
+                tiltTarget.style.transform = `scale(1.02)`;
+            }
+            
             animationId = requestAnimationFrame(animate);
         }
         
@@ -515,8 +482,10 @@ function stopTalking() {
     if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
     
-    const mouthEl = document.getElementById('svg-mouth');
-    if (mouthEl) mouthEl.setAttribute('ry', 5); 
+    const tiltTarget = document.getElementById('tiltContainer');
+    if (tiltTarget) {
+        tiltTarget.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+    }
 }
 
 const BOT_NAME = "Ink";
@@ -1128,6 +1097,8 @@ const VoiceCall = {
         this.avatarWrapper = document.getElementById('callAvatarWrapper');
         this.statusEl = document.getElementById('callStatus');
         this.transcriptEl = document.getElementById('callTranscript');
+        
+        initTiltEffect();
     },
 
     showTalk(on) {
@@ -1163,13 +1134,13 @@ const VoiceCall = {
         const randomOutfit = pool[Math.floor(Math.random() * pool.length)];
         this._lastOutfit = randomOutfit;
         
+        this.avatarImg.src = randomOutfit;
         this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
 
         this.avatarWrapper.className = 'call-avatar-wrapper has-sprites';
         this.transcriptEl.innerHTML = ''; this.overlay.classList.add('active');
         try { if (typeof setIdleTimer === 'function') setIdleTimer(); } catch (e) {}
         
-        setFaceEmotion('neutral'); 
         this.startListening();
     },
 
@@ -1190,9 +1161,6 @@ const VoiceCall = {
         this.showTalk(state === 'speaking');
         const labels = { idle: 'Соединение…', listening: 'Слушаю…', thinking: 'Думаю…', speaking: 'Говорю…' };
         if (this.statusEl) this.statusEl.textContent = labels[state] || '';
-        
-        if (state === 'listening') setFaceEmotion('neutral');
-        if (state === 'thinking') setFaceEmotion('surprised');
     },
 
     startListening() {
@@ -1247,10 +1215,6 @@ const VoiceCall = {
             const data = await response.json(); if (!this.active || this._stopRequested) return;
             const reply = data.reply || '…'; this.addBubble('bot', reply);
             
-            const lower = reply.toLowerCase();
-            if (/(смех|ха-ха|шутк|весел|круто|ура|поздравляю)/.test(lower)) setFaceEmotion('happy');
-            else if (/(жаль|груст|печаль|плохо|увы|сожалею)/.test(lower)) setFaceEmotion('sad');
-
             try { if (data.session_id && typeof sessionId !== 'undefined' && !isIncognito && !isDiaryMode) { sessionId = data.session_id; localStorage.setItem('ink_session_id', sessionId); } } catch (e) {}
             await this.speak(reply);
         } catch (err) {
@@ -1284,7 +1248,6 @@ const VoiceCall = {
                     if (!currentAudio || currentAudio.paused || currentAudio.ended) {
                         clearInterval(checkEnded);
                         finish();
-                        setFaceEmotion('neutral');
                     }
                 }, 500);
 
