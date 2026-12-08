@@ -884,11 +884,19 @@ const VoiceCall = {
     _noSpeechCount: 0, 
     _stopRequested: false, 
     _restartTimer: null,
+    _lastOutfit: null,
     
-    // ТУТ ИЗМЕНЕНЫ НАЗВАНИЯ НА 1.gif И 2.png
+    // ОБРАЗЫ: при каждом звонке выбирается случайный (не повторяя предыдущий подряд)
     OUTFITS: [
         '/static/images/1.gif',
-        '/static/images/2.png'
+        '/static/images/1_newyear.png',
+        '/static/images/2_cyberpunk.png',
+        '/static/images/3_halloween.png',
+        '/static/images/4_spring.png',
+        '/static/images/5_summer.png',
+        '/static/images/6_birthday.png',
+        '/static/images/7_casual.png',
+        '/static/images/8_pajama.png'
     ],
 
     overlay: null, avatarImg: null, avatarWrapper: null, statusEl: null, transcriptEl: null,
@@ -910,7 +918,12 @@ const VoiceCall = {
         this.active = true; this._stopRequested = false; this._noSpeechCount = 0;
         if (typeof seaEnabled !== 'undefined' && seaEnabled) { try { setSeaVolume(SEA_MUTED_VOLUME, 0.5); } catch (e) {} }
 
-        const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
+        // Случайный образ, не такой же как в прошлый раз
+        const pool = this.OUTFITS.filter(o => o !== this._lastOutfit);
+        const randomOutfit = pool[Math.floor(Math.random() * pool.length)];
+        this._lastOutfit = randomOutfit;
+        // Если картинка не загрузилась, показываем запасную 1.gif
+        this.avatarImg.onerror = () => { this.avatarImg.onerror = null; this.avatarImg.src = '/static/images/1.gif'; };
         this.avatarImg.src = randomOutfit;
 
         this.avatarWrapper.className = 'call-avatar-wrapper';
