@@ -179,6 +179,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-sparks span:nth-child(6){left:90%;animation-delay:4.4s}
 @keyframes call-spark{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-340px) translateX(14px) scale(1.1);opacity:0}}
 .call-avatar-wrapper.amp-on.state-speaking .call-avatar-img{animation:none;transform:scale(calc(1.03 + var(--amp,0)*.06)) translateY(calc(var(--amp,0)*-6px));transition:transform .07s linear;filter:drop-shadow(0 0 calc(10px + var(--amp,0)*30px) rgba(255,160,60,.7))}
+.call-avatar-video{position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.12);transform-origin:100% 100%;opacity:0;transition:opacity .2s;pointer-events:none}
+.call-avatar-video.show{opacity:1}
 .call-name { position: relative; z-index: 3; font-size: 20px; font-weight: 600; letter-spacing: 0.26em; color: var(--ink); text-align: center; margin-top: 2px; text-shadow: 0 0 20px rgba(255, 140, 60, 0.35); }
 .call-transcript { position: relative; z-index: 3; width: 100%; max-width: 400px; height: 104px; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; overflow: hidden; padding: 0 8px; mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); }
 .call-bubble { padding: 8px 14px; border-radius: 16px; font-size: 13px; line-height: 1.4; max-width: 85%; word-wrap: break-word; opacity: 0; animation: call-bubble-in 0.35s ease-out forwards; }
@@ -313,6 +315,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     <div class="call-glow"></div>
     <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     <img src="" id="callAvatarImg" class="call-avatar-img" alt="Avatar">
+    <video id="callAvatarVideo" class="call-avatar-video" muted loop playsinline preload="auto"></video>
     <div class="call-shine"></div>
     <div class="call-sparks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="call-soundwaves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
@@ -929,10 +932,14 @@ const VoiceCall = {
     init() {
         this.overlay = document.getElementById('callOverlay');
         this.avatarImg = document.getElementById('callAvatarImg');
+        this.avatarVideo = document.getElementById('callAvatarVideo');
         this.avatarWrapper = document.getElementById('callAvatarWrapper');
         this.statusEl = document.getElementById('callStatus');
         this.transcriptEl = document.getElementById('callTranscript');
     },
+
+    loadTalkVideo(imgSrc){const v=this.avatarVideo;if(!v)return;this.hasVideo=false;v.classList.remove('show');v.onloadeddata=()=>{this.hasVideo=true;};v.onerror=()=>{this.hasVideo=false;};v.src=imgSrc.replace(/\.[^./]+$/,'_talk.mp4');v.load();},
+    showTalk(on){const v=this.avatarVideo;if(!v)return;if(on&&this.hasVideo){v.currentTime=0;v.play().catch(()=>{});v.classList.add('show');}else{v.classList.remove('show');setTimeout(()=>{if(!v.classList.contains('show'))v.pause();},250);}},
 
     start() {
         if (this.active) return;
@@ -950,6 +957,7 @@ const VoiceCall = {
         // Если картинка не загрузилась, показываем запасную 1.gif
         this.avatarImg.onerror = () => { this.avatarImg.onerror = null; this.avatarImg.src = '/static/images/1.gif'; };
         this.avatarImg.src = randomOutfit;
+        this.loadTalkVideo(randomOutfit);
         this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
         try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { if (!this._ac) this._ac = new AC(); this._ac.resume(); } } catch (e) {}
 
@@ -963,7 +971,7 @@ const VoiceCall = {
         if (!this.active) { this.overlay.classList.remove('active'); return; }
         this.active = false; this._stopRequested = true;
         clearTimeout(this._restartTimer); this.stopListening(); this.stopAudio();
-        this.overlay.classList.remove('active'); this.avatarWrapper.className = 'call-avatar-wrapper';
+        this.showTalk(false); this.overlay.classList.remove('active'); this.avatarWrapper.className = 'call-avatar-wrapper';
         if (typeof seaEnabled !== 'undefined' && seaEnabled) { try { setSeaVolume(SEA_VOLUME, 2); } catch (e) {} }
     },
 
@@ -971,6 +979,7 @@ const VoiceCall = {
         this.state = state; if (!this.avatarWrapper) return;
         this.avatarWrapper.classList.remove('state-idle', 'state-listening', 'state-thinking', 'state-speaking');
         this.avatarWrapper.classList.add('state-' + state);
+        this.showTalk(state === 'speaking');
         const labels = { idle: 'Соединение…', listening: 'Слушаю…', thinking: 'Думаю…', speaking: 'Говорю…' };
         if (this.statusEl) this.statusEl.textContent = labels[state] || '';
     },
