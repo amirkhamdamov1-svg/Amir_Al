@@ -7,7 +7,7 @@ import io
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify, Response, send_from_directory
 from openai import OpenAI
 from gtts import gTTS
 
@@ -129,8 +129,6 @@ def tts():
     if not text: return jsonify(detail="Пустой текст"), 400
     
     try:
-        # Используем gTTS для генерации голоса. 
-        # Это обходит блокировку Microsoft и гарантированно работает на Render.
         tts = gTTS(text=text, lang='ru', slow=False)
         fp = io.BytesIO()
         tts.write_to_fp(fp)
@@ -154,6 +152,10 @@ def check(text):
 def index():
     html = (HERE / "index.html").read_text(encoding="utf-8")
     return Response(html, mimetype="text/html")
+
+@app.route('/static/<path:filename>')
+def serve_static(filename):
+    return send_from_directory(HERE / 'static', filename)
 
 @app.post("/api/chat")
 def chat():
