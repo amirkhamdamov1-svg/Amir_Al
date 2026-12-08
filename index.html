@@ -943,10 +943,9 @@ const VoiceCall = {
         if (!v) return;
         this.hasVideo = false;
         v.classList.remove('show');
-        v.muted = true; // Важно для автоплея
         v.onloadeddata = () => { 
             this.hasVideo = true; 
-            v.play().then(() => v.pause()).catch(()=>{});
+            v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(()=>{});
         };
         v.onerror = () => { this.hasVideo = false; };
         v.src = imgSrc.replace(/\.[^./]+$/, '_talk.mp4');
@@ -959,7 +958,14 @@ const VoiceCall = {
         if (on && this.hasVideo) {
             v.muted = true; 
             v.currentTime = 0;
-            v.play().catch(()=>{});
+            const playPromise = v.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    console.log("Автоплей заблокирован, пробуем еще раз...");
+                    v.muted = true;
+                    v.play();
+                });
+            }
             v.classList.add('show');
         } else {
             v.classList.remove('show');
@@ -986,8 +992,10 @@ const VoiceCall = {
         // Принудительный прогрев
         if (this.avatarVideo) {
             this.avatarVideo.muted = true;
-            this.avatarVideo.play().catch(()=>{});
-            this.avatarVideo.pause();
+            this.avatarVideo.play().then(() => {
+                this.avatarVideo.pause();
+                this.avatarVideo.currentTime = 0;
+            }).catch(()=>{});
         }
 
         this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
@@ -1093,26 +1101,22 @@ const VoiceCall = {
                 resolve();
             };
             
-            // Голос теперь будет пытаться использовать серверный (dariya), но с ускорением
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+
             fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: 'dariya' }) })
             .then(r => { if (!r.ok) throw new Error('TTS failed: ' + r.status); return r.blob(); })
             .then(blob => {
                 if (!this.active || this._stopRequested) { finish(); return; }
                 const url = URL.createObjectURL(blob); this.audioEl = new Audio(url); 
-                
-                // Делаем голос выше и быстрее
                 this.audioEl.playbackRate = 1.15; 
-                
                 this.attachAnalyser(this.audioEl);
                 this.audioEl.onended = () => { URL.revokeObjectURL(url); this.audioEl = null; finish(); };
                 this.audioEl.onerror = () => { URL.revokeObjectURL(url); this.audioEl = null; finish(); };
-                this.audioEl.play().catch(err => { console.error('VoiceCall audio play failed:', err); URL.revokeObjectURL(url); this.audioEl = null; finish(); });
+                this.audioEl.play().catch(err => { finish(); });
             }).catch(err => {
-                console.error('VoiceCall TTS error:', err);
-                // Если сервер упал, используем системный голос
                 const utter = new SpeechSynthesisUtterance(text);
                 utter.lang = 'ru-RU';
-                utter.pitch = 1.5; // Максимально высокий тон
+                utter.pitch = 1.4; 
                 utter.rate = 1.1;
                 utter.onend = finish;
                 utter.onerror = finish;
