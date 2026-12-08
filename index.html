@@ -937,6 +937,15 @@ const VoiceCall = {
         this.avatarWrapper = document.getElementById('callAvatarWrapper');
         this.statusEl = document.getElementById('callStatus');
         this.transcriptEl = document.getElementById('callTranscript');
+        
+        // ЖЕСТКО ФИКСИРУЕМ АТРИБУТЫ ВИДЕО ДЛЯ CHROME
+        if (this.avatarVideo) {
+            this.avatarVideo.muted = true;
+            this.avatarVideo.setAttribute('muted', '');
+            this.avatarVideo.setAttribute('playsinline', '');
+            this.avatarVideo.setAttribute('webkit-playsinline', '');
+            this.avatarVideo.loop = true;
+        }
     },
 
     loadTalkVideo(imgSrc) {
@@ -946,9 +955,14 @@ const VoiceCall = {
         v.classList.remove('show');
         v.onloadeddata = () => { 
             this.hasVideo = true; 
+            // Пытаемся запустить, чтобы браузер "прогрел" видео
             v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(()=>{});
         };
-        v.onerror = () => { this.hasVideo = false; };
+        v.onerror = () => { 
+            this.hasVideo = false; 
+            console.warn('Видео для звонка не найдено:', v.src); 
+        };
+        // Формируем путь: 1.jpg -> 1_talk.mp4
         v.src = imgSrc.replace(/\.[^./]+$/, '_talk.mp4');
         v.load();
     },
@@ -956,20 +970,34 @@ const VoiceCall = {
     showTalk(on) {
         const v = this.avatarVideo;
         if (!v) return;
+        
         if (on && this.hasVideo) {
             v.muted = true; 
-            v.currentTime = 0;
+            v.currentTime = 0; // Сбрасываем в начало
+            
+            // Включаем видео и показываем его
             const playPromise = v.play();
             if (playPromise !== undefined) {
-                playPromise.catch(error => {
+                playPromise.then(() => {
+                    v.classList.add('show');
+                }).catch(error => {
+                    // Если браузер заблокировал, пробуем еще раз с muted
                     v.muted = true;
-                    v.play();
+                    v.play().then(() => v.classList.add('show')).catch(e => console.warn('Video play failed:', e));
                 });
+            } else {
+                v.classList.add('show');
             }
-            v.classList.add('show');
         } else {
+            // Скрываем видео
             v.classList.remove('show');
-            setTimeout(() => { if (!v.classList.contains('show')) v.pause(); }, 250);
+            // Паузу ставим с задержкой, чтобы анимация прозрачности успела пройти
+            setTimeout(() => { 
+                if (!v.classList.contains('show')) {
+                    v.pause(); 
+                    v.currentTime = 0;
+                } 
+            }, 250);
         }
     },
 
@@ -987,10 +1015,13 @@ const VoiceCall = {
         this._lastOutfit = randomOutfit;
         this.avatarImg.onerror = () => { this.avatarImg.onerror = null; this.avatarImg.src = '/static/images/1.gif'; };
         this.avatarImg.src = randomOutfit;
+        
+        // Загружаем видео
         this.loadTalkVideo(randomOutfit);
         
         if (this.avatarVideo) {
             this.avatarVideo.muted = true;
+            this.avatarVideo.load(); // Принудительно загружаем
             this.avatarVideo.play().then(() => {
                 this.avatarVideo.pause();
                 this.avatarVideo.currentTime = 0;
@@ -1095,6 +1126,8 @@ const VoiceCall = {
             let finished = false;
             const finish = () => {
                 if (finished) return; finished = true; this.stopAmp();
+                // Выключаем видео синхронно с аудио
+                this.showTalk(false);
                 if (typeof seaEnabled !== 'undefined' && seaEnabled) { try { setSeaVolume(SEA_VOLUME * 0.3, 1); } catch (e) {} }
                 if (this.active && !this._stopRequested) { this.setState('listening'); setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 250); }
                 resolve();
@@ -1111,7 +1144,12 @@ const VoiceCall = {
                 this.attachAnalyser(this.audioEl);
                 this.audioEl.onended = () => { URL.revokeObjectURL(url); this.audioEl = null; finish(); };
                 this.audioEl.onerror = () => { URL.revokeObjectURL(url); this.audioEl = null; finish(); };
-                this.audioEl.play().catch(err => { finish(); });
+                
+                // Запускаем видео ВМЕСТЕ с аудио
+                this.audioEl.play().then(() => {
+                    // Если видео загрузилось, показываем его
+                    if (this.hasVideo) this.showTalk(true);
+                }).catch(err => { finish(); });
             }).catch(err => {
                 const utter = new SpeechSynthesisUtterance(text);
                 utter.lang = 'ru-RU';
