@@ -178,9 +178,18 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 @keyframes call-spark{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-340px) translateX(14px) scale(1.1);opacity:0}}
 .call-avatar-wrapper.amp-on.state-speaking .call-avatar-img{animation:none;transform:scale(calc(1.03 + var(--amp,0)*.06)) translateY(calc(var(--amp,0)*-6px));transition:transform .07s linear;filter:drop-shadow(0 0 calc(10px + var(--amp,0)*30px) rgba(255,160,60,.7))}
 
-/* ИСПРАВЛЕНО: Видео лежит ПОВЕРХ картинки, но картинка НЕ исчезает, чтобы не было пустоты */
 .call-avatar-video{position:absolute;inset:0;z-index:10;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.12);transform-origin:100% 100%;opacity:0;transition:opacity .2s;pointer-events:none}
 .call-avatar-video.show{opacity:1}
+
+.call-avatar-wrapper.has-sprites .call-avatar-video { display: none !important; }
+.call-avatar-wrapper.has-sprites .call-avatar-img {
+    animation: none !important; 
+    transform: scale(1.03) !important;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6));
+}
+.call-avatar-wrapper.has-sprites.amp-on.state-speaking .call-avatar-img {
+    transform: scale(calc(1.03 + var(--amp,0)*.02)) !important;
+}
 
 .call-name { position: relative; z-index: 3; font-size: 20px; font-weight: 600; letter-spacing: 0.26em; color: var(--ink); text-align: center; margin-top: 2px; text-shadow: 0 0 20px rgba(255, 140, 60, 0.35); }
 .call-transcript { position: relative; z-index: 3; width: 100%; max-width: 400px; height: 104px; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; overflow: hidden; padding: 0 8px; mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); }
@@ -330,6 +339,141 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 </div>
 
 <script>
+// ==========================================
+// ============ НАСТРОЙКИ СПРАЙТОВ ==========
+// ==========================================
+// Сюда можно добавлять новые образы (цибер, хэллоуин и т.д.)
+const SPRITES = {
+  spring: [
+    '/static/sprıtes/spring/mouth_0_closed.webp',
+    '/static/sprıtes/spring/mouth_1_slight.webp',
+    '/static/sprıtes/spring/mouth_2_open.webp',
+    '/static/sprıtes/spring/mouth_3_mid.webp',
+    '/static/sprıtes/spring/mouth_4_wide.webp'
+  ]
+};
+
+let currentCharacter = 'spring';
+let frames = SPRITES[currentCharacter];
+let audioContext = null;
+let analyser = null;
+let dataArray = null;
+let animationId = null;
+let currentAudio = null;
+
+// Предзагрузка спрайтов (чтобы не мигали)
+function preloadFrames() {
+    frames.forEach(src => { const img = new Image(); img.src = src; });
+}
+preloadFrames();
+
+// ==========================================
+// ============ ОСНОВНАЯ ФУНКЦИЯ АНИМАЦИИ ====
+// ==========================================
+function playTTSAndAnimate(audioUrl) {
+    stopTalking(); // Останавливаем предыдущее, если было
+
+    const avatar = document.getElementById('callAvatarImg');
+    if (!avatar) return;
+
+    try {
+        // Создаем аудио
+        const audio = new Audio(audioUrl);
+        audio.crossOrigin = 'anonymous';
+        audio.playsInline = true;
+        audio.playbackRate = 1.15; // Скорость голоса (как было в твоем коде)
+        currentAudio = audio;
+
+        // Запускаем воспроизведение
+        audio.play().catch(e => console.warn("Play blocked:", e));
+
+        // Создаем аудиоконтекст
+        if (!audioContext) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            audioContext = new AC();
+        }
+        if (audioContext.state === 'suspended') audioContext.resume();
+
+        const source = audioContext.createMediaElementSource(audio);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.4;
+
+        source.connect(analyser);
+        analyser.connect(audioContext.destination);
+
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+        // Цикл анимации
+        function animate() {
+            if (!analyser || !currentAudio || currentAudio.paused) {
+                if (avatar) avatar.src = frames[0]; // Закрываем рот
+                return;
+            }
+
+            analyser.getByteFrequencyData(dataArray);
+
+            // Считаем среднюю громкость
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            const average = sum / dataArray.length;
+
+            // Превращаем громкость в номер кадра (0-4)
+            let frameIndex = 0;
+            if (average > 25) frameIndex = 1;
+            if (average > 50) frameIndex = 2;
+            if (average > 80) frameIndex = 3;
+            if (average > 110) frameIndex = 4;
+
+            if (avatar) avatar.src = frames[frameIndex];
+
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        animate();
+
+        // Когда речь закончилась
+        audio.onended = () => {
+            stopTalking();
+            // Возвращаем состояние "Слушаю" в интерфейсе звонка
+            if (VoiceCall.active && !VoiceCall._stopRequested) {
+                VoiceCall.setState('listening');
+                setTimeout(() => { if (VoiceCall.active && VoiceCall.state === 'listening' && !VoiceCall.isRecognizing) VoiceCall.startListening(); }, 250);
+            }
+        };
+
+    } catch (err) {
+        console.error('Ошибка воспроизведения:', err);
+        stopTalking();
+    }
+}
+
+// Остановка анимации и звука
+function stopTalking() {
+    if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+    if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+    }
+    if (audioContext) {
+        audioContext.close().catch(() => {});
+        audioContext = null;
+    }
+    
+    const avatar = document.getElementById('callAvatarImg');
+    if (avatar && frames) {
+        avatar.src = frames[0]; // закрытый рот
+    }
+}
+
+// ==========================================
+// ============ ОСТАЛЬНОЙ КОД ИНТЕРФЕЙСА ====
+// ==========================================
 const BOT_NAME = "Ink";
 const CHIPS = [
   ["РАЗГОВОР","Как дела?"],["ПЛАН","Чем займёмся?"],
@@ -893,17 +1037,19 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// ==========================================
+// ============ ГОЛОСОВОЙ ЗВОНОК ============
+// ==========================================
 const VoiceCall = {
     active: false, 
     state: 'idle', 
     recognition: null, 
-    audioEl: null, 
     isRecognizing: false, 
     _noSpeechCount: 0, 
     _stopRequested: false, 
     _restartTimer: null,
     _lastOutfit: null,
-    
+
     OUTFITS: [
         '/static/images/1.gif',
         '/static/images/1_newyear.png',
@@ -937,15 +1083,6 @@ const VoiceCall = {
         this.avatarWrapper = document.getElementById('callAvatarWrapper');
         this.statusEl = document.getElementById('callStatus');
         this.transcriptEl = document.getElementById('callTranscript');
-        
-        // ЖЕСТКО ФИКСИРУЕМ АТРИБУТЫ ВИДЕО ДЛЯ CHROME
-        if (this.avatarVideo) {
-            this.avatarVideo.muted = true;
-            this.avatarVideo.setAttribute('muted', '');
-            this.avatarVideo.setAttribute('playsinline', '');
-            this.avatarVideo.setAttribute('webkit-playsinline', '');
-            this.avatarVideo.loop = true;
-        }
     },
 
     loadTalkVideo(imgSrc) {
@@ -955,14 +1092,11 @@ const VoiceCall = {
         v.classList.remove('show');
         v.onloadeddata = () => { 
             this.hasVideo = true; 
-            // Пытаемся запустить, чтобы браузер "прогрел" видео
             v.play().then(() => { v.pause(); v.currentTime = 0; }).catch(()=>{});
         };
         v.onerror = () => { 
             this.hasVideo = false; 
-            console.warn('Видео для звонка не найдено:', v.src); 
         };
-        // Формируем путь: 1.jpg -> 1_talk.mp4
         v.src = imgSrc.replace(/\.[^./]+$/, '_talk.mp4');
         v.load();
     },
@@ -970,28 +1104,12 @@ const VoiceCall = {
     showTalk(on) {
         const v = this.avatarVideo;
         if (!v) return;
-        
-        if (on && this.hasVideo) {
+        if (on && this.hasVideo && !this.avatarWrapper.classList.contains('has-sprites')) {
             v.muted = true; 
-            v.currentTime = 0; // Сбрасываем в начало
-            
-            // Включаем видео и показываем его
-            const playPromise = v.play();
-            if (playPromise !== undefined) {
-                playPromise.then(() => {
-                    v.classList.add('show');
-                }).catch(error => {
-                    // Если браузер заблокировал, пробуем еще раз с muted
-                    v.muted = true;
-                    v.play().then(() => v.classList.add('show')).catch(e => console.warn('Video play failed:', e));
-                });
-            } else {
-                v.classList.add('show');
-            }
+            v.currentTime = 0; 
+            v.play().then(() => v.classList.add('show')).catch(()=>{});
         } else {
-            // Скрываем видео
             v.classList.remove('show');
-            // Паузу ставим с задержкой, чтобы анимация прозрачности успела пройти
             setTimeout(() => { 
                 if (!v.classList.contains('show')) {
                     v.pause(); 
@@ -1003,35 +1121,26 @@ const VoiceCall = {
 
     start() {
         if (this.active) return;
-        if (!SR) { alert("Голосовые звонки не поддерживаются в этом браузере.\n\nПопробуйте Chrome, Edge или Safari на компьютере."); return; }
+        if (!SR) { alert("Голосовые звонки не поддерживаются в этом браузере."); return; }
         try { if (typeof listening !== 'undefined' && listening && typeof rec !== 'undefined' && rec) rec.stop(); } catch (e) {}
         try { stopVoice(); } catch (e) {}
 
         this.active = true; this._stopRequested = false; this._noSpeechCount = 0;
         if (typeof seaEnabled !== 'undefined' && seaEnabled) { try { setSeaVolume(SEA_MUTED_VOLUME, 0.5); } catch (e) {} }
 
+        // Включаем режим спрайтов
+        this.avatarWrapper.classList.add('has-sprites');
+        
+        // Ставим закрытый рот по умолчанию
+        this.avatarImg.src = frames[0];
+        
         const pool = this.OUTFITS.filter(o => o !== this._lastOutfit);
         const randomOutfit = pool[Math.floor(Math.random() * pool.length)];
         this._lastOutfit = randomOutfit;
-        this.avatarImg.onerror = () => { this.avatarImg.onerror = null; this.avatarImg.src = '/static/images/1.gif'; };
-        this.avatarImg.src = randomOutfit;
         
-        // Загружаем видео
-        this.loadTalkVideo(randomOutfit);
-        
-        if (this.avatarVideo) {
-            this.avatarVideo.muted = true;
-            this.avatarVideo.load(); // Принудительно загружаем
-            this.avatarVideo.play().then(() => {
-                this.avatarVideo.pause();
-                this.avatarVideo.currentTime = 0;
-            }).catch(()=>{});
-        }
-
         this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
-        try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { if (!this._ac) this._ac = new AC(); this._ac.resume(); } } catch (e) {}
 
-        this.avatarWrapper.className = 'call-avatar-wrapper';
+        this.avatarWrapper.className = 'call-avatar-wrapper has-sprites';
         this.transcriptEl.innerHTML = ''; this.overlay.classList.add('active');
         try { if (typeof setIdleTimer === 'function') setIdleTimer(); } catch (e) {}
         this.startListening();
@@ -1040,7 +1149,7 @@ const VoiceCall = {
     stop() {
         if (!this.active) { this.overlay.classList.remove('active'); return; }
         this.active = false; this._stopRequested = true;
-        clearTimeout(this._restartTimer); this.stopListening(); this.stopAudio();
+        clearTimeout(this._restartTimer); this.stopListening(); stopTalking();
         this.showTalk(false); 
         this.overlay.classList.remove('active'); 
         this.avatarWrapper.className = 'call-avatar-wrapper';
@@ -1054,6 +1163,11 @@ const VoiceCall = {
         this.showTalk(state === 'speaking');
         const labels = { idle: 'Соединение…', listening: 'Слушаю…', thinking: 'Думаю…', speaking: 'Говорю…' };
         if (this.statusEl) this.statusEl.textContent = labels[state] || '';
+        
+        // Если перестали говорить, закрываем рот
+        if (state !== 'speaking') {
+            if (this.avatarImg) this.avatarImg.src = frames[0];
+        }
     },
 
     startListening() {
@@ -1072,8 +1186,7 @@ const VoiceCall = {
                 this.isRecognizing = false;
                 if (e.error === 'no-speech') { this._noSpeechCount++; } 
                 else if (e.error === 'aborted') {} 
-                else if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { this.addBubble('system', 'Доступ к микрофону запрещён. Разрешите его в настройках браузера.'); this.stop(); } 
-                else { console.warn('VoiceCall recognition error:', e.error); }
+                else if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { this.addBubble('system', 'Доступ к микрофону запрещён.'); this.stop(); } 
             };
             recog.onend = () => {
                 this.isRecognizing = false; if (!this.active || this._stopRequested) return; if (this.state !== 'listening') return;
@@ -1087,13 +1200,11 @@ const VoiceCall = {
             };
             recog.start();
         } catch (err) {
-            console.error('VoiceCall: не удалось запустить распознавание:', err);
             if (this.active) { setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 500); }
         }
     },
 
     stopListening() { this.isRecognizing = false; if (this.recognition) { try { this.recognition.abort(); } catch (e) {} this.recognition = null; } },
-    stopAudio() { this.stopAmp(); if (this.audioEl) { try { this.audioEl.pause(); this.audioEl.currentTime = 0; } catch (e) {} this.audioEl = null; } },
     
     async handleUserMessage(text) {
         this.stopListening(); this.setState('thinking'); this.addBubble('user', text); this.setMoodGlow(text);
@@ -1113,7 +1224,6 @@ const VoiceCall = {
             try { if (data.session_id && typeof sessionId !== 'undefined' && !isIncognito && !isDiaryMode) { sessionId = data.session_id; localStorage.setItem('ink_session_id', sessionId); } } catch (e) {}
             await this.speak(reply);
         } catch (err) {
-            console.error('VoiceCall chat error:', err);
             if (this.active && !this._stopRequested) { this.addBubble('system', 'Не удалось получить ответ. Попробуйте ещё раз.'); this.setState('listening'); this.startListening(); }
         }
     },
@@ -1125,11 +1235,8 @@ const VoiceCall = {
         return new Promise((resolve) => {
             let finished = false;
             const finish = () => {
-                if (finished) return; finished = true; this.stopAmp();
-                // Выключаем видео синхронно с аудио
-                this.showTalk(false);
+                if (finished) return; finished = true; 
                 if (typeof seaEnabled !== 'undefined' && seaEnabled) { try { setSeaVolume(SEA_VOLUME * 0.3, 1); } catch (e) {} }
-                if (this.active && !this._stopRequested) { this.setState('listening'); setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 250); }
                 resolve();
             };
             
@@ -1139,17 +1246,19 @@ const VoiceCall = {
             .then(r => { if (!r.ok) throw new Error('TTS failed: ' + r.status); return r.blob(); })
             .then(blob => {
                 if (!this.active || this._stopRequested) { finish(); return; }
-                const url = URL.createObjectURL(blob); this.audioEl = new Audio(url); 
-                this.audioEl.playbackRate = 1.15; 
-                this.attachAnalyser(this.audioEl);
-                this.audioEl.onended = () => { URL.revokeObjectURL(url); this.audioEl = null; finish(); };
-                this.audioEl.onerror = () => { URL.revokeObjectURL(url); this.audioEl = null; finish(); };
+                const url = URL.createObjectURL(blob); 
                 
-                // Запускаем видео ВМЕСТЕ с аудио
-                this.audioEl.play().then(() => {
-                    // Если видео загрузилось, показываем его
-                    if (this.hasVideo) this.showTalk(true);
-                }).catch(err => { finish(); });
+                // ВЫЗЫВАЕМ НАШУ НОВУЮ ФУНКЦИЮ АНИМАЦИИ
+                playTTSAndAnimate(url);
+                
+                // Слушаем окончание через оригинальный объект Audio, чтобы вернуть состояние
+                const checkEnded = setInterval(() => {
+                    if (!currentAudio || currentAudio.paused || currentAudio.ended) {
+                        clearInterval(checkEnded);
+                        finish();
+                    }
+                }, 500);
+
             }).catch(err => {
                 const utter = new SpeechSynthesisUtterance(text);
                 utter.lang = 'ru-RU';
@@ -1161,37 +1270,14 @@ const VoiceCall = {
             });
         });
     },
-    attachAnalyser(el) {
-        try {
-            if (!this._ac) return;
-            this._ac.resume();
-            const srcNode = this._ac.createMediaElementSource(el);
-            const an = this._ac.createAnalyser(); an.fftSize = 256;
-            srcNode.connect(an); an.connect(this._ac.destination);
-            const buf = new Uint8Array(an.frequencyBinCount);
-            this.avatarWrapper.classList.add('amp-on');
-            this._ampRun = true;
-            const tick = () => {
-                if (!this._ampRun) return;
-                an.getByteFrequencyData(buf);
-                let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i];
-                const amp = Math.min(1, (sum / buf.length) / 90);
-                this.avatarWrapper.style.setProperty('--amp', amp.toFixed(3));
-                this._ampRaf = requestAnimationFrame(tick);
-            };
-            tick();
-        } catch (e) { if (this.avatarWrapper) this.avatarWrapper.classList.remove('amp-on'); }
-    },
-    stopAmp() {
-        this._ampRun = false; cancelAnimationFrame(this._ampRaf);
-        if (this.avatarWrapper) { this.avatarWrapper.classList.remove('amp-on'); this.avatarWrapper.style.setProperty('--amp', '0'); }
-    },
+
     setMoodGlow(text) {
         const t = (text || '').toLowerCase(); let c = null;
         if (/(груст|плохо|устал|болит|скучно|одинок)/.test(t)) c = '#5b7bff';
         else if (/(ура|круто|супер|спасибо|люблю|отлично|привет)/.test(t)) c = '#ffd23a';
         if (c && this.avatarWrapper) this.avatarWrapper.style.setProperty('--glow-color', c);
     },
+    
     addBubble(type, text) {
         if (!this.transcriptEl) return;
         const bubble = document.createElement('div'); bubble.className = 'call-bubble ' + type; bubble.textContent = text; this.transcriptEl.appendChild(bubble);
