@@ -905,7 +905,7 @@ const VoiceCall = {
     _lastOutfit: null,
     
     OUTFITS: [
-        '/static/images/1.jpg',
+        '/static/images/1.gif',
         '/static/images/1_newyear.png',
         '/static/images/2_cyberpunk.png',
         '/static/images/3_halloween.png',
@@ -916,7 +916,7 @@ const VoiceCall = {
         '/static/images/8_pajama.png'
     ],
     GLOWS: {
-        '/static/images/1.jpg': '#ff9a3a',
+        '/static/images/1.gif': '#ff9a3a',
         '/static/images/1_newyear.png': '#ff4d4d',
         '/static/images/2_cyberpunk.png': '#8a5cff',
         '/static/images/3_halloween.png': '#ff8a1a',
@@ -985,7 +985,7 @@ const VoiceCall = {
         const pool = this.OUTFITS.filter(o => o !== this._lastOutfit);
         const randomOutfit = pool[Math.floor(Math.random() * pool.length)];
         this._lastOutfit = randomOutfit;
-        this.avatarImg.onerror = () => { this.avatarImg.onerror = null; this.avatarImg.src = '/static/images/1.jpg'; };
+        this.avatarImg.onerror = () => { this.avatarImg.onerror = null; this.avatarImg.src = '/static/images/1.gif'; };
         this.avatarImg.src = randomOutfit;
         this.loadTalkVideo(randomOutfit);
         
