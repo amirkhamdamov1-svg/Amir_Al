@@ -322,9 +322,24 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
   <div class="call-transcript" id="callTranscript" aria-live="polite"></div>
   <button class="call-end-btn" id="callEndBtn" type="button" aria-label="Завершить звонок">
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .4-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
-    Завершить звонок<script>
+    Завершить звонок
+  </button>
+</div><script>
+// ==========================================
+// ============ ОСНОВНЫЕ ФУНКЦИИ ============
+// ==========================================
 const $ = s => document.querySelector(s);
-const chat = $("#chat"), inp = $("#inp");
+const chat = $("#chat"), inp = $("#inp"), micBtn = $("#micBtn"), sendBtn = $("#sendBtn");
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let isSending = false;
+let speakOn = false;
+let drawOn = false;
+let isIncognito = false;
+let currentPersona = "default";
+let sessionId = "sess-" + Date.now();
+let listening = false;
+let rec = null;
 
 function add(text, who) {
     const d = document.createElement("div");
@@ -335,34 +350,209 @@ function add(text, who) {
     return d;
 }
 
+async function askModel(text) {
+    try {
+        const res = await fetch('/api/chat', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({messages: [{role: "user", content: text}], session_id: sessionId, persona: currentPersona})
+        });
+        const data = await res.json();
+        return data.reply || "Ошибка";
+    } catch(e) { return "Ошибка сети"; }
+}
+
 async function send(text) {
     text = (text || inp.value).trim();
-    if(!text) return;
+    if(!text || isSending) return;
+    isSending = true;
+    
     add(text, "me");
-    inp.value = "";
+    inp.value = ""; inp.style.height = 'auto';
+    sendBtn.style.display = 'none'; micBtn.style.display = 'grid';
+    
     const t = document.createElement("div");
     t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
     chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
     
-    try {
-        const res = await fetch('/api/chat', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({messages: [{role: "user", content: text}], session_id: "sess-1"})
-        });
-        const data = await res.json();
-        t.remove();
-        add(data.reply || "Ошибка", "bot");
-    } catch(e) {
-        t.remove(); add("Ошибка сети", "bot");
-    }
+    const reply = await askModel(text);
+    t.remove();
+    add(reply, "bot");
+    
+    if (speakOn) say(reply);
+    isSending = false;
 }
 
-$("#callBtn").onclick = () => alert("Кнопка звонка нажата! (Функция звонка временно отключена для проверки)");
-$("#sendBtn").onclick = () => send();
-$("#tDraw").onclick = () => alert("Рисование!");
-$("#tSpeak").onclick = () => alert("Озвучка!");
-  
+async function say(text) {
+    try {
+        const res = await fetch('/api/tts', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({text: text})
+        });
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.play();
+    } catch(e) { console.log("TTS error", e); }
+}
+
+inp.addEventListener("input", function() {
+    this.style.height = 'auto';
+    this.style.height = (this.scrollHeight) + 'px';
+    const has = this.value.trim().length > 0;
+    sendBtn.style.display = has ? "grid" : "none";
+    micBtn.style.display = has ? "none" : "grid";
+});
+
+inp.addEventListener("keydown", e => { 
+    if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(inp.value); }
+});
+
+sendBtn.onclick = () => send();
+$("#tSpeak").onclick = () => { speakOn = !speakOn; $("#tSpeak").classList.toggle("on", speakOn); };
+$("#tDraw").onclick = () => { drawOn = !drawOn; $("#tDraw").classList.toggle("on", drawOn); };
+
+micBtn.onclick = () => {
+    if (!SR) { alert("Микрофон не поддерживается"); return; }
+    if (listening) { rec.stop(); return; }
+    try {
+        rec = new SR(); rec.lang = "ru-RU"; rec.interimResults = true;
+        rec.onstart = () => { listening = true; micBtn.classList.add("rec"); };
+        rec.onresult = e => { inp.value = Array.from(e.results).map(r => r[0].transcript).join(""); };
+        rec.onend = () => { listening = false; micBtn.classList.remove("rec"); };
+        rec.start();
+    } catch(e) { alert("Ошибка микрофона"); }
+};
+
+// ==========================================
+// ============ ГОЛОСОВОЙ ЗВОНОК ============
+// ==========================================
+const VoiceCall = {
+    active: false, state: 'idle', recognition: null, isRecognizing: false, _noSpeechCount: 0, _stopRequested: false, _restartTimer: null, _lastOutfit: null,
+    OUTFITS: ['newyear.mp4', 'spring.mp4', 'summer.mp4', 'halloween.mp4', 'birthday.mp4', '1.gif'],
+    GLOWS: { 'newyear.mp4': '#ffcc33', 'spring.mp4': '#ffb0c8', 'summer.mp4': '#ffe066', 'halloween.mp4': '#ff7a1a', 'birthday.mp4': '#ffb02a', '1.gif': '#ff9a3a' },
+    overlay: null, avatarImg: null, avatarVideo: null, avatarWrapper: null, statusEl: null, transcriptEl: null,
+
+    init() {
+        this.overlay = document.getElementById('callOverlay');
+        this.avatarImg = document.getElementById('callAvatarImg');
+        this.avatarVideo = document.getElementById('callAvatarVideo');
+        this.avatarWrapper = document.getElementById('callAvatarWrapper');
+        this.statusEl = document.getElementById('callStatus');
+        this.transcriptEl = document.getElementById('callTranscript');
+    },
+
+    start() {
+        if (this.active) return;
+        if (!SR) { alert("Звонки не поддерживаются."); return; }
+        this.active = true; this._stopRequested = false; this._noSpeechCount = 0;
+        
+        const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
+        if (randomOutfit.endsWith('.mp4')) {
+            this.avatarImg.style.display = 'none';
+            this.avatarVideo.style.display = 'block';
+            this.avatarVideo.src = '/static/images/' + randomOutfit;
+            this.avatarVideo.play().catch(e=>console.log(e));
+        } else {
+            this.avatarVideo.style.display = 'none';
+            this.avatarImg.style.display = 'block';
+            this.avatarImg.src = '/static/images/' + randomOutfit;
+        }
+
+        this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
+        this.transcriptEl.innerHTML = ''; this.overlay.classList.add('active');
+        this.startListening();
+    },
+
+    stop() {
+        this.active = false; this._stopRequested = true;
+        clearTimeout(this._restartTimer); this.stopListening();
+        this.overlay.classList.remove('active'); 
+    },
+
+    setState(state) {
+        this.state = state; if (!this.avatarWrapper) return;
+        this.avatarWrapper.className = 'call-avatar-wrapper state-' + state;
+        const labels = { idle: 'Соединение…', listening: 'Слушаю…', thinking: 'Думаю…', speaking: 'Говорю…' };
+        if (this.statusEl) this.statusEl.textContent = labels[state] || '';
+    },
+
+    startListening() {
+        if (!this.active || this._stopRequested || this.isRecognizing || this.state === 'thinking' || this.state === 'speaking') return;
+        this.setState('listening');
+        try {
+            const recog = new SR(); recog.lang = 'ru-RU'; recog.interimResults = false; recog.continuous = false;
+            this.recognition = recog;
+            recog.onstart = () => { this.isRecognizing = true; };
+            recog.onresult = (e) => {
+                this.isRecognizing = false;
+                const text = (e.results[0] && e.results[0][0] && e.results[0][0].transcript || '').trim();
+                if (text && this.active && !this._stopRequested) { this._noSpeechCount = 0; this.handleUserMessage(text); }
+            };
+            recog.onerror = () => { this.isRecognizing = false; };
+            recog.onend = () => {
+                this.isRecognizing = false; if (!this.active || this._stopRequested) return; if (this.state !== 'listening') return;
+                clearTimeout(this._restartTimer);
+                if (this._noSpeechCount < 4) {
+                    this._restartTimer = setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 350);
+                }
+            };
+            recog.start();
+        } catch (err) {
+            if (this.active) { setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 500); }
+        }
+    },
+
+    stopListening() { this.isRecognizing = false; if (this.recognition) { try { this.recognition.abort(); } catch (e) {} this.recognition = null; } },
+    
+    async handleUserMessage(text) {
+        this.stopListening(); this.setState('thinking'); this.addBubble('user', text);
+        try {
+            const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: text }], session_id: 'call-' + Date.now(), persona: currentPersona }) });
+            if (!response.ok) throw new Error('Chat failed');
+            const data = await response.json(); if (!this.active || this._stopRequested) return;
+            const reply = data.reply || '…'; this.addBubble('bot', reply);
+            await this.speak(reply);
+        } catch (err) {
+            if (this.active && !this._stopRequested) { this.addBubble('system', 'Ошибка ответа.'); this.setState('listening'); this.startListening(); }
+        }
+    },
+
+    speak(text) {
+        if (!this.active || this._stopRequested) return Promise.resolve();
+        this.stopListening(); this.setState('speaking');
+        return new Promise((resolve) => {
+            let finished = false;
+            const finish = () => {
+                if (finished) return; finished = true; 
+                if (this.active && !this._stopRequested) {
+                    this.setState('listening');
+                    setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 250);
+                }
+                resolve();
+            };
+            fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) })
+            .then(r => r.blob())
+            .then(blob => {
+                if (!this.active || this._stopRequested) { finish(); return; }
+                const url = URL.createObjectURL(blob); 
+                const audio = new Audio(url);
+                audio.onended = finish;
+                audio.play().catch(finish);
+            }).catch(err => { finish(); });
+        });
+    },
+    
+    addBubble(type, text) {
+        if (!this.transcriptEl) return;
+        const bubble = document.createElement('div'); bubble.className = 'call-bubble ' + type; bubble.textContent = text; this.transcriptEl.appendChild(bubble);
+        while (this.transcriptEl.children.length > 3) this.transcriptEl.removeChild(this.transcriptEl.firstChild);
+    }
+};
+
+VoiceCall.init();
+document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
+document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
+
 </script>
 </body>
 </html>
-</div>
