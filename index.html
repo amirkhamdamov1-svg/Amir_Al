@@ -428,8 +428,22 @@ micBtn.onclick = () => {
 // ==========================================
 const VoiceCall = {
     active: false, state: 'idle', recognition: null, isRecognizing: false, _noSpeechCount: 0, _stopRequested: false, _restartTimer: null, _lastOutfit: null,
-    OUTFITS: ['newyear.mp4', 'spring.mp4', 'summer.mp4', 'halloween.mp4', 'birthday.mp4', '1.gif'],
-    GLOWS: { 'newyear.mp4': '#ffcc33', 'spring.mp4': '#ffb0c8', 'summer.mp4': '#ffe066', 'halloween.mp4': '#ff7a1a', 'birthday.mp4': '#ffb02a', '1.gif': '#ff9a3a' },
+    OUTFITS: [
+        '1.gif',
+        '1000013820-trimmed.mp4',
+        '1000013839-trimmed.mp4',
+        '1000012838-trimmed.mp4',
+        '1000012861-trimmed.mp4',
+        '1000013758-trimmed.mp4'
+    ],
+    GLOWS: {
+        '1.gif': '#ff9a3a',
+        '1000013820-trimmed.mp4': '#ffb02a',
+        '1000013839-trimmed.mp4': '#00bfff',
+        '1000012838-trimmed.mp4': '#ff3333',
+        '1000012861-trimmed.mp4': '#ff6a00',
+        '1000013758-trimmed.mp4': '#ffb0c8'
+    },
     overlay: null, avatarImg: null, avatarVideo: null, avatarWrapper: null, statusEl: null, transcriptEl: null,
 
     init() {
