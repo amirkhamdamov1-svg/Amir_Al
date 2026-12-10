@@ -455,25 +455,42 @@ const VoiceCall = {
         this.transcriptEl = document.getElementById('callTranscript');
     },
 
+    changeOutfit() {
+        // Выбираем случайный файл
+        const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
+        
+        // Проверяем, чтобы не показывать одно и то же видео два раза подряд
+        if (randomOutfit === this._lastOutfit && this.OUTFITS.length > 1) {
+            return this.changeOutfit();
+        }
+        this._lastOutfit = randomOutfit;
+
+        // ВАЖНО: Путь с одним слэшем
+        const mediaPath = '/static/images/' + randomOutfit;
+
+        if (randomOutfit.endsWith('.mp4')) {
+            this.avatarImg.style.display = 'none';
+            this.avatarVideo.style.display = 'block';
+            this.avatarVideo.src = mediaPath;
+            this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e));
+        } else {
+            this.avatarVideo.style.display = 'none';
+            this.avatarVideo.pause(); // Останавливаем видео, если переключились на гифку
+            this.avatarImg.style.display = 'block';
+            this.avatarImg.src = mediaPath;
+        }
+
+        this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
+    },
+
     start() {
         if (this.active) return;
         if (!SR) { alert("Звонки не поддерживаются."); return; }
         this.active = true; this._stopRequested = false; this._noSpeechCount = 0;
         
-        const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
-        if (randomOutfit.endsWith('.mp4')) {
-            this.avatarImg.style.display = 'none';
-            this.avatarVideo.style.display = 'block';
-            this.avatarVideo.src = '/static/images/' + randomOutfit;
-            this.avatarVideo.play().catch(e=>console.log(e));
-        } else {
-            this.avatarVideo.style.display = 'none';
-            this.avatarImg.style.display = 'block';
-            this.avatarImg.src = '/static/images/' + randomOutfit;
-        }
-
-        this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
-        this.transcriptEl.innerHTML = ''; this.overlay.classList.add('active');
+        this.changeOutfit(); // Вызываем смену образа при старте
+        this.transcriptEl.innerHTML = ''; 
+        this.overlay.classList.add('active');
         this.startListening();
     },
 
@@ -481,6 +498,7 @@ const VoiceCall = {
         this.active = false; this._stopRequested = true;
         clearTimeout(this._restartTimer); this.stopListening();
         this.overlay.classList.remove('active'); 
+        this.avatarVideo.pause(); // Пауза видео при завершении звонка
     },
 
     setState(state) {
@@ -520,6 +538,10 @@ const VoiceCall = {
     
     async handleUserMessage(text) {
         this.stopListening(); this.setState('thinking'); this.addBubble('user', text);
+        
+        // СМЕНА ОБРАЗА ПЕРЕД ОТВЕТОМ (чтобы она "отвечала" новой картинкой)
+        this.changeOutfit(); 
+
         try {
             const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: text }], session_id: 'call-' + Date.now(), persona: currentPersona }) });
             if (!response.ok) throw new Error('Chat failed');
