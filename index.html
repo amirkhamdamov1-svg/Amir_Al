@@ -138,27 +138,14 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-glow { position: absolute; inset: -8% -15% -20% -15%; border-radius: 50%; background: radial-gradient(circle, var(--glow-color, #ff9a3a) 0%, transparent 62%); filter: blur(50px); opacity: 0.5; animation: call-glow-pulse 3.4s ease-in-out infinite; pointer-events: none; transition: background 0.7s ease; z-index: 1; }
 @keyframes call-glow-pulse { 0%, 100% { transform: scale(1); opacity: 0.42; } 50% { transform: scale(1.12); opacity: 0.68; } }
 
-.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 24px; display: flex; align-items: center; justify-content: center; }
+.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: #000; }
 .call-avatar-bg { width: 100%; height: 100%; object-fit: cover; animation: img-breathe 6s ease-in-out infinite; }
+.call-avatar-video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: 3; display: none; }
 
 @keyframes img-breathe { 0%,100% { transform: scale(1.02) translate(0,0) rotate(0deg); } 25% { transform: scale(1.035) translate(-3px,-3px) rotate(-.4deg); } 50% { transform: scale(1.05) translate(0,-5px) rotate(0deg); } 75% { transform: scale(1.035) translate(3px,-3px) rotate(.4deg); } }
 
-/* НАЛОЖЕННЫЙ РОТ (SVG) */
-.call-avatar-mouth-overlay {
-    position: absolute;
-    top: 66%; 
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 12%;
-    height: auto;
-    z-index: 5;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.1s ease;
-}
-.call-avatar-mouth-overlay.active {
-    opacity: 1;
-}
+.call-avatar-mouth-overlay { position: absolute; top: 66%; left: 50%; transform: translate(-50%, -50%); width: 12%; height: auto; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 0.1s ease; }
+.call-avatar-mouth-overlay.active { opacity: 1; }
 
 .call-avatar-wrapper.state-listening::before, .call-avatar-wrapper.state-listening::after { content: ""; position: absolute; inset: 0; border-radius: 24px; border: 2px solid var(--acc); opacity: 0; animation: call-listen-ring 2.2s ease-out infinite; pointer-events: none; z-index: 4; }
 .call-avatar-wrapper.state-listening::after { animation-delay: 1.1s; }
@@ -176,9 +163,9 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-thinking-dots span:nth-child(2){ animation-delay: .15s; } .call-thinking-dots span:nth-child(3){ animation-delay: .3s; }
 @keyframes call-dot { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; } 50% { transform: translateY(-8px) scale(1.15); opacity: 1; } }
 
-.call-shine{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);background-size:250% 100%;animation:call-shine 7s ease-in-out infinite;mix-blend-mode:screen}
+.call-shine{position:absolute;inset:0;z-index:6;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);background-size:250% 100%;animation:call-shine 7s ease-in-out infinite;mix-blend-mode:screen}
 @keyframes call-shine{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
-.call-sparks{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.call-sparks{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
 .call-sparks span{position:absolute;bottom:-6px;width:4px;height:4px;border-radius:50%;background:rgba(255,220,170,.9);box-shadow:0 0 8px rgba(255,180,100,.9);opacity:0;animation:call-spark 6s linear infinite}
 .call-sparks span:nth-child(1){left:12%;animation-delay:0s}
 .call-sparks span:nth-child(2){left:28%;animation-delay:1.2s}
@@ -195,7 +182,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-bubble.bot { align-self: flex-start; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom-left-radius: 4px; }
 .call-bubble.system { align-self: center; background: rgba(255, 100, 100, 0.15); border: 1px solid rgba(255, 100, 100, 0.3); font-size: 11px; color: #ffb0b0; }
 @keyframes call-bubble-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.call-end-btn { position: relative; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 15px 34px; border-radius: 999px; background: linear-gradient(135deg, #e63946, #c1121f); color: #fff; border: none; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; cursor: pointer; box-shadow: 0 10px 30px rgba(230, 57, 70, 0.45); transition: transform 0.15s, box-shadow 0.2s; font-family: inherit; }
+.call-end-btn { position: relative; z-index: 7; display: flex; align-items: center; gap: 10px; padding: 15px 34px; border-radius: 999px; background: linear-gradient(135deg, #e63946, #c1121f); color: #fff; border: none; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; cursor: pointer; box-shadow: 0 10px 30px rgba(230, 57, 70, 0.45); transition: transform 0.15s, box-shadow 0.2s; font-family: inherit; }
 .call-end-btn:active { transform: scale(0.95); box-shadow: 0 4px 14px rgba(230, 57, 70, 0.65); }
 .call-end-btn svg { width: 20px; height: 20px; transform: rotate(135deg); }
 @media (max-width: 400px) { .call-name { font-size: 17px; letter-spacing: 0.22em; } .call-end-btn { font-size: 14px; padding: 13px 26px; } .call-transcript { height: 88px; } .call-bubble { font-size: 12px; } .call-avatar-wrapper { width: min(84vw, 300px); } }
@@ -323,14 +310,14 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     
     <div class="call-avatar-container">
-      <img id="callAvatarImg" class="call-avatar-bg" src="/static/images/1000012660.gif" alt="Avatar">
-      <!-- РОТ -->
+      <img id="callAvatarImg" class="call-avatar-bg" src="" alt="Avatar">
+      <video id="callAvatarVideo" class="call-avatar-video" muted playsinline loop autoplay></video>
+      
       <svg id="svg-mouth-overlay" class="call-avatar-mouth-overlay" viewBox="0 0 100 50">
         <ellipse id="svg-mouth" cx="50" cy="25" rx="30" ry="4" fill="#3a0a05" />
       </svg>
     </div>
 
-    <video id="callAvatarVideo" class="call-avatar-video" muted playsinline loop preload="auto" autoplay></video>
     <div class="call-shine"></div>
     <div class="call-sparks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="call-soundwaves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
@@ -353,7 +340,7 @@ let dataArray = null;
 let animationId = null;
 let currentAudio = null;
 
-function playTTSAndAnimate(audioUrl) {
+function playTTSAndAnimate(audioUrl, onEnded) {
     stopTalking(); 
     const mouthOverlay = document.getElementById('svg-mouth-overlay');
     const mouthEl = document.getElementById('svg-mouth');
@@ -363,10 +350,7 @@ function playTTSAndAnimate(audioUrl) {
         const audio = new Audio(audioUrl);
         audio.crossOrigin = 'anonymous';
         audio.playsInline = true;
-        audio.playbackRate = 1.15; 
         currentAudio = audio;
-
-        audio.play().catch(e => console.warn("Play blocked:", e));
 
         if (!audioContext) {
             const AC = window.AudioContext || window.webkitAudioContext;
@@ -383,7 +367,6 @@ function playTTSAndAnimate(audioUrl) {
         analyser.connect(audioContext.destination);
 
         dataArray = new Uint8Array(analyser.frequencyBinCount);
-
         mouthOverlay.classList.add('active');
 
         function animate() {
@@ -407,19 +390,18 @@ function playTTSAndAnimate(audioUrl) {
             animationId = requestAnimationFrame(animate);
         }
         
-        animate();
-
         audio.onended = () => {
             stopTalking();
-            if (VoiceCall.active && !VoiceCall._stopRequested) {
-                VoiceCall.setState('listening');
-                setTimeout(() => { if (VoiceCall.active && VoiceCall.state === 'listening' && !VoiceCall.isRecognizing) VoiceCall.startListening(); }, 250);
-            }
+            if (onEnded) onEnded();
         };
+        
+        audio.play().catch(e => { console.warn("Play blocked:", e); if(onEnded) onEnded(); });
+        animate();
 
     } catch (err) {
         console.error('Ошибка воспроизведения:', err);
         stopTalking();
+        if(onEnded) onEnded();
     }
 }
 
@@ -1010,21 +992,22 @@ const VoiceCall = {
     _restartTimer: null,
     _lastOutfit: null,
 
+    // ТВОИ ФАЙЛЫ С GITHUB
     OUTFITS: [
-        '/static/images/1000012660.gif',
-        '/static/images/1000012672.gif',
-        '/static/images/1000012678.gif',
-        '/static/images/1000012905.gif',
-        '/static/images/1000012974.gif',
-        '/static/images/1000013064.gif'
+        '/static/images/newyear.mp4',
+        '/static/images/spring.mp4',
+        '/static/images/summer.mp4',
+        '/static/images/halloween.mp4',
+        '/static/images/birthday.mp4',
+        '/static/images/1.gif'
     ],
     GLOWS: {
-        '/static/images/1000012660.gif': '#ff9a3a',
-        '/static/images/1000012672.gif': '#8a5cff',
-        '/static/images/1000012678.gif': '#7a8cff',
-        '/static/images/1000012905.gif': '#ff8a1a',
-        '/static/images/1000012974.gif': '#ff9a3a',
-        '/static/images/1000013064.gif': '#ff8fc4'
+        '/static/images/newyear.mp4': '#ffcc33',
+        '/static/images/spring.mp4': '#ffb0c8',
+        '/static/images/summer.mp4': '#ffe066',
+        '/static/images/halloween.mp4': '#ff7a1a',
+        '/static/images/birthday.mp4': '#ffb02a',
+        '/static/images/1.gif': '#ff9a3a'
     },
 
     overlay: null, avatarImg: null, avatarVideo: null, avatarWrapper: null, statusEl: null, transcriptEl: null,
@@ -1039,27 +1022,9 @@ const VoiceCall = {
         this.transcriptEl = document.getElementById('callTranscript');
     },
 
-    showTalk(on) {
-        const v = this.avatarVideo;
-        if (!v) return;
-        if (on && this.hasVideo && !this.avatarWrapper.classList.contains('has-sprites')) {
-            v.muted = true; 
-            v.currentTime = 0; 
-            v.play().then(() => v.classList.add('show')).catch(()=>{});
-        } else {
-            v.classList.remove('show');
-            setTimeout(() => { 
-                if (!v.classList.contains('show')) {
-                    v.pause(); 
-                    v.currentTime = 0;
-                } 
-            }, 250);
-        }
-    },
-
     start() {
         if (this.active) return;
-        if (!SR) { alert("Голосовые звонки не поддерживаются в этом браузере."); return; }
+        if (!SR) { alert("Голосовые звонки не поддерживаются."); return; }
         try { if (typeof listening !== 'undefined' && listening && typeof rec !== 'undefined' && rec) rec.stop(); } catch (e) {}
         try { stopVoice(); } catch (e) {}
 
@@ -1072,13 +1037,25 @@ const VoiceCall = {
         const randomOutfit = pool[Math.floor(Math.random() * pool.length)];
         this._lastOutfit = randomOutfit;
         
-        this.avatarImg.src = randomOutfit;
-        this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
+        // ЛОГИКА ВЫБОРА: ВИДЕО ИЛИ КАРТИНКА
+        if (randomOutfit.endsWith('.mp4')) {
+            this.avatarImg.style.display = 'none';
+            this.avatarVideo.style.display = 'block';
+            this.avatarVideo.src = randomOutfit;
+            this.avatarVideo.play().catch(e=>console.log(e));
+            this.hasVideo = true;
+        } else {
+            this.avatarVideo.style.display = 'none';
+            this.avatarImg.style.display = 'block';
+            this.avatarImg.src = randomOutfit;
+            this.hasVideo = false;
+        }
 
+        this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
         this.avatarWrapper.className = 'call-avatar-wrapper has-sprites';
         this.transcriptEl.innerHTML = ''; this.overlay.classList.add('active');
-        try { if (typeof setIdleTimer === 'function') setIdleTimer(); } catch (e) {}
         
+        try { if (typeof setIdleTimer === 'function') setIdleTimer(); } catch (e) {}
         this.startListening();
     },
 
@@ -1086,7 +1063,7 @@ const VoiceCall = {
         if (!this.active) { this.overlay.classList.remove('active'); return; }
         this.active = false; this._stopRequested = true;
         clearTimeout(this._restartTimer); this.stopListening(); stopTalking();
-        this.showTalk(false); 
+        this.avatarWrapper.classList.remove('state-listening', 'state-thinking', 'state-speaking');
         this.overlay.classList.remove('active'); 
         this.avatarWrapper.className = 'call-avatar-wrapper';
         if (typeof seaEnabled !== 'undefined' && seaEnabled) { try { setSeaVolume(SEA_VOLUME, 2); } catch (e) {} }
@@ -1096,7 +1073,6 @@ const VoiceCall = {
         this.state = state; if (!this.avatarWrapper) return;
         this.avatarWrapper.classList.remove('state-idle', 'state-listening', 'state-thinking', 'state-speaking');
         this.avatarWrapper.classList.add('state-' + state);
-        this.showTalk(state === 'speaking');
         const labels = { idle: 'Соединение…', listening: 'Слушаю…', thinking: 'Думаю…', speaking: 'Говорю…' };
         if (this.statusEl) this.statusEl.textContent = labels[state] || '';
     },
@@ -1138,7 +1114,7 @@ const VoiceCall = {
     stopListening() { this.isRecognizing = false; if (this.recognition) { try { this.recognition.abort(); } catch (e) {} this.recognition = null; } },
     
     async handleUserMessage(text) {
-        this.stopListening(); this.setState('thinking'); this.addBubble('user', text); this.setMoodGlow(text);
+        this.stopListening(); this.setState('thinking'); this.addBubble('user', text);
         try { if (typeof setIdleTimer === 'function') setIdleTimer(); } catch (e) {}
         let mySessionId;
         try {
@@ -1169,26 +1145,19 @@ const VoiceCall = {
             const finish = () => {
                 if (finished) return; finished = true; 
                 if (typeof seaEnabled !== 'undefined' && seaEnabled) { try { setSeaVolume(SEA_VOLUME * 0.3, 1); } catch (e) {} }
+                if (this.active && !this._stopRequested) {
+                    this.setState('listening');
+                    setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 250);
+                }
                 resolve();
             };
-            
-            if (window.speechSynthesis) window.speechSynthesis.cancel();
 
             fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: 'dariya' }) })
             .then(r => { if (!r.ok) throw new Error('TTS failed: ' + r.status); return r.blob(); })
             .then(blob => {
                 if (!this.active || this._stopRequested) { finish(); return; }
                 const url = URL.createObjectURL(blob); 
-                
-                playTTSAndAnimate(url);
-                
-                const checkEnded = setInterval(() => {
-                    if (!currentAudio || currentAudio.paused || currentAudio.ended) {
-                        clearInterval(checkEnded);
-                        finish();
-                    }
-                }, 500);
-
+                playTTSAndAnimate(url, finish);
             }).catch(err => {
                 const utter = new SpeechSynthesisUtterance(text);
                 utter.lang = 'ru-RU';
@@ -1199,13 +1168,6 @@ const VoiceCall = {
                 window.speechSynthesis.speak(utter);
             });
         });
-    },
-
-    setMoodGlow(text) {
-        const t = (text || '').toLowerCase(); let c = null;
-        if (/(груст|плохо|устал|болит|скучно|одинок)/.test(t)) c = '#5b7bff';
-        else if (/(ура|круто|супер|спасибо|люблю|отлично|привет)/.test(t)) c = '#ffd23a';
-        if (c && this.avatarWrapper) this.avatarWrapper.style.setProperty('--glow-color', c);
     },
     
     addBubble(type, text) {
