@@ -13,6 +13,7 @@ from gtts import gTTS
 
 HERE = Path(__file__).parent
 app = Flask(__name__)
+app.static_folder = 'static'
 
 # --- БАЗА ДАННЫХ ---
 def init_db():
@@ -33,7 +34,6 @@ MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
 
-# ТУТ СВЕТЛАНА ДЛЯ ОБЫЧНОГО ЧАТА
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
@@ -62,9 +62,7 @@ PERSONAS = {
     "sarcastic": "Ты язвительный ассистент. Отвечай с юмором и подколами, но помогай по сути." + LANG_RULE,
     "teacher": "Ты строгий, но добрый учитель. Объясняй всё по полочкам." + LANG_RULE,
     "diary": DIARY_SYSTEM
-}
-
-# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
+}# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
 def get_weather(text):
     try:
         words = text.split()
@@ -77,12 +75,10 @@ def get_weather(text):
                 if city.lower().endswith("и"): city = city[:-1]
                 city = city.capitalize()
                 break
-        
         url = f"https://wttr.in/{quote(city)}?format=j1&lang=ru"
         headers = {"User-Agent": "Mozilla/5.0"}
         resp = requests.get(url, headers=headers, timeout=10)
         if resp.status_code != 200: return ""
-            
         data = resp.json()
         current = data.get("current_condition", [{}])[0]
         temp = current.get("temp_C", "неизвестно")
@@ -90,17 +86,14 @@ def get_weather(text):
         humidity = current.get("humidity", "неизвестно")
         wind = current.get("windspeedKmph", "неизвестно")
         weather_desc = current.get("lang_ru", [{}])[0].get("value", "Без описания")
-        
         desc_lower = weather_desc.lower()
         if "дождь" in desc_lower or "ливень" in desc_lower: emoji = "🌧️"
         elif "снег" in desc_lower: emoji = "❄️"
         elif "гроза" in desc_lower: emoji = "⛈️"
         elif "солнечно" in desc_lower or "ясно" in desc_lower: emoji = "☀️"
         else: emoji = "☁️"
-        
         return f"{emoji} Погода в {city}: {weather_desc}, температура {temp}°C (ощущается как {feels_like}°C), влажность {humidity}%, ветер {wind} км/ч."
     except Exception as e:
-        print(f"WEATHER ERROR: {e}", flush=True)
         return ""
 
 def search_wiki(query):
@@ -121,22 +114,16 @@ def search_wiki(query):
 def tts():
     data = request.get_json(silent=True) or {}
     text = (data.get("text") or "").strip()
-    is_call = data.get("voice") == "dariya"
-    
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
     text = text[:1000] 
     if not text: return jsonify(detail="Пустой текст"), 400
-    
     try:
         tts = gTTS(text=text, lang='ru', slow=False)
         fp = io.BytesIO()
         tts.write_to_fp(fp)
-        audio_bytes = fp.getvalue()
-        
-        return Response(audio_bytes, mimetype="audio/mpeg")
+        return Response(fp.getvalue(), mimetype="audio/mpeg")
     except Exception as e:
-        print(f"TTS ERROR: {e}", flush=True)
         return jsonify(detail="Голос временно недоступен"), 502
 
 # ---------- ФИЛЬТР ----------
