@@ -337,44 +337,72 @@ let speakOn = false;
 let drawOn = false;
 let isIncognito = false;
 let currentPersona = "default";
-let sessionId = "sess-" + Date.now();
+// БАГФИКС: Сохраняем сессию в LocalStorage, чтобы история не терялась при обновлении страницы
+let sessionId = localStorage.getItem('ink_session_id') || "sess-" + Date.now();
+localStorage.setItem('ink_session_id', sessionId);
+
 let listening = false;
 let rec = null;
+let currentAudio = null; // БАГФИКС: Следим за текущим аудио, чтобы не было эха
 
-function add(text, who) {
+function add(text, who, imageBase64 = null) {
     const d = document.createElement("div");
     d.className = "msg " + who;
-    d.textContent = text;
+    
+    if (imageBase64) {
+        const img = document.createElement("img");
+        img.src = imageBase64;
+        img.className = "gen";
+        img.style.maxWidth = "200px";
+        img.style.borderRadius = "8px";
+        d.appendChild(img);
+        if (text) {
+            const txt = document.createElement("div");
+            txt.textContent = text;
+            txt.style.marginTop = "6px";
+            d.appendChild(txt);
+        }
+    } else {
+        d.textContent = text;
+    }
+    
     chat.appendChild(d);
     d.scrollIntoView({behavior:"smooth", block:"end"});
     return d;
 }
 
-async function askModel(text) {
+async function askModel(text, imageBase64 = null) {
     try {
+        const payload = {
+            messages: [{role: "user", content: text}], 
+            session_id: sessionId, 
+            persona: currentPersona
+        };
+        if (imageBase64) payload.image = imageBase64;
+
         const res = await fetch('/api/chat', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({messages: [{role: "user", content: text}], session_id: sessionId, persona: currentPersona})
+            body: JSON.stringify(payload)
         });
         const data = await res.json();
         return data.reply || "Ошибка";
     } catch(e) { return "Ошибка сети"; }
 }
 
-async function send(text) {
+async function send(text, imageBase64 = null) {
     text = (text || inp.value).trim();
-    if(!text || isSending) return;
+    if((!text && !imageBase64) || isSending) return;
     isSending = true;
     
-    add(text, "me");
-    inp.value = ""; inp.style.height = 'auto';
+    add(text, "me", imageBase64);
+    inp.value = ""; inp.style.height = '40px'; // БАГФИКС: Сброс поля ввода до нормы
     sendBtn.style.display = 'none'; micBtn.style.display = 'grid';
     
     const t = document.createElement("div");
     t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
     chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
     
-    const reply = await askModel(text);
+    const reply = await askModel(text, imageBase64);
     t.remove();
     add(reply, "bot");
     
@@ -384,14 +412,24 @@ async function send(text) {
 
 async function say(text) {
     try {
+        // БАГФИКС: Останавливаем предыдущий звук
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+
         const res = await fetch('/api/tts', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({text: text})
         });
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        audio.play();
+        currentAudio = new Audio(url);
+        
+        // БАГФИКС: Очищаем память после проигрывания
+        currentAudio.onended = () => { URL.revokeObjectURL(url); currentAudio = null; };
+        
+        currentAudio.play();
     } catch(e) { console.log("TTS error", e); }
 }
 
@@ -411,6 +449,20 @@ sendBtn.onclick = () => send();
 $("#tSpeak").onclick = () => { speakOn = !speakOn; $("#tSpeak").classList.toggle("on", speakOn); };
 $("#tDraw").onclick = () => { drawOn = !drawOn; $("#tDraw").classList.toggle("on", drawOn); };
 
+// БАГФИКС: Кнопка камеры теперь работает и отправляет фото!
+$("#cam").onclick = () => $("#file").click();
+$("#file").onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        const base64 = event.target.result;
+        send("Вот картинка", base64); 
+        $("#file").value = ""; // БАГФИКС: Сброс поля файла, чтобы можно было отправить тот же файл дважды
+    };
+    reader.readAsDataURL(file);
+};
+
 micBtn.onclick = () => {
     if (!SR) { alert("Микрофон не поддерживается"); return; }
     if (listening) { rec.stop(); return; }
@@ -423,11 +475,47 @@ micBtn.onclick = () => {
     } catch(e) { alert("Ошибка микрофона"); }
 };
 
+// --- МЕНЮ, ИНКОГНИТО И ТЕМЫ (БАГФИКС) ---
+$("#menuBtn").onclick = () => $("#dropdownMenu").classList.toggle("show");
+document.addEventListener("click", (e) => {
+    if (!e.target.closest('#menuBtn') && !e.target.closest('#dropdownMenu')) {
+        $("#dropdownMenu").classList.remove("show");
+    }
+});
+
+$("#incogBtn").onclick = () => {
+    isIncognito = !isIncognito;
+    $("#incogBtn").classList.toggle("active", isIncognito);
+    if (isIncognito) {
+        sessionId = "incog-" + Date.now();
+        localStorage.setItem('ink_session_id', sessionId);
+    } else {
+        sessionId = "sess-" + Date.now();
+        localStorage.setItem('ink_session_id', sessionId);
+    }
+    $("#st").textContent = isIncognito ? "Инкогнито" : "Готов слушать";
+};
+
+$("#themeOrange").onclick = () => { document.getElementById("hero").className = "hero"; };
+$("#themeBlue").onclick = () => { document.getElementById("hero").className = "hero theme-blue"; };
+$("#themeGreen").onclick = () => { document.getElementById("hero").className = "hero theme-green"; };
+
+$("#personaSelect").onchange = (e) => {
+    currentPersona = e.target.value;
+};
+
+$("#clr").onclick = () => {
+    chat.innerHTML = "";
+    sessionId = "sess-" + Date.now();
+    localStorage.setItem('ink_session_id', sessionId);
+};
+
 // ==========================================
 // ============ ГОЛОСОВОЙ ЗВОНОК ============
 // ==========================================
 const VoiceCall = {
     active: false, state: 'idle', recognition: null, isRecognizing: false, _noSpeechCount: 0, _stopRequested: false, _restartTimer: null, _lastOutfit: null,
+    callSessionId: null, 
     OUTFITS: [
         '1.gif',
         '1000013820-trimmed.mp4',
@@ -456,39 +544,55 @@ const VoiceCall = {
     },
 
     changeOutfit() {
-        // Выбираем случайный файл
         const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
         
-        // Проверяем, чтобы не показывать одно и то же видео два раза подряд
         if (randomOutfit === this._lastOutfit && this.OUTFITS.length > 1) {
             return this.changeOutfit();
         }
         this._lastOutfit = randomOutfit;
-
-        // ВАЖНО: Путь с одним слэшем
         const mediaPath = '/static/images/' + randomOutfit;
+        const container = this.avatarImg.parentElement; 
 
-        if (randomOutfit.endsWith('.mp4')) {
-            this.avatarImg.style.display = 'none';
-            this.avatarVideo.style.display = 'block';
-            this.avatarVideo.src = mediaPath;
-            this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e));
-        } else {
-            this.avatarVideo.style.display = 'none';
-            this.avatarVideo.pause(); // Останавливаем видео, если переключились на гифку
-            this.avatarImg.style.display = 'block';
-            this.avatarImg.src = mediaPath;
-        }
+        container.style.transition = 'opacity 0.3s ease';
+        container.style.opacity = '0';
 
-        this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
+        setTimeout(() => {
+            if (randomOutfit.endsWith('.mp4')) {
+                this.avatarImg.style.display = 'none';
+                this.avatarVideo.style.display = 'block';
+                this.avatarVideo.src = mediaPath;
+                
+                this.avatarVideo.onloadeddata = () => {
+                    this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e));
+                    container.style.opacity = '1'; 
+                };
+                this.avatarVideo.onerror = () => { container.style.opacity = '1'; };
+            } else {
+                this.avatarVideo.style.display = 'none';
+                this.avatarVideo.pause(); 
+                this.avatarImg.style.display = 'block';
+                this.avatarImg.src = mediaPath;
+                
+                this.avatarImg.onload = () => {
+                    container.style.opacity = '1'; 
+                };
+                this.avatarImg.onerror = () => { container.style.opacity = '1'; };
+            }
+            this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#ff9a3a');
+        }, 300);
     },
 
     start() {
         if (this.active) return;
         if (!SR) { alert("Звонки не поддерживаются."); return; }
-        this.active = true; this._stopRequested = false; this._noSpeechCount = 0;
         
-        this.changeOutfit(); // Вызываем смену образа при старте
+        // БАГФИКС: Останавливаем звук из чата перед звонком
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+
+        this.active = true; this._stopRequested = false; this._noSpeechCount = 0;
+        this.callSessionId = "call-" + Date.now(); 
+        
+        this.changeOutfit(); 
         this.transcriptEl.innerHTML = ''; 
         this.overlay.classList.add('active');
         this.startListening();
@@ -498,7 +602,9 @@ const VoiceCall = {
         this.active = false; this._stopRequested = true;
         clearTimeout(this._restartTimer); this.stopListening();
         this.overlay.classList.remove('active'); 
-        this.avatarVideo.pause(); // Пауза видео при завершении звонка
+        this.avatarVideo.pause(); 
+        
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     },
 
     setState(state) {
@@ -520,7 +626,10 @@ const VoiceCall = {
                 const text = (e.results[0] && e.results[0][0] && e.results[0][0].transcript || '').trim();
                 if (text && this.active && !this._stopRequested) { this._noSpeechCount = 0; this.handleUserMessage(text); }
             };
-            recog.onerror = () => { this.isRecognizing = false; };
+            recog.onerror = () => { 
+                this.isRecognizing = false; 
+                if (this.active && !this._stopRequested && this.state === 'listening') this.setState('idle');
+            };
             recog.onend = () => {
                 this.isRecognizing = false; if (!this.active || this._stopRequested) return; if (this.state !== 'listening') return;
                 clearTimeout(this._restartTimer);
@@ -539,11 +648,10 @@ const VoiceCall = {
     async handleUserMessage(text) {
         this.stopListening(); this.setState('thinking'); this.addBubble('user', text);
         
-        // СМЕНА ОБРАЗА ПЕРЕД ОТВЕТОМ (чтобы она "отвечала" новой картинкой)
         this.changeOutfit(); 
 
         try {
-            const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: text }], session_id: 'call-' + Date.now(), persona: currentPersona }) });
+            const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: text }], session_id: this.callSessionId, persona: currentPersona }) });
             if (!response.ok) throw new Error('Chat failed');
             const data = await response.json(); if (!this.active || this._stopRequested) return;
             const reply = data.reply || '…'; this.addBubble('bot', reply);
@@ -571,9 +679,13 @@ const VoiceCall = {
             .then(blob => {
                 if (!this.active || this._stopRequested) { finish(); return; }
                 const url = URL.createObjectURL(blob); 
-                const audio = new Audio(url);
-                audio.onended = finish;
-                audio.play().catch(finish);
+                currentAudio = new Audio(url);
+                currentAudio.onended = () => {
+                    URL.revokeObjectURL(url);
+                    currentAudio = null;
+                    finish();
+                };
+                currentAudio.play().catch(finish);
             }).catch(err => { finish(); });
         });
     },
