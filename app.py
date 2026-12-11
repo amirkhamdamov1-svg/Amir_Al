@@ -4,12 +4,14 @@ import requests
 import sqlite3
 import uuid
 import io
+import asyncio
 from pathlib import Path
 from urllib.parse import quote
 
 from flask import Flask, request, jsonify, Response, send_from_directory
 from openai import OpenAI
-from gtts import gTTS
+# ЗАМЕНИЛИ gTTS на edge-tts
+import edge_tts
 
 HERE = Path(__file__).parent
 app = Flask(__name__)
@@ -34,6 +36,7 @@ MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
 
+# Голос (можно поменять на "en-US-AnaNeural" для аниме-стиля)
 TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
@@ -62,7 +65,9 @@ PERSONAS = {
     "sarcastic": "Ты язвительный ассистент. Отвечай с юмором и подколами, но помогай по сути." + LANG_RULE,
     "teacher": "Ты строгий, но добрый учитель. Объясняй всё по полочкам." + LANG_RULE,
     "diary": DIARY_SYSTEM
-}# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
+}
+
+# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
 def get_weather(text):
     try:
         words = text.split()
@@ -109,7 +114,7 @@ def search_wiki(query):
     except Exception as e:
         return ""
 
-# ---------- ГОЛОС ----------
+# ---------- ГОЛОС (ОБНОВЛЕНО НА EDGE-TTS) ----------
 @app.post("/api/tts")
 def tts():
     data = request.get_json(silent=True) or {}
@@ -118,12 +123,25 @@ def tts():
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
     text = text[:1000] 
     if not text: return jsonify(detail="Пустой текст"), 400
+    
     try:
-        tts = gTTS(text=text, lang='ru', slow=False)
-        fp = io.BytesIO()
-        tts.write_to_fp(fp)
-        return Response(fp.getvalue(), mimetype="audio/mpeg")
+        # Запускаем асинхронный edge-tts внутри синхронного Flask
+        async def generate_audio():
+            communicate = edge_tts.Communicate(text, TTS_VOICE)
+            audio_data = b""
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    audio_data += chunk["data"]
+            return audio_data
+
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        audio_bytes = loop.run_until_complete(generate_audio())
+        loop.close()
+
+        return Response(audio_bytes, mimetype="audio/mpeg")
     except Exception as e:
+        print("TTS ERROR:", e, flush=True)
         return jsonify(detail="Голос временно недоступен"), 502
 
 # ---------- ФИЛЬТР ----------
