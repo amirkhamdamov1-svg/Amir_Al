@@ -3,13 +3,11 @@ import re
 import requests
 import sqlite3
 import uuid
-import asyncio
 from pathlib import Path
 from urllib.parse import quote
 
 from flask import Flask, request, jsonify, Response, send_from_directory
 from openai import OpenAI
-import edge_tts
 
 HERE = Path(__file__).parent
 app = Flask(__name__)
@@ -35,9 +33,6 @@ client = OpenAI(
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
 POLLINATIONS_KEY = os.environ.get("POLLINATIONS_API_KEY") or os.environ.get("POLLINATIONS_KEY")
-
-# Голос (можно поменять на "en-US-AnaNeural" для аниме-стиля)
-TTS_VOICE = os.environ.get("TTS_VOICE", "ru-RU-SvetlanaNeural")
 
 LANG_RULE = (
     "\n\nВАЖНО: всегда отвечай на русском языке, даже если вопрос короткий "
@@ -67,7 +62,7 @@ PERSONAS = {
     "diary": DIARY_SYSTEM
 }
 
-# ---------- ПОИСК В ИНТЕРНЕТЕ (ИСПРАВЛЕНО) ----------
+# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
 def get_weather(text):
     try:
         words = text.split()
@@ -76,7 +71,6 @@ def get_weather(text):
             clean_w = re.sub(r'[^\w\s]', '', w)
             if clean_w.lower() in ["в", "во"] and i + 1 < len(words):
                 city = re.sub(r'[^\w\s]', '', words[i+1])
-                # ИСПРАВЛЕНО: Теперь правильно обрабатывает "в Москве", "в Москву", "в Твери"
                 if city.lower().endswith(("е", "и", "у", "ю")):
                     city = city[:-1]
                 city = city.capitalize()
@@ -115,7 +109,7 @@ def search_wiki(query):
     except Exception as e:
         return ""
 
-# ---------- ГОЛОС (EDGE-TTS) ----------
+# ---------- ГОЛОС (FISH AUDIO) ----------
 @app.post("/api/tts")
 def tts():
     data = request.get_json(silent=True) or {}
@@ -125,27 +119,33 @@ def tts():
     text = text[:1000] 
     if not text: return jsonify(detail="Пустой текст"), 400
     
+    api_key = os.environ.get('FISH_API_KEY')
+    voice_id = os.environ.get('FISH_VOICE_ID')
+    
+    if not api_key or not voice_id:
+        return jsonify(detail="Не настроены FISH_API_KEY или FISH_VOICE_ID"), 500
+
     try:
-        # Запускаем асинхронный edge-tts внутри синхронного Flask
-        async def generate_audio():
-            communicate = edge_tts.Communicate(text, TTS_VOICE)
-            audio_data = b""
-            async for chunk in communicate.stream():
-                if chunk["type"] == "audio":
-                    audio_data += chunk["data"]
-            return audio_data
-
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
+        resp = requests.post(
+            'https://api.fish.audio/v1/tts',
+            headers={
+                'Authorization': f'Bearer {api_key}',
+                'Content-Type': 'application/json',
+                'model': 's3-pro-free'
+            },
+            json={
+                'text': text,
+                'reference_id': voice_id,
+                'format': 'mp3'
+            },
+            timeout=30
+        )
+        resp.raise_for_status()
+        return Response(resp.content, mimetype="audio/mpeg")
         
-        # ИСПРАВЛЕНО: Всегда закрываем цикл, чтобы не было утечки памяти
-        try:
-            audio_bytes = loop.run_until_complete(generate_audio())
-        finally:
-            loop.close()
-
-        return Response(audio_bytes, mimetype="audio/mpeg")
-    except Exception as e:
+    except requests.exceptions.Timeout:
+        return jsonify(detail="Fish Audio не ответил вовремя"), 504
+    except requests.exceptions.RequestException as e:
         print("TTS ERROR:", e, flush=True)
         return jsonify(detail="Голос временно недоступен"), 502
 
