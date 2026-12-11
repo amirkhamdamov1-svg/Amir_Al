@@ -25,11 +25,11 @@
     --mood-stop2: #00E5FF;
     box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
-html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg); height: 100%; overflow: hidden;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg); height: 100dvh; overflow: hidden;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;height:100%;color:var(--ink);background:var(--bg);font:15px/1.5 'Inter', -apple-system, sans-serif;display:flex;flex-direction:column;overflow:hidden;}
+body{margin:0;height:100dvh;color:var(--ink);background:var(--bg);font:15px/1.5 'Inter', -apple-system, sans-serif;display:flex;flex-direction:column;overflow:hidden;}
 
-/* ============ ПРЕЛОАДЕР (МИЛАЯ МЕДУЗА) ============ */
+/* ============ ПРЕЛОАДЕР (БЕЛЫЙ КОТИК) ============ */
 #preloader {
     position: fixed; inset: 0; background: #090a0f; z-index: 99999;
     display: flex; justify-content: center; align-items: center; flex-direction: column;
@@ -38,74 +38,18 @@ body{margin:0;height:100%;color:var(--ink);background:var(--bg);font:15px/1.5 'I
 }
 #preloader.fade-out { opacity: 0; pointer-events: none; }
 
-.jelly-cute-container { 
+.kitty-container { 
     animation: float 3s ease-in-out infinite; 
     position: relative; 
     transition: transform 0.2s ease;
+    width: 120px; height: 120px;
 }
-.jelly-cute-container.ticklish { 
-    transform: scale(1.1) rotate(5deg); 
-}
+.kitty-container.ticklish { transform: scale(1.15) rotate(5deg); }
 
-.jelly-head {
-    width: 85px; height: 70px; 
-    background: radial-gradient(circle at 30% 30%, #ffffff, #d4e8ff);
-    border-radius: 50px 50px 20px 20px;
-    box-shadow: 0 0 30px rgba(0, 229, 255, 0.4), inset -10px -10px 15px rgba(0, 50, 100, 0.1);
-    position: relative; 
-    display: flex; justify-content: center; align-items: center;
-    border: 2px solid rgba(255,255,255,0.8);
-}
-
-.jelly-eye {
-    width: 9px; height: 16px; background: #1a1a24; border-radius: 10px;
-    position: absolute; top: 30px; transition: all 0.2s ease;
-}
-.jelly-eye::after {
-    content: ''; position: absolute; top: 2px; left: 2px; width: 3px; height: 4px;
-    background: #fff; border-radius: 50%;
-}
-.jelly-eye.left { left: 22px; }
-.jelly-eye.right { right: 22px; }
-
-.jelly-blush {
-    width: 14px; height: 7px; background: #ff99bb; border-radius: 50%;
-    position: absolute; top: 48px; filter: blur(2px); opacity: 0.7;
-    transition: all 0.2s ease;
-}
-.jelly-blush.left { left: 12px; }
-.jelly-blush.right { right: 12px; }
-
-.jelly-mouth {
-    width: 6px; height: 4px; border-bottom: 2px solid #1a1a24;
-    border-radius: 0 0 10px 10px; position: absolute; top: 50px;
-    transition: all 0.2s ease;
-}
-
-.ticklish .jelly-eye.left { transform: rotate(45deg) scaleY(0.4); height: 10px; border-radius: 2px; top: 35px;}
-.ticklish .jelly-eye.right { transform: rotate(-45deg) scaleY(0.4); height: 10px; border-radius: 2px; top: 35px;}
-.ticklish .jelly-blush { background: #ff4477; opacity: 1; transform: scale(1.3); filter: blur(3px); }
-.ticklish .jelly-mouth { width: 10px; height: 10px; border: 2px solid #1a1a24; border-radius: 50%; top: 48px; border-bottom: 2px solid #1a1a24; }
-
-.jelly-tentacles { display: flex; justify-content: space-around; width: 60px; margin: -3px auto 0; }
-.jelly-tentacle {
-    width: 4px; height: 35px; background: linear-gradient(to bottom, #d4e8ff, transparent); 
-    border-radius: 4px; transform-origin: top center; animation: sway 1.5s ease-in-out infinite alternate;
-}
-.jelly-tentacle:nth-child(2) { animation-delay: 0.2s; height: 45px; }
-.jelly-tentacle:nth-child(3) { animation-delay: 0.4s; height: 30px; }
-.jelly-tentacle:nth-child(4) { animation-delay: 0.1s; height: 40px; }
-
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-@keyframes sway { 0% { transform: rotate(-12deg); } 100% { transform: rotate(12deg); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 /* ========================================= */
 
-.rays{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0.3;}
-.rays i{position:absolute;top:-10%;width:34%;height:85%;background:linear-gradient(rgba(0,229,255,.08),transparent 85%);transform-origin:top center;animation:sw 14s ease-in-out infinite;}
-.rays i:nth-child(1){left:6%;transform:rotate(12deg)}.rays i:nth-child(2){left:36%;width:26%;animation-delay:-5s;transform:rotate(-3deg)}.rays i:nth-child(3){left:60%;animation-delay:-9s;transform:rotate(-14deg)}
-@keyframes sw{50%{opacity:.45;translate:12px 0}}
-
-.app{position:relative;z-index:1;max-width:480px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.app{position:relative;z-index:1;max-width:480px;width:100%;height:100dvh;margin:0 auto;flex:1;display:flex;flex-direction:column;overflow:hidden;}
 
 header{display:flex;align-items:center;flex-wrap: wrap;gap:8px;padding: 12px 14px 0;position:relative;z-index:10;flex-shrink: 0;}
 .ic{width:34px;height:34px;flex:none;border-radius:10px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 15px rgba(0,229,255,.15); transition: filter 1s ease;}
@@ -127,53 +71,32 @@ header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.1em;
 
 .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; padding-bottom: 10px; }
 
-.stage{position:relative;margin:0 auto;max-width:340px;flex-shrink: 0; padding-bottom: 20px;}
-.hero{position:relative;width:100%;aspect-ratio:1/1.15;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease; cursor: pointer; }
-.hero::before{content:"";position:absolute;left:12%;top:2%;width:76%;height:62%;border-radius:50%;background:radial-gradient(circle, var(--mood-glow), transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity; transition: background 1.5s ease;}
+.stage{position:relative;margin:0 auto;max-width:300px;width:100%;flex-shrink: 0; padding: 10px 0 20px;}
+.hero{position:relative;width:100%;aspect-ratio:1/1;z-index: 2; transition: transform 0.15s ease-out, filter 1.5s ease; cursor: pointer; }
+.hero::before{content:"";position:absolute;left:12%;top:12%;width:76%;height:76%;border-radius:50%;background:radial-gradient(circle, var(--mood-glow), transparent 68%);filter:blur(25px);animation:pl 4s ease-in-out infinite;will-change: transform, opacity; transition: background 1.5s ease;}
 @keyframes pl{50%{opacity:.7;transform:scale(1.1)}}
 
-.hero.mood-sad { --mood-glow: rgba(50, 100, 255, 0.5); --mood-stop1: #A8C0FF; --mood-stop2: #4A60D0; }
-.hero.mood-happy { --mood-glow: rgba(255, 200, 0, 0.5); --mood-stop1: #FFF6C4; --mood-stop2: #FFC420; }
-.hero.mood-sleep { --mood-glow: rgba(100, 100, 100, 0.2); --mood-stop1: #A0A0A0; --mood-stop2: #505050; }
-.hero.mood-weather-rain { --mood-glow: rgba(0, 150, 255, 0.4); --mood-stop1: #7BC8FF; --mood-stop2: #2A6B9A; }
-.hero.mood-weather-sun { --mood-glow: rgba(255, 150, 0, 0.6); --mood-stop1: #FFF0A0; --mood-stop2: #FF8C00; }
 .hero.theme-blue { --mood-glow: rgba(0, 229, 255, 0.5); --mood-stop1: #A8D8FF; --mood-stop2: #00E5FF; }
 .hero.theme-green { --mood-glow: rgba(0, 255, 100, 0.4); --mood-stop1: #C4FFA8; --mood-stop2: #32CD32; }
 .hero.poked svg { animation: poke-anim 0.4s ease-out; }
 @keyframes poke-anim { 0% { transform: scale(1); } 50% { transform: scale(1.05) translateY(-5px); } 100% { transform: scale(1); } }
 
-.hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 6s ease-in-out infinite;transform-origin:50% 20%; filter: drop-shadow(0 0 20px var(--mood-glow)); transition: filter 0.5s ease; will-change: transform, filter;}
-@keyframes br{50%{transform:scale(1.015,.99)}}
-.hero.glowing svg { filter: drop-shadow(0 0 25px var(--mood-glow)) drop-shadow(0 0 60px var(--mood-glow)) drop-shadow(0 0 100px var(--mood-glow)); }
-.hero.sleeping svg { animation-duration: 12s; opacity: 0.8; }
+.hero svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:br 6s ease-in-out infinite;transform-origin:50% 50%; filter: drop-shadow(0 0 20px var(--mood-glow)); transition: filter 0.5s ease; will-change: transform, filter;}
+@keyframes br{50%{transform:scale(1.02,.98)}}
 
-.sea-container { position: absolute; bottom: -20%; left: 50%; transform: translateX(-50%); width: 160%; height: 180px; z-index: 1; pointer-events: none; overflow: hidden; mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%); -webkit-mask-image: linear-gradient(to top, transparent 0%, black 30%, black 70%, transparent 100%); }
-.wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; border-radius: 45%; background: radial-gradient(ellipse at center, rgba(0, 229, 255, 0.15) 0%, transparent 60%); animation: wave-rotate 12s linear infinite; will-change: transform; transition: background 1.5s ease; }
-.wave:nth-child(1) { background: radial-gradient(ellipse at center, rgba(0, 229, 255, 0.2) 0%, transparent 60%); animation-duration: 10s; bottom: -10%; opacity: 0.8; }
-.wave:nth-child(2) { background: radial-gradient(ellipse at center, rgba(176, 38, 255, 0.15) 0%, transparent 60%); animation-duration: 15s; animation-direction: reverse; bottom: -20%; opacity: 0.6; }
-.wave:nth-child(3) { background: radial-gradient(ellipse at center, rgba(0, 150, 255, 0.1) 0%, transparent 60%); animation-duration: 20s; bottom: -30%; opacity: 0.5; }
-@keyframes wave-rotate { 0% { transform: rotate(0deg) scale(1.5); } 100% { transform: rotate(360deg) scale(1.5); } }
-.sea-foam { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; background-image: radial-gradient(circle at 10% 80%, rgba(0, 229, 255, 0.4) 0%, transparent 10%), radial-gradient(circle at 50% 85%, rgba(0, 229, 255, 0.5) 0%, transparent 12%); background-size: 100% 100%; animation: foam-float 6s ease-in-out infinite alternate; opacity: 0.8; will-change: transform, opacity; }
-@keyframes foam-float { 0% { transform: translateY(0) scale(1); opacity: 0.5; } 100% { transform: translateY(-10px) scale(1.05); opacity: 0.9; } }
-
-#tent{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
-.grid{position:relative;z-index:3;margin:-5% 16px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:72px;flex-shrink: 0;}
+.grid{position:relative;z-index:3;margin:0 16px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;flex-shrink: 0;}
 .col{display:flex;flex-direction:column;gap:12px}.col.r{padding-top:28px}
 .chip{font:inherit;color:var(--ink);text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 12px 11px;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .15s,border-color .2s,box-shadow .2s}
 .chip small{display:block;font-size:9px;font-weight:600;letter-spacing:.18em;color:var(--acc);margin-bottom:3px}
 .chip span{font-size:13px;font-weight:500;letter-spacing:-.01em; color:#fff;}
 .chip:active{transform:scale(.96);border-color:var(--acc);box-shadow:0 0 18px rgba(0, 229, 255,.2)}
 
-.chat{flex:1;padding:26px 18px 10px;display:flex;flex-direction:column;gap:16px;min-height: 200px;}
+.chat{flex:1;padding:26px 18px 10px;display:flex;flex-direction:column;gap:16px;min-height: 100px;}
 .msg{font-size:15px;max-width:88%;animation:pop .3s ease-out;position:relative; word-wrap: break-word; overflow-wrap: break-word;}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 .bot::before{content:"INK";display:block;font-family:'Orbitron', sans-serif;font-size:9px;font-weight:700;letter-spacing:.2em;color:var(--acc);margin-bottom:4px; text-shadow: 0 0 8px var(--acc);}
 .me{align-self:flex-end;background:var(--me);border:1px solid rgba(0,229,255,.3);padding:10px 14px;border-radius:12px 12px 2px 12px;color:#fff; box-shadow: 0 4px 15px rgba(0,229,255,0.1);}
 
-.regen-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; margin-top: 6px; background: none; border: none; padding: 0; font-family: 'Inter', sans-serif;}
-.regen-btn:hover { color: var(--acc); }
-.fav-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; margin-top: 6px; margin-left: 8px; background: none; border: none; padding: 0; font-family: 'Inter', sans-serif;}
-.fav-btn:hover, .fav-btn.active { color: #FFD700; }
 .typing{display:flex;gap:4px;padding-top:6px}.typing s{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:dd 1s infinite}
 .typing s:nth-child(2){animation-delay:.15s}.typing s:nth-child(3){animation-delay:.3s}
 @keyframes dd{50%{transform:translateY(-4px);opacity:.35}}
@@ -197,19 +120,6 @@ header em{font-style:normal;margin-left:auto;font-size:11px;letter-spacing:.1em;
 .me .gen{margin:0}
 input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
-.ctx-menu { position: fixed; background: var(--glass); border: 1px solid var(--acc); border-radius: 10px; padding: 6px; display: none; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.8); flex-direction: column; backdrop-filter: blur(15px); }
-.ctx-menu button { background: none; border: none; color: var(--ink); padding: 10px 16px; text-align: left; font-size: 14px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-family:'Inter', sans-serif;}
-.ctx-menu button:active { background: rgba(0,229,255,0.15); color:var(--acc); }
-
-.voice-waves { display: none; align-items: center; justify-content: center; gap: 4px; width: 40px; height: 40px; background: rgba(0, 229, 255, 0.1); border-radius: 50%; border: 1px solid rgba(0, 229, 255, 0.3); box-shadow: 0 0 15px rgba(0, 229, 255, 0.2); flex:none; margin-bottom:2px;}
-.voice-waves.active { display: flex; }
-.voice-waves span { display: block; width: 3px; height: 12px; background-color: var(--acc); border-radius: 4px; animation: equalize 1s infinite ease-in-out; box-shadow: 0 0 8px var(--acc); }
-.voice-waves span:nth-child(1) { animation-delay: 0s; }
-.voice-waves span:nth-child(2) { animation-delay: 0.2s; }
-.voice-waves span:nth-child(3) { animation-delay: 0.4s; }
-.voice-waves span:nth-child(4) { animation-delay: 0.1s; }
-@keyframes equalize { 0%, 100% { transform: scaleY(1); opacity: 0.7; } 50% { transform: scaleY(2.5); opacity: 1; } }
-
 /* ============ ЗВОНОК ============ */
 .call-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(24px, env(safe-area-inset-top, 24px)) 20px max(24px, env(safe-area-inset-bottom, 24px)); background: radial-gradient(ellipse at 50% 38%, #0f0a18 0%, #050308 55%, #000 100%); color: var(--ink); overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.35s ease, visibility 0.35s ease; }
 .call-overlay.active { visibility: visible; opacity: 1; pointer-events: auto; }
@@ -225,9 +135,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-avatar-video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: 3; display: none; }
 
 @keyframes img-breathe { 0%,100% { transform: scale(1.02) translate(0,0) rotate(0deg); } 25% { transform: scale(1.035) translate(-3px,-3px) rotate(-.4deg); } 50% { transform: scale(1.05) translate(0,-5px) rotate(0deg); } 75% { transform: scale(1.035) translate(3px,-3px) rotate(.4deg); } }
-
-.call-avatar-mouth-overlay { position: absolute; top: 66%; left: 50%; transform: translate(-50%, -50%); width: 12%; height: auto; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 0.1s ease; }
-.call-avatar-mouth-overlay.active { opacity: 1; }
 
 .call-avatar-wrapper.state-listening::before, .call-avatar-wrapper.state-listening::after { content: ""; position: absolute; inset: 0; border-radius: 16px; border: 2px solid var(--acc); opacity: 0; animation: call-listen-ring 2.2s ease-out infinite; pointer-events: none; z-index: 4; }
 .call-avatar-wrapper.state-listening::after { animation-delay: 1.1s; }
@@ -245,18 +152,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-thinking-dots span:nth-child(2){ animation-delay: .15s; } .call-thinking-dots span:nth-child(3){ animation-delay: .3s; }
 @keyframes call-dot { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; } 50% { transform: translateY(-8px) scale(1.15); opacity: 1; } }
 
-.call-shine{position:absolute;inset:0;z-index:6;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(0,229,255,.1) 50%,transparent 65%);background-size:250% 100%;animation:call-shine 7s ease-in-out infinite;mix-blend-mode:screen}
-@keyframes call-shine{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
-.call-sparks{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
-.call-sparks span{position:absolute;bottom:-6px;width:4px;height:4px;border-radius:50%;background:rgba(0, 229, 255,.9);box-shadow:0 0 8px rgba(0, 229, 255,.9);opacity:0;animation:call-spark 6s linear infinite}
-.call-sparks span:nth-child(1){left:12%;animation-delay:0s}
-.call-sparks span:nth-child(2){left:28%;animation-delay:1.2s}
-.call-sparks span:nth-child(3){left:46%;animation-delay:2.6s}
-.call-sparks span:nth-child(4){left:62%;animation-delay:.6s}
-.call-sparks span:nth-child(5){left:78%;animation-delay:3.4s}
-.call-sparks span:nth-child(6){left:90%;animation-delay:4.4s}
-@keyframes call-spark{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-340px) translateX(14px) scale(1.1);opacity:0}}
-
 .call-name { position: relative; z-index: 3; font-size: 20px; font-weight: 600; letter-spacing: 0.26em; color: var(--ink); text-align: center; margin-top: 2px; text-shadow: 0 0 20px rgba(0, 229, 255, 0.35); font-family:'Orbitron', sans-serif;}
 .call-transcript { position: relative; z-index: 3; width: 100%; max-width: 400px; height: 104px; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; overflow: hidden; padding: 0 8px; mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); }
 .call-bubble { padding: 8px 14px; border-radius: 12px; font-size: 13px; line-height: 1.4; max-width: 85%; word-wrap: break-word; opacity: 0; animation: call-bubble-in 0.35s ease-out forwards; }
@@ -272,27 +167,48 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 </head>
 <body>
 
-<!-- ПРЕЛОАДЕР -->
+<!-- ПРЕЛОАДЕР (БЕЛЫЙ КОТИК С ГОЛУБЫМИ ГЛАЗАМИ) -->
 <div id="preloader">
-    <div class="jelly-cute-container" id="jellyCute">
-        <div class="jelly-head">
-            <div class="jelly-blush left"></div>
-            <div class="jelly-blush right"></div>
-            <div class="jelly-eye left"></div>
-            <div class="jelly-eye right"></div>
-            <div class="jelly-mouth"></div>
-        </div>
-        <div class="jelly-tentacles">
-            <div class="jelly-tentacle"></div>
-            <div class="jelly-tentacle"></div>
-            <div class="jelly-tentacle"></div>
-            <div class="jelly-tentacle"></div>
-        </div>
+    <div class="kitty-container" id="kittyCute">
+        <svg viewBox="0 0 200 200">
+            <!-- Уши -->
+            <path d="M 40 80 L 20 15 L 80 50 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M 160 80 L 180 15 L 120 50 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M 45 70 L 30 30 L 72 50 Z" fill="#ff99bb"/>
+            <path d="M 155 70 L 170 30 L 128 50 Z" fill="#ff99bb"/>
+            <!-- Голова -->
+            <ellipse cx="100" cy="110" rx="75" ry="65" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+            <!-- Глаза (Голубые) -->
+            <g class="eyes-normal">
+                <ellipse cx="65" cy="105" rx="14" ry="20" fill="#00d4ff"/>
+                <ellipse cx="135" cy="105" rx="14" ry="20" fill="#00d4ff"/>
+                <ellipse cx="65" cy="105" rx="6" ry="10" fill="#0a0a0f"/>
+                <ellipse cx="135" cy="105" rx="6" ry="10" fill="#0a0a0f"/>
+                <circle cx="60" cy="98" r="5" fill="#ffffff"/>
+                <circle cx="68" cy="112" r="2" fill="#ffffff"/>
+                <circle cx="130" cy="98" r="5" fill="#ffffff"/>
+                <circle cx="138" cy="112" r="2" fill="#ffffff"/>
+            </g>
+            <!-- Щекотка (глаза) -->
+            <g class="eyes-ticklish" style="display: none;">
+                <path d="M 50 105 L 65 115 L 80 105" stroke="#00d4ff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M 120 105 L 135 115 L 150 105" stroke="#00d4ff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <!-- Румянец -->
+            <ellipse class="blush" cx="40" cy="130" rx="12" ry="7" fill="#ff99bb" opacity="0.6"/>
+            <ellipse class="blush" cx="160" cy="130" rx="12" ry="7" fill="#ff99bb" opacity="0.6"/>
+            <!-- Носик и ротик -->
+            <polygon points="96,122 104,122 100,127" fill="#ff99bb"/>
+            <path d="M 90 132 Q 95 138 100 130 Q 105 138 110 132" fill="none" stroke="#a0aec0" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Усы -->
+            <line x1="25" y1="115" x2="55" y2="120" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="25" y1="130" x2="55" y2="130" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="175" y1="115" x2="145" y2="120" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="175" y1="130" x2="145" y2="130" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
     </div>
 </div>
 
-<canvas id="fx"></canvas>
-<div class="rays"><i></i><i></i><i></i></div>
 <div class="app">
 <header>
   <svg class="ic" id="headerIcon" viewBox="0 0 36 36" aria-hidden="true">
@@ -335,47 +251,31 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <div class="scroll-area" id="scrollArea">
     <div class="stage" id="stage">
       <div class="hero theme-blue" id="hero">
-        <div class="sea-container">
-            <div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="sea-foam"></div>
-        </div>
-        
-        <svg id="jelly" viewBox="0 0 512 512" aria-label="Ink">
-          <defs>
-            <radialGradient id="bg1" cx="50%" cy="42%" r="62%">
-                <stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".95"/>
-                <stop offset=".28" stop-color="var(--mood-stop2)" stop-opacity=".88"/>
-                <stop offset=".62" stop-color="#00aaff" stop-opacity=".72"/>
-                <stop offset=".9" stop-color="#0044cc" stop-opacity=".55"/>
-                <stop offset="1" stop-color="#001155" stop-opacity=".4"/>
-            </radialGradient>
-            <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#001155" stop-opacity=".45"/></linearGradient>
-            <linearGradient id="tn" gradientUnits="userSpaceOnUse" x1="0" y1="262" x2="0" y2="510"><stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".9"/><stop offset=".6" stop-color="var(--mood-stop2)" stop-opacity=".5"/><stop offset="1" stop-color="#00aaff" stop-opacity="0"/></linearGradient>
-            <linearGradient id="ar" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="450"><stop offset="0" stop-color="var(--mood-stop1)" stop-opacity=".95"/><stop offset=".55" stop-color="var(--mood-stop2)" stop-opacity=".6"/><stop offset="1" stop-color="#00aaff" stop-opacity="0"/></linearGradient>
-            <filter id="b1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1"/></filter>
-            <filter id="b3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
-            <filter id="b12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
-            <filter id="fr" x="-40%" y="-20%" width="180%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".8"/></filter>
-            <clipPath id="bc"><path id="bp" d="M118 252C108 128 184 62 256 62S404 128 394 252C382 270 360 274 340 269C312 281 282 273 256 278C230 273 200 281 172 269C152 274 130 270 118 252Z"/></clipPath>
-          </defs>
-          <g id="tBack" fill="none" stroke="url(#tn)" stroke-linecap="round" filter="url(#b3)" opacity=".75"></g>
-          <g id="tFront" fill="none" stroke="url(#tn)" stroke-linecap="round"></g>
-          <g id="arms" fill="none" stroke="url(#ar)" stroke-linecap="round" filter="url(#fr)"></g>
-          <use href="#bp" fill="var(--mood-stop2)" opacity=".8" filter="url(#b12)"/>
-          <use href="#bp" fill="url(#bg1)"/>
-          <g clip-path="url(#bc)">
-            <rect x="100" y="50" width="310" height="240" fill="url(#sh)"/>
-            <g id="canals" fill="none" stroke="#FFF" stroke-opacity=".3" stroke-linecap="round"></g>
-            <ellipse cx="256" cy="180" rx="60" ry="50" fill="#FFFFFF" opacity=".15" filter="url(#b12)"/>
-            <g fill="#FFFFFF" fill-opacity=".2" stroke="#FFF" stroke-width="7" stroke-opacity=".85" filter="url(#b1)"><ellipse cx="256" cy="148" rx="19" ry="15"/><ellipse cx="256" cy="212" rx="19" ry="15"/><ellipse cx="222" cy="180" rx="17" ry="19"/><ellipse cx="290" cy="180" rx="17" ry="19"/></g>
-            <g id="spk" fill="#FFFFFF"></g>
-          </g>
-          <path d="M118 252C108 128 184 62 256 62S404 128 394 252" fill="none" stroke="#FFF" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round" filter="url(#b1)"/>
-          <path d="M118 252C130 270 152 274 172 269C200 281 230 273 256 278C282 273 312 281 340 269C360 274 382 270 394 252" fill="none" stroke="#FFF" stroke-opacity=".9" stroke-width="3" stroke-linecap="round"/>
-          <path d="M150 150C164 106 206 80 250 76" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="9" stroke-linecap="round" filter="url(#b1)"/>
-          <g id="marg" stroke="#FFF" stroke-linecap="round" fill="none"></g>
+        <!-- КОТИК НА ГЛАВНОМ ЭКРАНЕ -->
+        <svg id="kitten" viewBox="0 0 200 200" aria-label="Ink">
+            <path d="M 40 80 L 20 15 L 80 50 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M 160 80 L 180 15 L 120 50 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M 45 70 L 30 30 L 72 50 Z" fill="#ff99bb"/>
+            <path d="M 155 70 L 170 30 L 128 50 Z" fill="#ff99bb"/>
+            <ellipse cx="100" cy="110" rx="75" ry="65" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+            <ellipse cx="65" cy="105" rx="14" ry="20" fill="#00d4ff"/>
+            <ellipse cx="135" cy="105" rx="14" ry="20" fill="#00d4ff"/>
+            <ellipse cx="65" cy="105" rx="6" ry="10" fill="#0a0a0f"/>
+            <ellipse cx="135" cy="105" rx="6" ry="10" fill="#0a0a0f"/>
+            <circle cx="60" cy="98" r="5" fill="#ffffff"/>
+            <circle cx="68" cy="112" r="2" fill="#ffffff"/>
+            <circle cx="130" cy="98" r="5" fill="#ffffff"/>
+            <circle cx="138" cy="112" r="2" fill="#ffffff"/>
+            <ellipse cx="40" cy="130" rx="12" ry="7" fill="#ff99bb" opacity="0.6"/>
+            <ellipse cx="160" cy="130" rx="12" ry="7" fill="#ff99bb" opacity="0.6"/>
+            <polygon points="96,122 104,122 100,127" fill="#ff99bb"/>
+            <path d="M 90 132 Q 95 138 100 130 Q 105 138 110 132" fill="none" stroke="#a0aec0" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="25" y1="115" x2="55" y2="120" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="25" y1="130" x2="55" y2="130" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="175" y1="115" x2="145" y2="120" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="175" y1="130" x2="145" y2="130" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
         </svg>
       </div>
-      <svg id="tent" aria-hidden="true"></svg>
       <div class="grid"><div class="col" id="cl"></div><div class="col r" id="cr"></div></div>
     </div>
 
@@ -399,12 +299,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 </div>
 </div>
 
-<div class="ctx-menu" id="ctxMenu">
-  <button id="ctxCopy">📋 Копировать</button>
-  <button id="ctxSpeak">🗣 Озвучить</button>
-  <button id="ctxRegen">🔄 Пересоздать</button>
-</div>
-
 <div class="call-overlay" id="callOverlay" role="dialog" aria-label="Голосовой звонок">
   <div class="call-status" id="callStatus">Соединение…</div>
   <div class="call-avatar-wrapper" id="callAvatarWrapper">
@@ -414,10 +308,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     <div class="call-avatar-container">
       <img id="callAvatarImg" class="call-avatar-bg" src="" alt="Avatar">
       <video id="callAvatarVideo" class="call-avatar-video" muted playsinline loop autoplay preload="auto"></video>
-      
-      <svg id="svg-mouth-overlay" class="call-avatar-mouth-overlay" viewBox="0 0 100 50">
-        <ellipse id="svg-mouth" cx="50" cy="25" rx="30" ry="4" fill="#111" />
-      </svg>
     </div>
 
     <div class="call-shine"></div>
@@ -433,48 +323,44 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 </div>
 
 <script>
-// ==========================================
-// ============ ПРЕЛОАДЕР И ЗВУК ============
-// ==========================================
 function playChime() {
     try {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         if (!AudioContext) return;
         const ctx = new AudioContext();
-        
         const playNote = (freq, startTime, duration) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(freq, startTime);
-            
             gain.gain.setValueAtTime(0, startTime);
             gain.gain.linearRampToValueAtTime(0.1, startTime + 0.05);
             gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-            
             osc.connect(gain);
             gain.connect(ctx.destination);
-            
             osc.start(startTime);
             osc.stop(startTime + duration);
         };
-        
         playNote(1046.50, ctx.currentTime, 0.4); 
         playNote(1318.51, ctx.currentTime + 0.15, 0.6); 
     } catch (e) { console.log("Audio error", e); }
 }
 
 let preloaderTriggered = false;
-
 function triggerTicklishAndClose() {
     if (preloaderTriggered) return;
     preloaderTriggered = true;
-    
     playChime();
     
-    const jelly = document.getElementById('jellyCute');
-    if (jelly) {
-        jelly.classList.add('ticklish'); 
+    const kitty = document.getElementById('kittyCute');
+    if (kitty) {
+        kitty.classList.add('ticklish'); 
+        const eyesNormal = kitty.querySelector('.eyes-normal');
+        const eyesTicklish = kitty.querySelector('.eyes-ticklish');
+        const blushes = kitty.querySelectorAll('.blush');
+        if(eyesNormal) eyesNormal.style.display = 'none';
+        if(eyesTicklish) eyesTicklish.style.display = 'block';
+        blushes.forEach(b => { b.setAttribute('opacity', '1'); b.setAttribute('rx', '15'); });
     }
     
     setTimeout(() => {
@@ -485,58 +371,36 @@ function triggerTicklishAndClose() {
         }
     }, 1200); 
 }
-
 window.addEventListener('load', () => {
     setTimeout(() => {
-        if(!preloaderTriggered) {
-            triggerTicklishAndClose();
-        }
+        if(!preloaderTriggered) triggerTicklishAndClose();
     }, 2500); 
 });
-
 document.getElementById('preloader').addEventListener('click', triggerTicklishAndClose);
 
-
-// ==========================================
-// ============ ОСНОВНЫЕ ФУНКЦИИ ============
-// ==========================================
 const $ = s => document.querySelector(s);
 const chat = $("#chat"), inp = $("#inp"), micBtn = $("#micBtn"), sendBtn = $("#sendBtn");
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-let isSending = false;
-let speakOn = false;
-let drawOn = false;
-let isIncognito = false;
+let isSending = false, speakOn = false, drawOn = false, isIncognito = false;
 let currentPersona = "default";
 let sessionId = localStorage.getItem('ink_session_id') || "sess-" + Date.now();
 localStorage.setItem('ink_session_id', sessionId);
 
-let listening = false;
-let rec = null;
-let currentAudio = null; 
+let listening = false, rec = null, currentAudio = null; 
 
 function add(text, who, imageBase64 = null) {
     const d = document.createElement("div");
     d.className = "msg " + who;
-    
     if (imageBase64) {
         const img = document.createElement("img");
-        img.src = imageBase64;
-        img.className = "gen";
-        img.style.maxWidth = "200px";
-        img.style.borderRadius = "8px";
+        img.src = imageBase64; img.className = "gen"; img.style.maxWidth = "200px"; img.style.borderRadius = "8px";
         d.appendChild(img);
         if (text) {
             const txt = document.createElement("div");
-            txt.textContent = text;
-            txt.style.marginTop = "6px";
-            d.appendChild(txt);
+            txt.textContent = text; txt.style.marginTop = "6px"; d.appendChild(txt);
         }
-    } else {
-        d.textContent = text;
-    }
-    
+    } else { d.textContent = text; }
     chat.appendChild(d);
     d.scrollIntoView({behavior:"smooth", block:"end"});
     return d;
@@ -544,17 +408,9 @@ function add(text, who, imageBase64 = null) {
 
 async function askModel(text, imageBase64 = null) {
     try {
-        const payload = {
-            messages: [{role: "user", content: text}], 
-            session_id: sessionId, 
-            persona: currentPersona
-        };
+        const payload = { messages: [{role: "user", content: text}], session_id: sessionId, persona: currentPersona };
         if (imageBase64) payload.image = imageBase64;
-
-        const res = await fetch('/api/chat', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(payload)
-        });
+        const res = await fetch('/api/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
         const data = await res.json();
         return data.reply || "Ошибка";
     } catch(e) { return "Ошибка сети"; }
@@ -564,69 +420,47 @@ async function send(text, imageBase64 = null) {
     text = (text || inp.value).trim();
     if((!text && !imageBase64) || isSending) return;
     isSending = true;
-    
     add(text, "me", imageBase64);
     inp.value = ""; inp.style.height = '40px';
     sendBtn.style.display = 'none'; micBtn.style.display = 'grid';
-    
     const t = document.createElement("div");
     t.className = "msg bot typing"; t.innerHTML = "<s></s><s></s><s></s>";
     chat.appendChild(t); t.scrollIntoView({behavior:"smooth", block:"end"});
-    
     const reply = await askModel(text, imageBase64);
-    t.remove();
-    add(reply, "bot");
-    
+    t.remove(); add(reply, "bot");
     if (speakOn) say(reply);
     isSending = false;
 }
 
 async function say(text) {
     try {
-        if (currentAudio) {
-            currentAudio.pause();
-            currentAudio = null;
-        }
-
-        const res = await fetch('/api/tts', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({text: text})
-        });
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+        const res = await fetch('/api/tts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: text}) });
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         currentAudio = new Audio(url);
-        
         currentAudio.onended = () => { URL.revokeObjectURL(url); currentAudio = null; };
-        
         currentAudio.play();
     } catch(e) { console.log("TTS error", e); }
 }
 
 inp.addEventListener("input", function() {
-    this.style.height = 'auto';
-    this.style.height = (this.scrollHeight) + 'px';
+    this.style.height = 'auto'; this.style.height = (this.scrollHeight) + 'px';
     const has = this.value.trim().length > 0;
     sendBtn.style.display = has ? "grid" : "none";
     micBtn.style.display = has ? "none" : "grid";
 });
 
-inp.addEventListener("keydown", e => { 
-    if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(inp.value); }
-});
-
+inp.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(inp.value); } });
 sendBtn.onclick = () => send();
 $("#tSpeak").onclick = () => { speakOn = !speakOn; $("#tSpeak").classList.toggle("on", speakOn); };
 $("#tDraw").onclick = () => { drawOn = !drawOn; $("#tDraw").classList.toggle("on", drawOn); };
-
 $("#cam").onclick = () => $("#file").click();
 $("#file").onchange = function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+    const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = function(event) {
-        const base64 = event.target.result;
-        send("Вот картинка", base64); 
-        $("#file").value = ""; 
+        send("Вот картинка", event.target.result); $("#file").value = ""; 
     };
     reader.readAsDataURL(file);
 };
@@ -645,60 +479,27 @@ micBtn.onclick = () => {
 
 $("#menuBtn").onclick = () => $("#dropdownMenu").classList.toggle("show");
 document.addEventListener("click", (e) => {
-    if (!e.target.closest('#menuBtn') && !e.target.closest('#dropdownMenu')) {
-        $("#dropdownMenu").classList.remove("show");
-    }
+    if (!e.target.closest('#menuBtn') && !e.target.closest('#dropdownMenu')) $("#dropdownMenu").classList.remove("show");
 });
 
 $("#incogBtn").onclick = () => {
-    isIncognito = !isIncognito;
-    $("#incogBtn").classList.toggle("active", isIncognito);
-    if (isIncognito) {
-        sessionId = "incog-" + Date.now();
-        localStorage.setItem('ink_session_id', sessionId);
-    } else {
-        sessionId = "sess-" + Date.now();
-        localStorage.setItem('ink_session_id', sessionId);
-    }
+    isIncognito = !isIncognito; $("#incogBtn").classList.toggle("active", isIncognito);
+    sessionId = (isIncognito ? "incog-" : "sess-") + Date.now();
+    localStorage.setItem('ink_session_id', sessionId);
     $("#st").textContent = isIncognito ? "Инкогнито" : "Готов слушать";
 };
 
 $("#themeOrange").onclick = () => { document.getElementById("hero").className = "hero theme-blue"; };
 $("#themeBlue").onclick = () => { document.getElementById("hero").className = "hero mood-sad"; };
 $("#themeGreen").onclick = () => { document.getElementById("hero").className = "hero theme-green"; };
+$("#personaSelect").onchange = (e) => { currentPersona = e.target.value; };
+$("#clr").onclick = () => { chat.innerHTML = ""; sessionId = "sess-" + Date.now(); localStorage.setItem('ink_session_id', sessionId); };
 
-$("#personaSelect").onchange = (e) => {
-    currentPersona = e.target.value;
-};
-
-$("#clr").onclick = () => {
-    chat.innerHTML = "";
-    sessionId = "sess-" + Date.now();
-    localStorage.setItem('ink_session_id', sessionId);
-};
-
-// ==========================================
-// ============ ГОЛОСОВОЙ ЗВОНОК ============
-// ==========================================
 const VoiceCall = {
     active: false, state: 'idle', recognition: null, isRecognizing: false, _noSpeechCount: 0, _stopRequested: false, _restartTimer: null, _lastOutfit: null,
     callSessionId: null, 
-    OUTFITS: [
-        '1.gif',
-        '1000013820-trimmed.mp4',
-        '1000013839-trimmed.mp4',
-        '1000012838-trimmed.mp4',
-        '1000012861-trimmed.mp4',
-        '1000013758-trimmed.mp4'
-    ],
-    GLOWS: {
-        '1.gif': '#00E5FF',
-        '1000013820-trimmed.mp4': '#B026FF',
-        '1000013839-trimmed.mp4': '#00E5FF',
-        '1000012838-trimmed.mp4': '#ff3333',
-        '1000012861-trimmed.mp4': '#ff6a00',
-        '1000013758-trimmed.mp4': '#ffb0c8'
-    },
+    OUTFITS: ['1.gif', '1000013820-trimmed.mp4', '1000013839-trimmed.mp4', '1000012838-trimmed.mp4', '1000012861-trimmed.mp4', '1000013758-trimmed.mp4'],
+    GLOWS: { '1.gif': '#00E5FF', '1000013820-trimmed.mp4': '#B026FF', '1000013839-trimmed.mp4': '#00E5FF', '1000012838-trimmed.mp4': '#ff3333', '1000012861-trimmed.mp4': '#ff6a00', '1000013758-trimmed.mp4': '#ffb0c8' },
     overlay: null, avatarImg: null, avatarVideo: null, avatarWrapper: null, statusEl: null, transcriptEl: null,
 
     init() {
@@ -712,37 +513,19 @@ const VoiceCall = {
 
     changeOutfit() {
         const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
-        
-        if (randomOutfit === this._lastOutfit && this.OUTFITS.length > 1) {
-            return this.changeOutfit();
-        }
+        if (randomOutfit === this._lastOutfit && this.OUTFITS.length > 1) return this.changeOutfit();
         this._lastOutfit = randomOutfit;
         const mediaPath = '/static/images/' + randomOutfit;
         const container = this.avatarImg.parentElement; 
-
-        container.style.transition = 'opacity 0.3s ease';
-        container.style.opacity = '0';
-
+        container.style.transition = 'opacity 0.3s ease'; container.style.opacity = '0';
         setTimeout(() => {
             if (randomOutfit.endsWith('.mp4')) {
-                this.avatarImg.style.display = 'none';
-                this.avatarVideo.style.display = 'block';
-                this.avatarVideo.src = mediaPath;
-                
-                this.avatarVideo.onloadeddata = () => {
-                    this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e));
-                    container.style.opacity = '1'; 
-                };
+                this.avatarImg.style.display = 'none'; this.avatarVideo.style.display = 'block'; this.avatarVideo.src = mediaPath;
+                this.avatarVideo.onloadeddata = () => { this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e)); container.style.opacity = '1'; };
                 this.avatarVideo.onerror = () => { container.style.opacity = '1'; };
             } else {
-                this.avatarVideo.style.display = 'none';
-                this.avatarVideo.pause(); 
-                this.avatarImg.style.display = 'block';
-                this.avatarImg.src = mediaPath;
-                
-                this.avatarImg.onload = () => {
-                    container.style.opacity = '1'; 
-                };
+                this.avatarVideo.style.display = 'none'; this.avatarVideo.pause(); this.avatarImg.style.display = 'block'; this.avatarImg.src = mediaPath;
+                this.avatarImg.onload = () => { container.style.opacity = '1'; };
                 this.avatarImg.onerror = () => { container.style.opacity = '1'; };
             }
             this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#00E5FF');
@@ -752,24 +535,16 @@ const VoiceCall = {
     start() {
         if (this.active) return;
         if (!SR) { alert("Звонки не поддерживаются."); return; }
-        
         if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-
         this.active = true; this._stopRequested = false; this._noSpeechCount = 0;
         this.callSessionId = "call-" + Date.now(); 
-        
-        this.changeOutfit(); 
-        this.transcriptEl.innerHTML = ''; 
-        this.overlay.classList.add('active');
-        this.startListening();
+        this.changeOutfit(); this.transcriptEl.innerHTML = ''; this.overlay.classList.add('active'); this.startListening();
     },
 
     stop() {
         this.active = false; this._stopRequested = true;
         clearTimeout(this._restartTimer); this.stopListening();
-        this.overlay.classList.remove('active'); 
-        this.avatarVideo.pause(); 
-        
+        this.overlay.classList.remove('active'); this.avatarVideo.pause(); 
         if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     },
 
@@ -792,10 +567,7 @@ const VoiceCall = {
                 const text = (e.results[0] && e.results[0][0] && e.results[0][0].transcript || '').trim();
                 if (text && this.active && !this._stopRequested) { this._noSpeechCount = 0; this.handleUserMessage(text); }
             };
-            recog.onerror = () => { 
-                this.isRecognizing = false; 
-                if (this.active && !this._stopRequested && this.state === 'listening') this.setState('idle');
-            };
+            recog.onerror = () => { this.isRecognizing = false; if (this.active && !this._stopRequested && this.state === 'listening') this.setState('idle'); };
             recog.onend = () => {
                 this.isRecognizing = false; if (!this.active || this._stopRequested) return; if (this.state !== 'listening') return;
                 clearTimeout(this._restartTimer);
@@ -804,24 +576,18 @@ const VoiceCall = {
                 }
             };
             recog.start();
-        } catch (err) {
-            if (this.active) { setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 500); }
-        }
+        } catch (err) { if (this.active) setTimeout(() => { if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening(); }, 500); }
     },
 
     stopListening() { this.isRecognizing = false; if (this.recognition) { try { this.recognition.abort(); } catch (e) {} this.recognition = null; } },
     
     async handleUserMessage(text) {
-        this.stopListening(); this.setState('thinking'); this.addBubble('user', text);
-        
-        this.changeOutfit(); 
-
+        this.stopListening(); this.setState('thinking'); this.addBubble('user', text); this.changeOutfit(); 
         try {
             const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: text }], session_id: this.callSessionId, persona: currentPersona }) });
             if (!response.ok) throw new Error('Chat failed');
             const data = await response.json(); if (!this.active || this._stopRequested) return;
-            const reply = data.reply || '…'; this.addBubble('bot', reply);
-            await this.speak(reply);
+            const reply = data.reply || '…'; this.addBubble('bot', reply); await this.speak(reply);
         } catch (err) {
             if (this.active && !this._stopRequested) { this.addBubble('system', 'Ошибка ответа.'); this.setState('listening'); this.startListening(); }
         }
@@ -844,13 +610,8 @@ const VoiceCall = {
             .then(r => r.blob())
             .then(blob => {
                 if (!this.active || this._stopRequested) { finish(); return; }
-                const url = URL.createObjectURL(blob); 
-                currentAudio = new Audio(url);
-                currentAudio.onended = () => {
-                    URL.revokeObjectURL(url);
-                    currentAudio = null;
-                    finish();
-                };
+                const url = URL.createObjectURL(blob); currentAudio = new Audio(url);
+                currentAudio.onended = () => { URL.revokeObjectURL(url); currentAudio = null; finish(); };
                 currentAudio.play().catch(finish);
             }).catch(err => { finish(); });
         });
@@ -866,7 +627,6 @@ const VoiceCall = {
 VoiceCall.init();
 document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
 document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
-
 </script>
 </body>
 </html>
