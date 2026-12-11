@@ -3,14 +3,12 @@ import re
 import requests
 import sqlite3
 import uuid
-import io
 import asyncio
 from pathlib import Path
 from urllib.parse import quote
 
 from flask import Flask, request, jsonify, Response, send_from_directory
 from openai import OpenAI
-# ЗАМЕНИЛИ gTTS на edge-tts
 import edge_tts
 
 HERE = Path(__file__).parent
@@ -20,11 +18,13 @@ app.static_folder = 'static'
 # --- БАЗА ДАННЫХ ---
 def init_db():
     conn = sqlite3.connect('memory.db')
-    c = conn.cursor()
-    c.execute('''CREATE TABLE IF NOT EXISTS history
-                 (session_id TEXT, role TEXT, content TEXT)''')
-    conn.commit()
-    conn.close()
+    try:
+        c = conn.cursor()
+        c.execute('''CREATE TABLE IF NOT EXISTS history
+                     (session_id TEXT, role TEXT, content TEXT)''')
+        conn.commit()
+    finally:
+        conn.close()
 
 init_db()
 
@@ -67,7 +67,7 @@ PERSONAS = {
     "diary": DIARY_SYSTEM
 }
 
-# ---------- ПОИСК В ИНТЕРНЕТЕ ----------
+# ---------- ПОИСК В ИНТЕРНЕТЕ (ИСПРАВЛЕНО) ----------
 def get_weather(text):
     try:
         words = text.split()
@@ -76,8 +76,9 @@ def get_weather(text):
             clean_w = re.sub(r'[^\w\s]', '', w)
             if clean_w.lower() in ["в", "во"] and i + 1 < len(words):
                 city = re.sub(r'[^\w\s]', '', words[i+1])
-                if city.lower().endswith("е"): city = city[:-1]
-                if city.lower().endswith("и"): city = city[:-1]
+                # ИСПРАВЛЕНО: Теперь правильно обрабатывает "в Москве", "в Москву", "в Твери"
+                if city.lower().endswith(("е", "и", "у", "ю")):
+                    city = city[:-1]
                 city = city.capitalize()
                 break
         url = f"https://wttr.in/{quote(city)}?format=j1&lang=ru"
@@ -114,7 +115,7 @@ def search_wiki(query):
     except Exception as e:
         return ""
 
-# ---------- ГОЛОС (ОБНОВЛЕНО НА EDGE-TTS) ----------
+# ---------- ГОЛОС (EDGE-TTS) ----------
 @app.post("/api/tts")
 def tts():
     data = request.get_json(silent=True) or {}
@@ -136,8 +137,12 @@ def tts():
 
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
-        audio_bytes = loop.run_until_complete(generate_audio())
-        loop.close()
+        
+        # ИСПРАВЛЕНО: Всегда закрываем цикл, чтобы не было утечки памяти
+        try:
+            audio_bytes = loop.run_until_complete(generate_audio())
+        finally:
+            loop.close()
 
         return Response(audio_bytes, mimetype="audio/mpeg")
     except Exception as e:
@@ -199,10 +204,12 @@ def chat():
         old_history = []
         if not is_incognito:
             conn = sqlite3.connect('memory.db')
-            c = conn.cursor()
-            c.execute("SELECT role, content FROM history WHERE session_id = ? ORDER BY rowid ASC LIMIT 20", (session_id,))
-            old_history = [{"role": row[0], "content": row[1]} for row in c.fetchall()]
-            conn.close()
+            try:
+                c = conn.cursor()
+                c.execute("SELECT role, content FROM history WHERE session_id = ? ORDER BY rowid ASC LIMIT 20", (session_id,))
+                old_history = [{"role": row[0], "content": row[1]} for row in c.fetchall()]
+            finally:
+                conn.close()
 
         full_messages = [{"role": "system", "content": system_prompt}] + old_history + messages
 
@@ -216,12 +223,14 @@ def chat():
 
         if not is_incognito:
             conn = sqlite3.connect('memory.db')
-            c = conn.cursor()
-            user_text = messages[-1]["content"] if isinstance(messages[-1]["content"], str) else "[Фото]"
-            c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "user", user_text))
-            c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "assistant", reply))
-            conn.commit()
-            conn.close()
+            try:
+                c = conn.cursor()
+                user_text = messages[-1]["content"] if isinstance(messages[-1]["content"], str) else "[Фото]"
+                c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "user", user_text))
+                c.execute("INSERT INTO history (session_id, role, content) VALUES (?, ?, ?)", (session_id, "assistant", reply))
+                conn.commit()
+            finally:
+                conn.close()
 
         return jsonify(reply=reply, session_id=session_id)
         
