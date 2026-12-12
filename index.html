@@ -175,26 +175,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
       <div class="hero-wrapper">
           <div class="character-container" id="character-container">
               <div class="breathing-wrapper">
-                  <!-- Котик в чате -->
-                  <svg viewBox="0 0 200 200" class="character-img" style="width: 100%; height: 100%;">
-                      <path d="M 40 80 L 20 15 L 80 50 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
-                      <path d="M 160 80 L 180 15 L 120 50 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
-                      <path d="M 45 70 L 30 30 L 72 50 Z" fill="#ff99bb"/>
-                      <path d="M 155 70 L 170 30 L 128 50 Z" fill="#ff99bb"/>
-                      <ellipse cx="100" cy="110" rx="75" ry="65" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
-                      <ellipse cx="65" cy="105" rx="14" ry="20" fill="#B026FF"/>
-                      <ellipse cx="135" cy="105" rx="14" ry="20" fill="#B026FF"/>
-                      <ellipse cx="65" cy="105" rx="6" ry="10" fill="#0a0a0f"/>
-                      <ellipse cx="135" cy="105" rx="6" ry="10" fill="#0a0a0f"/>
-                      <circle cx="60" cy="98" r="5" fill="#ffffff"/>
-                      <circle cx="68" cy="112" r="2" fill="#ffffff"/>
-                      <circle cx="130" cy="98" r="5" fill="#ffffff"/>
-                      <circle cx="138" cy="112" r="2" fill="#ffffff"/>
-                      <ellipse cx="40" cy="130" rx="12" ry="7" fill="#ff99bb" opacity="0.6"/>
-                      <ellipse cx="160" cy="130" rx="12" ry="7" fill="#ff99bb" opacity="0.6"/>
-                      <polygon points="96,122 104,122 100,127" fill="#ff99bb"/>
-                      <path d="M 90 132 Q 95 138 100 130 Q 105 138 110 132" fill="none" stroke="#a0aec0" stroke-width="2.5" stroke-linecap="round"/>
-                  </svg>
+                  <!-- ЗДЕСЬ БУДЕТ ТВОЙ КОТИК -->
+                  <img src="static/images/cat.png" alt="Ink Cat" class="character-img" id="character-img">
               </div>
           </div>
       </div>
@@ -231,7 +213,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     <div class="call-glow"></div>
     <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="call-avatar-container" id="call3DContainer">
-      <!-- Сюда будет вставлена 3D-модель для звонка -->
+      <!-- Сюда вставляется 3D -->
     </div>
     <div class="call-soundwaves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   </div>
@@ -393,29 +375,8 @@ const VoiceCall = {
     },
 
     changeOutfit() {
+        // Для 3D-модели смена одежды не работает так же, поэтому просто меняем цвет свечения
         const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
-        if (randomOutfit === this._lastOutfit && this.OUTFITS.length > 1) return this.changeOutfit();
-        this._lastOutfit = randomOutfit;
-        const mediaPath = '/static/images/' + randomOutfit;
-        const container = this.avatarImg.parentElement; 
-        
-        if (randomOutfit.endsWith('.mp4')) {
-            this.avatarImg.style.display = 'none'; 
-            this.avatarVideo.style.display = 'block'; 
-            this.avatarVideo.onloadeddata = () => { 
-                this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e)); 
-                container.style.opacity = '1'; 
-            };
-            this.avatarVideo.onerror = () => { container.style.opacity = '1'; };
-            this.avatarVideo.src = mediaPath;
-        } else {
-            this.avatarVideo.style.display = 'none'; 
-            this.avatarVideo.pause(); 
-            this.avatarImg.style.display = 'block'; 
-            this.avatarImg.onload = () => { container.style.opacity = '1'; };
-            this.avatarImg.onerror = () => { container.style.opacity = '1'; };
-            this.avatarImg.src = mediaPath;
-        }
         this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#00E5FF');
     },
 
@@ -431,7 +392,7 @@ const VoiceCall = {
     stop() {
         this.active = false; this._stopRequested = true;
         clearTimeout(this._restartTimer); this.stopListening();
-        this.overlay.classList.remove('active'); this.avatarVideo.pause(); 
+        this.overlay.classList.remove('active'); 
         if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     },
 
@@ -469,7 +430,7 @@ const VoiceCall = {
     stopListening() { this.isRecognizing = false; if (this.recognition) { try { this.recognition.abort(); } catch (e) {} this.recognition = null; } },
     
     async handleUserMessage(text) {
-        this.stopListening(); this.setState('thinking'); this.addBubble('user', text); this.changeOutfit(); 
+        this.stopListening(); this.setState('thinking'); this.addBubble('user', text); 
         try {
             const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: text }], session_id: this.callSessionId, persona: currentPersona }) });
             if (!response.ok) throw new Error('Chat failed');
@@ -517,7 +478,7 @@ document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preve
 
 // ============ 3D МОДЕЛЬ ДЛЯ ЗВОНКА ============
 let callScene, callCamera, callRenderer, callModel, callControls, clock;
-let morphTargets = []; // Для липсинка (если есть)
+let morphTargets = []; 
 
 document.addEventListener("DOMContentLoaded", () => {
     const container = document.getElementById("call3DContainer");
@@ -534,7 +495,7 @@ document.addEventListener("DOMContentLoaded", () => {
     callRenderer.domElement.style.height = '100%';
     container.appendChild(callRenderer.domElement);
 
-    // Свет для модели в звонке
+    // Свет
     const ambientLight = new THREE.AmbientLight(0xffffff, 2.5);
     callScene.add(ambientLight);
 
@@ -550,7 +511,7 @@ document.addEventListener("DOMContentLoaded", () => {
     lightPurple.position.set(-5, 5, -5);
     callScene.add(lightPurple);
 
-    // Вращение пальцем
+    // Управление пальцем
     callControls = new THREE.OrbitControls(callCamera, callRenderer.domElement);
     callControls.enableDamping = true;
     callControls.dampingFactor = 0.05;
@@ -565,7 +526,6 @@ document.addEventListener("DOMContentLoaded", () => {
     loader.load('/static/images/ink_model.glb', function (gltf) {
         callModel = gltf.scene;
         
-        // Красим модель (раз нет UV-карты)
         callModel.traverse((child) => {
             if (child.isMesh) {
                 child.material = new THREE.MeshStandardMaterial({
@@ -576,7 +536,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     emissiveIntensity: 0.8 
                 });
 
-                // Ищем морфы для липсинка (открытие рта)
                 if (child.morphTargetDictionary) {
                     for (let key in child.morphTargetDictionary) {
                         if (key.toLowerCase().includes('mouth') || key.toLowerCase().includes('jaw')) {
@@ -591,7 +550,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-        // Центрируем
         const box = new THREE.Box3().setFromObject(callModel);
         const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new THREE.Vector3());
@@ -609,11 +567,9 @@ document.addEventListener("DOMContentLoaded", () => {
         requestAnimationFrame(animate);
         const delta = clock.getDelta();
         
-        // Анимация липсинка (если есть морфы)
         if (morphTargets.length > 0 && currentAudio && !currentAudio.paused) {
-            // Простая симуляция открытия рта в такт
             const t = performance.now() * 0.01;
-            const mouthOpenValue = (Math.sin(t) * 0.5 + 0.5) * 0.8; // Значение от 0 до 0.8
+            const mouthOpenValue = (Math.sin(t) * 0.5 + 0.5) * 0.8; 
             
             morphTargets.forEach(mt => {
                 mt.mesh.morphTargetInfluences[mt.index] = mouthOpenValue;
