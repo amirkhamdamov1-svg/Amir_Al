@@ -47,8 +47,8 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 500; letter-
 .dropdown-menu select { background: var(--bg-glass); border: 1px solid var(--line); margin-bottom: 4px; }
 .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; padding-bottom: 10px; }
 .stage { position: relative; margin: 0 auto; max-width: 320px; width: 100%; flex-shrink: 0; padding: 10px 0 20px; display: flex; justify-content: center; }
-.hero-wrapper { position: relative; width: 240px; height: 240px; border-radius: 50%; display: flex; justify-content: center; align-items: center; background: radial-gradient(circle, rgba(176,38,255,0.15) 0%, transparent 70%); border: 1px solid rgba(176, 38, 255, 0.2); box-shadow: inset 0 0 40px rgba(176,38,255,0.1), 0 0 30px rgba(176,38,255,0.1); overflow: hidden; }
-.character-container { perspective: 1000px; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+.hero-wrapper { position: relative; width: 240px; height: 240px; border-radius: 50%; display: flex; justify-content: center; align-items: center; background: radial-gradient(circle, rgba(176,38,255,0.15) 0%, transparent 70%); border: 1px solid rgba(176, 38, 255, 0.2); box-shadow: inset 0 0 40px rgba(176,38,255,0.1), 0 0 30px rgba(176,38,255,0.1); }
+.character-container { perspective: 1000px; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; border-radius: 50%; overflow: hidden; }
 .breathing-wrapper { animation: floatBreath 4s ease-in-out infinite; transform-style: preserve-3d; will-change: transform; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
 .character-img { max-width: 100%; height: 100%; object-fit: contain; transition: transform 0.1s ease-out; will-change: transform; transform-origin: center; }
 @keyframes floatBreath { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
@@ -91,7 +91,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-avatar-wrapper { position: relative; z-index: 2; width: min(80vw, 340px); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; margin: 4px 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.8); border: 1px solid var(--line); }
 .call-glow { position: absolute; inset: -8% -15% -20% -15%; border-radius: 50%; background: radial-gradient(circle, var(--glow-color, #00E5FF) 0%, transparent 62%); filter: blur(50px); opacity: 0.5; animation: call-glow-pulse 3.4s ease-in-out infinite; pointer-events: none; transition: background 0.7s ease; z-index: 1; }
 @keyframes call-glow-pulse { 0%, 100% { transform: scale(1); opacity: 0.42; } 50% { transform: scale(1.12); opacity: 0.68; } }
-.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: transparent; }
+.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: #000; transition: opacity 0.3s ease; }
 .call-avatar-bg { width: 100%; height: 100%; object-fit: cover; animation: img-breathe 6s ease-in-out infinite; display: none; }
 .call-avatar-video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: 3; display: none; }
 @keyframes img-breathe { 0%,100% { transform: scale(1.02) translate(0,0) rotate(0deg); } 25% { transform: scale(1.035) translate(-3px,-3px) rotate(-.4deg); } 50% { transform: scale(1.05) translate(0,-5px) rotate(0deg); } 75% { transform: scale(1.035) translate(3px,-3px) rotate(.4deg); } }
@@ -175,8 +175,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
       <div class="hero-wrapper">
           <div class="character-container" id="character-container">
               <div class="breathing-wrapper">
-                  <!-- ЗДЕСЬ БУДЕТ ТВОЙ КОТИК -->
-                  <img src="static/images/cat.png" alt="Ink Cat" class="character-img" id="character-img">
+                  <!-- Картинка девушки (как было изначально) -->
+                  <img src="static/images/ink_3d.png" alt="Ink AI" class="character-img" id="character-img">
               </div>
           </div>
       </div>
@@ -206,14 +206,17 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
   </div>
   <input type="file" id="file" accept="image/*" hidden>
 </div>
-</div><!-- ЗВОНОК -->
+</div>
+
+<!-- ЗВОНОК -->
 <div class="call-overlay" id="callOverlay" role="dialog" aria-label="Голосовой звонок">
   <div class="call-status" id="callStatus">Соединение…</div>
   <div class="call-avatar-wrapper" id="callAvatarWrapper">
     <div class="call-glow"></div>
     <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="call-avatar-container" id="call3DContainer">
-      <!-- Сюда вставляется 3D -->
+    <div class="call-avatar-container">
+      <img id="callAvatarImg" class="call-avatar-bg" src="" alt="Avatar">
+      <video id="callAvatarVideo" class="call-avatar-video" muted playsinline loop autoplay preload="auto"></video>
     </div>
     <div class="call-soundwaves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   </div>
@@ -223,13 +226,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .4-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
     Завершить звонок
   </button>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-
-<script>
+</div><script>
 // Прелоадер
 window.addEventListener('load', () => {
     setTimeout(() => {
@@ -375,8 +372,29 @@ const VoiceCall = {
     },
 
     changeOutfit() {
-        // Для 3D-модели смена одежды не работает так же, поэтому просто меняем цвет свечения
         const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
+        if (randomOutfit === this._lastOutfit && this.OUTFITS.length > 1) return this.changeOutfit();
+        this._lastOutfit = randomOutfit;
+        const mediaPath = '/static/images/' + randomOutfit;
+        const container = this.avatarImg.parentElement; 
+        
+        if (randomOutfit.endsWith('.mp4')) {
+            this.avatarImg.style.display = 'none'; 
+            this.avatarVideo.style.display = 'block'; 
+            this.avatarVideo.onloadeddata = () => { 
+                this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e)); 
+                container.style.opacity = '1'; 
+            };
+            this.avatarVideo.onerror = () => { container.style.opacity = '1'; };
+            this.avatarVideo.src = mediaPath;
+        } else {
+            this.avatarVideo.style.display = 'none'; 
+            this.avatarVideo.pause(); 
+            this.avatarImg.style.display = 'block'; 
+            this.avatarImg.onload = () => { container.style.opacity = '1'; };
+            this.avatarImg.onerror = () => { container.style.opacity = '1'; };
+            this.avatarImg.src = mediaPath;
+        }
         this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#00E5FF');
     },
 
@@ -392,7 +410,7 @@ const VoiceCall = {
     stop() {
         this.active = false; this._stopRequested = true;
         clearTimeout(this._restartTimer); this.stopListening();
-        this.overlay.classList.remove('active'); 
+        this.overlay.classList.remove('active'); this.avatarVideo.pause(); 
         if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     },
 
@@ -476,117 +494,93 @@ VoiceCall.init();
 document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
 document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
 
-// ============ 3D МОДЕЛЬ ДЛЯ ЗВОНКА ============
-let callScene, callCamera, callRenderer, callModel, callControls, clock;
-let morphTargets = []; 
-
+// ============ 3D ЭФФЕКТ ДЛЯ КАРТИНКИ (как было изначально) ============
 document.addEventListener("DOMContentLoaded", () => {
-    const container = document.getElementById("call3DContainer");
-    if (!container) return;
+    const container = document.getElementById("character-container");
+    const characterImg = document.getElementById("character-img");
 
-    callScene = new THREE.Scene();
-    callCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-    callCamera.position.set(0, 1.2, 3.5); 
+    if (!container || !characterImg) return;
 
-    callRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    callRenderer.setSize(container.clientWidth, container.clientHeight);
-    callRenderer.setPixelRatio(window.devicePixelRatio);
-    callRenderer.domElement.style.width = '100%';
-    callRenderer.domElement.style.height = '100%';
-    container.appendChild(callRenderer.domElement);
+    let targetRotateX = 0;
+    let targetRotateY = 0;
+    let currentRotateX = 0;
+    let currentRotateY = 0;
+    let isInteracting = false;
 
-    // Свет
-    const ambientLight = new THREE.AmbientLight(0xffffff, 2.5);
-    callScene.add(ambientLight);
-
-    const frontLight = new THREE.DirectionalLight(0xffffff, 3);
-    frontLight.position.set(0, 2, 5);
-    callScene.add(frontLight);
-
-    const lightCyan = new THREE.DirectionalLight(0x00E5FF, 2.5);
-    lightCyan.position.set(5, 5, 5);
-    callScene.add(lightCyan);
-
-    const lightPurple = new THREE.DirectionalLight(0xB026FF, 2.5);
-    lightPurple.position.set(-5, 5, -5);
-    callScene.add(lightPurple);
-
-    // Управление пальцем
-    callControls = new THREE.OrbitControls(callCamera, callRenderer.domElement);
-    callControls.enableDamping = true;
-    callControls.dampingFactor = 0.05;
-    callControls.enableZoom = false; 
-    callControls.enablePan = false; 
-    callControls.target.set(0, 1, 0); 
-
-    clock = new THREE.Clock();
-
-    // Загрузка модели
-    const loader = new THREE.GLTFLoader();
-    loader.load('/static/images/ink_model.glb', function (gltf) {
-        callModel = gltf.scene;
+    function animateLook() {
+        currentRotateX += (targetRotateX - currentRotateX) * 0.15;
+        currentRotateY += (targetRotateY - currentRotateY) * 0.15;
         
-        callModel.traverse((child) => {
-            if (child.isMesh) {
-                child.material = new THREE.MeshStandardMaterial({
-                    color: 0xffffff,      
-                    roughness: 0.8,       
-                    metalness: 0.2,       
-                    emissive: 0x330055,   
-                    emissiveIntensity: 0.8 
-                });
-
-                if (child.morphTargetDictionary) {
-                    for (let key in child.morphTargetDictionary) {
-                        if (key.toLowerCase().includes('mouth') || key.toLowerCase().includes('jaw')) {
-                            morphTargets.push({
-                                mesh: child,
-                                index: child.morphTargetDictionary[key]
-                            });
-                            console.log("Найден морф для липсинка:", key);
-                        }
-                    }
-                }
-            }
-        });
-
-        const box = new THREE.Box3().setFromObject(callModel);
-        const size = box.getSize(new THREE.Vector3());
-        const center = box.getCenter(new THREE.Vector3());
-        
-        callModel.position.x = -center.x;
-        callModel.position.y = -center.y + (size.y / 2);
-        callModel.position.z = -center.z;
-
-        callScene.add(callModel);
-    }, undefined, function (error) {
-        console.error('Ошибка загрузки 3D-модели:', error);
-    });
-
-    function animate() {
-        requestAnimationFrame(animate);
-        const delta = clock.getDelta();
-        
-        if (morphTargets.length > 0 && currentAudio && !currentAudio.paused) {
-            const t = performance.now() * 0.01;
-            const mouthOpenValue = (Math.sin(t) * 0.5 + 0.5) * 0.8; 
-            
-            morphTargets.forEach(mt => {
-                mt.mesh.morphTargetInfluences[mt.index] = mouthOpenValue;
-            });
+        if (!isInteracting) {
+            characterImg.style.transform = `perspective(1000px) rotateX(${currentRotateX}deg) rotateY(${currentRotateY}deg)`;
         }
-
-        if (callControls) callControls.update();
-        if (callRenderer) callRenderer.render(callScene, callCamera);
+        requestAnimationFrame(animateLook);
     }
-    animate();
+    animateLook();
 
-    window.addEventListener('resize', () => {
-        if (!callCamera || !callRenderer) return;
-        callCamera.aspect = container.clientWidth / container.clientHeight;
-        callCamera.updateProjectionMatrix();
-        callRenderer.setSize(container.clientWidth, container.clientHeight);
+    function updateLook(clientX, clientY) {
+        const rect = container.getBoundingClientRect();
+        
+        const headCenterX = rect.left + rect.width / 2;
+        const headCenterY = rect.top + rect.height * 0.3; 
+
+        const deltaX = clientX - headCenterX;
+        const deltaY = clientY - headCenterY;
+
+        const maxRotate = 15; 
+        const normX = Math.max(-1, Math.min(1, deltaX / (rect.width / 1.5)));
+        const normY = Math.max(-1, Math.min(1, deltaY / (rect.height / 1.5)));
+
+        targetRotateY = normX * maxRotate;
+        targetRotateX = -normY * (maxRotate * 0.8);
+    }
+
+    document.addEventListener("mousemove", (e) => {
+        updateLook(e.clientX, e.clientY);
     });
+
+    document.addEventListener("touchmove", (e) => {
+        const touch = e.touches[0];
+        updateLook(touch.clientX, touch.clientY);
+    }, { passive: true });
+
+    document.addEventListener("mouseleave", () => {
+        targetRotateX = 0; targetRotateY = 0;
+    });
+    document.addEventListener("touchend", () => {
+        targetRotateX = 0; targetRotateY = 0;
+    });
+
+    function pokeReaction() {
+        if (isInteracting) return;
+        isInteracting = true;
+
+        const startTime = performance.now();
+        const duration = 400;
+        const jumpHeight = 25;
+
+        function jumpAnimation(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            
+            const jumpY = Math.sin(progress * Math.PI) * jumpHeight;
+            
+            characterImg.style.transform = `perspective(1000px) rotateX(${currentRotateX}deg) rotateY(${currentRotateY}deg) translateY(-${jumpY}px)`;
+            
+            if (progress < 1) {
+                requestAnimationFrame(jumpAnimation);
+            } else {
+                isInteracting = false;
+            }
+        }
+        requestAnimationFrame(jumpAnimation);
+    }
+
+    characterImg.addEventListener("click", pokeReaction);
+    characterImg.addEventListener("touchstart", (e) => {
+        if (e.cancelable) e.preventDefault(); 
+        pokeReaction();
+    }, { passive: false });
 });
 </script>
 </body>
