@@ -175,7 +175,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
       <div class="hero-wrapper">
           <div class="character-container" id="character-container">
               <div class="breathing-wrapper">
-                  <!-- Картинка девушки (как было изначально) -->
+                  <!-- Картинка девушки -->
                   <img src="static/images/ink_3d.png" alt="Ink AI" class="character-img" id="character-img">
               </div>
           </div>
@@ -227,16 +227,41 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     Завершить звонок
   </button>
 </div><script>
-// Прелоадер
+// Улучшенный прелоадер (ждет загрузки картинок)
 window.addEventListener('load', () => {
-    setTimeout(() => {
-        const preloader = document.getElementById('preloader');
-        if(preloader) {
-            preloader.classList.add('fade-out');
-            setTimeout(() => preloader.remove(), 600);
-        }
-    }, 1500); 
+    const images = document.querySelectorAll('img');
+    let loadedCount = 0;
+    const totalImages = images.length;
+
+    if (totalImages === 0) {
+        hidePreloader();
+    } else {
+        images.forEach(img => {
+            if (img.complete) {
+                loadedCount++;
+                if (loadedCount === totalImages) hidePreloader();
+            } else {
+                img.addEventListener('load', () => {
+                    loadedCount++;
+                    if (loadedCount === totalImages) hidePreloader();
+                });
+                img.addEventListener('error', () => {
+                    loadedCount++; 
+                    if (loadedCount === totalImages) hidePreloader();
+                });
+            }
+        });
+    }
+    setTimeout(hidePreloader, 3000); 
 });
+
+function hidePreloader() {
+    const preloader = document.getElementById('preloader');
+    if(preloader && !preloader.classList.contains('fade-out')) {
+        preloader.classList.add('fade-out');
+        setTimeout(() => preloader.remove(), 600);
+    }
+}
 
 const $ = s => document.querySelector(s);
 const chat = $("#chat"), inp = $("#inp"), micBtn = $("#micBtn"), sendBtn = $("#sendBtn");
@@ -369,6 +394,21 @@ const VoiceCall = {
         this.avatarWrapper = document.getElementById('callAvatarWrapper');
         this.statusEl = document.getElementById('callStatus');
         this.transcriptEl = document.getElementById('callTranscript');
+
+        // ПРЕДЗАГРУЗКА ВСЕХ ВИДЕО И ГИФОК
+        this.OUTFITS.forEach(outfit => {
+            const path = '/static/images/' + outfit;
+            if (outfit.endsWith('.mp4')) {
+                const vid = document.createElement('video');
+                vid.src = path;
+                vid.preload = 'auto';
+                vid.style.display = 'none';
+                document.body.appendChild(vid);
+            } else {
+                const img = new Image();
+                img.src = path;
+            }
+        });
     },
 
     changeOutfit() {
@@ -494,7 +534,7 @@ VoiceCall.init();
 document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
 document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
 
-// ============ 3D ЭФФЕКТ ДЛЯ КАРТИНКИ (как было изначально) ============
+// ============ 3D ЭФФЕКТ ДЛЯ КАРТИНКИ НА ГЛАВНОМ ЭКРАНЕ ============
 document.addEventListener("DOMContentLoaded", () => {
     const container = document.getElementById("character-container");
     const characterImg = document.getElementById("character-img");
@@ -520,7 +560,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function updateLook(clientX, clientY) {
         const rect = container.getBoundingClientRect();
-        
         const headCenterX = rect.left + rect.width / 2;
         const headCenterY = rect.top + rect.height * 0.3; 
 
@@ -535,26 +574,18 @@ document.addEventListener("DOMContentLoaded", () => {
         targetRotateX = -normY * (maxRotate * 0.8);
     }
 
-    document.addEventListener("mousemove", (e) => {
-        updateLook(e.clientX, e.clientY);
-    });
-
+    document.addEventListener("mousemove", (e) => { updateLook(e.clientX, e.clientY); });
     document.addEventListener("touchmove", (e) => {
         const touch = e.touches[0];
         updateLook(touch.clientX, touch.clientY);
     }, { passive: true });
 
-    document.addEventListener("mouseleave", () => {
-        targetRotateX = 0; targetRotateY = 0;
-    });
-    document.addEventListener("touchend", () => {
-        targetRotateX = 0; targetRotateY = 0;
-    });
+    document.addEventListener("mouseleave", () => { targetRotateX = 0; targetRotateY = 0; });
+    document.addEventListener("touchend", () => { targetRotateX = 0; targetRotateY = 0; });
 
     function pokeReaction() {
         if (isInteracting) return;
         isInteracting = true;
-
         const startTime = performance.now();
         const duration = 400;
         const jumpHeight = 25;
@@ -562,16 +593,11 @@ document.addEventListener("DOMContentLoaded", () => {
         function jumpAnimation(currentTime) {
             const elapsed = currentTime - startTime;
             const progress = Math.min(elapsed / duration, 1);
-            
             const jumpY = Math.sin(progress * Math.PI) * jumpHeight;
             
             characterImg.style.transform = `perspective(1000px) rotateX(${currentRotateX}deg) rotateY(${currentRotateY}deg) translateY(-${jumpY}px)`;
             
-            if (progress < 1) {
-                requestAnimationFrame(jumpAnimation);
-            } else {
-                isInteracting = false;
-            }
+            if (progress < 1) { requestAnimationFrame(jumpAnimation); } else { isInteracting = false; }
         }
         requestAnimationFrame(jumpAnimation);
     }
