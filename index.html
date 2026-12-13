@@ -84,7 +84,7 @@ textarea { flex: 1; min-width: 0; background: none; border: 0; padding: 10px 0; 
 .gen { display: block; max-width: 100%; border-radius: 8px; margin-top: 8px; border: 1px solid var(--line); }
 input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
-/* ============ НОВЫЙ ДИЗАЙН ЗВОНКА (КАК У GROK) ============ */
+/* ============ ДИЗАЙН ЗВОНКА (КАК У GROK) ============ */
 .call-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(24px, env(safe-area-inset-bottom, 24px)); background: radial-gradient(ellipse at 50% 30%, #0f0a18 0%, #050308 55%, #000 100%); color: var(--text-main); overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.35s ease, visibility 0.35s ease; }
 .call-overlay.active { visibility: visible; opacity: 1; pointer-events: auto; }
 .call-overlay::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 25%, rgba(0,229,255,0.08) 0%, transparent 55%), radial-gradient(circle at 80% 75%, rgba(176,38,255,0.08) 0%, transparent 55%); pointer-events: none; animation: call-bg-shimmer 12s ease-in-out infinite; }
@@ -417,24 +417,29 @@ const VoiceCall = {
         const mediaPath = '/static/images/' + randomOutfit;
         const container = this.avatarImg.parentElement; 
         
-        if (randomOutfit.endsWith('.mp4')) {
-            this.avatarImg.style.display = 'none'; 
-            this.avatarVideo.style.display = 'block'; 
-            this.avatarVideo.onloadeddata = () => { 
-                this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e)); 
-                container.style.opacity = '1'; 
-            };
-            this.avatarVideo.onerror = () => { container.style.opacity = '1'; };
-            this.avatarVideo.src = mediaPath;
-        } else {
-            this.avatarVideo.style.display = 'none'; 
-            this.avatarVideo.pause(); 
-            this.avatarImg.style.display = 'block'; 
-            this.avatarImg.onload = () => { container.style.opacity = '1'; };
-            this.avatarImg.onerror = () => { container.style.opacity = '1'; };
-            this.avatarImg.src = mediaPath;
-        }
-        this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#00E5FF');
+        // ПЛАВНОЕ ИСЧЕЗНОВЕНИЕ
+        container.style.opacity = '0';
+
+        setTimeout(() => {
+            if (randomOutfit.endsWith('.mp4')) {
+                this.avatarImg.style.display = 'none'; 
+                this.avatarVideo.style.display = 'block'; 
+                this.avatarVideo.onloadeddata = () => { 
+                    this.avatarVideo.play().catch(e=>console.log("Ошибка видео:", e)); 
+                    container.style.opacity = '1'; // ПЛАВНОЕ ПОЯВЛЕНИЕ
+                };
+                this.avatarVideo.onerror = () => { container.style.opacity = '1'; };
+                this.avatarVideo.src = mediaPath;
+            } else {
+                this.avatarVideo.style.display = 'none'; 
+                this.avatarVideo.pause(); 
+                this.avatarImg.style.display = 'block'; 
+                this.avatarImg.onload = () => { container.style.opacity = '1'; };
+                this.avatarImg.onerror = () => { container.style.opacity = '1'; };
+                this.avatarImg.src = mediaPath;
+            }
+            this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#00E5FF');
+        }, 300);
     },
 
     start() {
