@@ -126,7 +126,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 /* Контейнер 3D-модели */
 .call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 #ink3d-canvas { width: 100% !important; height: 100% !important; display: block; touch-action: none; }
-.call-avatar-bg { width: 100%; height: 100%; object-fit: contain; animation: img-breathe 6s ease-in-out infinite; }
+.call-avatar-bg { width: 100%; height: 100%; object-fit: contain; animation: img-breathe 6s ease-in-out infinite; background: transparent !important; }
 .call-avatar-video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: 3; display: none; }
 @keyframes img-breathe { 0%,100% { transform: scale(1.02) translate(0,0) rotate(0deg); } 25% { transform: scale(1.035) translate(-3px,-3px) rotate(-.4deg); } 50% { transform: scale(1.05) translate(0,-5px) rotate(0deg); } 75% { transform: scale(1.035) translate(3px,-3px) rotate(.4deg); } }
 
@@ -270,7 +270,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="call-avatar-container" id="callAvatarContainer">
       <canvas id="ink3d-canvas"></canvas>
-      <img id="callAvatarImg" class="call-avatar-bg" src="static/images/ink_3d.png" alt="Ink" style="display:none;">
+      <img id="callAvatarImg" class="call-avatar-bg" src="/static/images/file_00000000bbb88210beca6342fceae2bb.png" alt="Ink" style="display:none;">
     </div>
     <div class="call-soundwaves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
   </div>
@@ -282,9 +282,10 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
   </button>
 </div>
 
-<!-- Three.js для 3D-модели -->
+<!-- Three.js + GLTFLoader + DRACOLoader -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
 
 <script>
 // Прелоадер
@@ -428,7 +429,6 @@ const VoiceCall = {
     },
 
     changeOutfit() {
-        // Меняем только цвет свечения, 3D-модель остаётся на месте
         const glows = ['#00E5FF', '#B026FF', '#ff6a00', '#ffb0c8'];
         const g = glows[Math.floor(Math.random() * glows.length)];
         this.avatarWrapper.style.setProperty('--glow-color', g);
@@ -575,20 +575,23 @@ document.addEventListener("DOMContentLoaded", () => {
     window.triggerInkPoke = () => { pokeTime = 0.45; };
     wrapper.addEventListener("click", () => { pokeTime = 0.45; });
 
-    // Загружаем картинку для покраски (с запасным именем файла)
+    // Загружаем картинку для покраски (сначала длинное имя, потом ink_3d.png)
     const texLoader = new THREE.TextureLoader();
+    const IMAGE_URLS = [
+        "/static/images/file_00000000bbb88210beca6342fceae2bb.png",
+        "/static/images/ink_3d.png"
+    ];
+
     function loadInkTexture(cb) {
-        const urls = [
-            "static/images/ink_3d.png",
-            "static/images/file_00000000bbb88210beca6342fceae2bb.png"
-        ];
         let idx = 0;
         function tryNext() {
-            if (idx >= urls.length) { cb(null); return; }
-            texLoader.load(urls[idx++], (tex) => {
+            if (idx >= IMAGE_URLS.length) { cb(null); return; }
+            const url = IMAGE_URLS[idx++];
+            texLoader.load(url, (tex) => {
                 tex.encoding = THREE.sRGBEncoding;
                 tex.wrapS = THREE.ClampToEdgeWrapping;
                 tex.wrapT = THREE.ClampToEdgeWrapping;
+                tex._workingUrl = url;
                 cb(tex);
             }, undefined, tryNext);
         }
@@ -596,8 +599,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     loadInkTexture((texture) => {
+        if (texture && texture._workingUrl) {
+            fallbackImg.src = texture._workingUrl;
+        }
+
         const gltfLoader = new THREE.GLTFLoader();
-        gltfLoader.load("static/images/ink_model.glb", (gltf) => {
+        if (THREE.DRACOLoader) {
+            const draco = new THREE.DRACOLoader();
+            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+            gltfLoader.setDRACOLoader(draco);
+        }
+
+        gltfLoader.load("/static/images/ink_model.glb", (gltf) => {
             const root = gltf.scene;
             root.updateMatrixWorld(true);
 
@@ -605,7 +618,7 @@ document.addEventListener("DOMContentLoaded", () => {
             root.traverse(o => { if (o.isMesh) meshes.push(o); });
             if (!meshes.length) return;
 
-            // Считаем общий bounding box по всем мешам
+            // Считаем общий bounding box
             const totalBox = new THREE.Box3();
             meshes.forEach(m => {
                 m.geometry.computeBoundingBox();
@@ -618,7 +631,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const size = totalBox.getSize(new THREE.Vector3());
             const maxDim = Math.max(size.x, size.y, size.z) || 1;
 
-            // Если текстура загрузилась — проецируем её спереди по XY на модель
+            // Накладываем текстуру спереди по XY
             if (texture) {
                 const v = new THREE.Vector3();
                 const dx = size.x || 1;
@@ -639,12 +652,11 @@ document.addEventListener("DOMContentLoaded", () => {
                         metalness: 0.05,
                         side: THREE.DoubleSide
                     });
-                    if (m.isSkinnedMesh) mat.skinning = true;
                     m.material = mat;
                 });
             }
 
-            // Центрируем и масштабируем модель
+            // Центрируем и масштабируем
             root.position.sub(center);
             const scale = 2.35 / maxDim;
             root.scale.setScalar(scale);
@@ -704,16 +716,13 @@ document.addEventListener("DOMContentLoaded", () => {
         curRotY += (targetRotY - curRotY) * 0.12;
         curRotX += (targetRotX - curRotX) * 0.12;
 
-        // Дыхание / парение
         let bounceY = Math.sin(t * 2.1) * 0.05;
         let scalePulse = 1.0;
 
-        // Пульсация при разговоре
         if (wrapper.classList.contains("state-speaking")) {
             scalePulse = 1 + Math.sin(t * 12) * 0.025;
         }
 
-        // Реакция на нажатие (подскок)
         if (pokeTime > 0) {
             pokeTime = Math.max(0, pokeTime - dt);
             const p = pokeTime / 0.45;
