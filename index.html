@@ -250,7 +250,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 </div>
 </div>
 
-<!-- ЗВОНОК -->
 <div class="call-overlay" id="callOverlay" role="dialog" aria-label="Голосовой звонок">
   <div class="call-status" id="callStatus">Соединение…</div>
   <div class="call-avatar-wrapper" id="callAvatarWrapper">
@@ -514,8 +513,10 @@ const VoiceCall = {
 VoiceCall.init();
 document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
 document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
+</script>
 
-// ============ 3D МОДЕЛЬ INK В ЗВОНКЕ (С ОЧИСТКОЙ КОСТЕЙ И СВЕТА) ============
+<script>
+// ============ 3D МОДЕЛЬ INK В ЗВОНКЕ + АНИМАЦИЯ КОСТЕЙ + LIP-SYNC ============
 document.addEventListener("DOMContentLoaded", () => {
     const wrapper = document.getElementById("callAvatarWrapper");
     const canvas = document.getElementById("ink3d-canvas");
@@ -524,31 +525,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
-    camera.position.set(0, 0.0, 4.3);
+    camera.position.set(0, 0.05, 4.1);
+    camera.lookAt(0, 0.05, 0);
 
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     if (THREE.ACESFilmicToneMapping) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 0.85;
+        renderer.toneMappingExposure = 0.9;
     }
 
-    // Умеренный свет (чтобы светлая кожа не выгорала в белый)
-    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x221133, 0.45);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x221133, 0.5);
     hemi.position.set(0, 5, 0);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.7);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
     keyLight.position.set(2, 3, 4);
     scene.add(keyLight);
 
-    const cyanRim = new THREE.DirectionalLight(0x00e5ff, 0.35);
+    const cyanRim = new THREE.DirectionalLight(0x00e5ff, 0.45);
     cyanRim.position.set(-3, 2, -2);
     scene.add(cyanRim);
 
-    const purpleRim = new THREE.DirectionalLight(0xb026ff, 0.35);
+    const purpleRim = new THREE.DirectionalLight(0xb026ff, 0.45);
     purpleRim.position.set(3, -1, -2);
     scene.add(purpleRim);
 
@@ -556,6 +557,11 @@ document.addEventListener("DOMContentLoaded", () => {
     scene.add(modelGroup);
 
     let mixer = null;
+    let hasClipAnim = false;
+    let rootModel = null;
+    let bones = { head: [], neck: [], spine: [], armL: [], armR: [], hair: [] };
+    let jawBone = null;
+    let morphMeshes = [];
     let targetRotY = 0, targetRotX = 0;
     let curRotY = 0, curRotX = 0;
     let pokeTime = 0;
@@ -567,6 +573,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const IMAGE_URLS = [
         "/static/images/file_00000000bbb88210beca6342fceae2bb.png",
         "/static/images/ink_3d.png"
+    ];
+    const MODEL_URLS = [
+        "/static/images/ink_model.glb",
+        "/static/images/model.glb",
+        "/static/model.glb"
     ];
 
     function loadInkTexture(cb) {
@@ -585,23 +596,134 @@ document.addEventListener("DOMContentLoaded", () => {
         tryNext();
     }
 
-    loadInkTexture((texture) => {
-        if (texture && texture._workingUrl) {
-            fallbackImg.src = texture._workingUrl;
+    function collectBones(root) {
+        bones = { head: [], neck: [], spine: [], armL: [], armR: [], hair: [] };
+        jawBone = null;
+        morphMeshes = [];
+
+        root.traverse((o) => {
+            if (o.isMesh && o.morphTargetDictionary && o.morphTargetInfluences) {
+                morphMeshes.push(o);
+            }
+            if (!o.isBone) return;
+            const n = (o.name || "").toLowerCase();
+            o.userData.baseRot = o.rotation.clone();
+
+            if (/jaw|mouth|tooth|ago/i.test(n)) jawBone = o;
+            if (/head/i.test(n)) bones.head.push(o);
+            else if (/neck/i.test(n)) bones.neck.push(o);
+            else if (/spine|chest|upperchest/i.test(n)) bones.spine.push(o);
+            else if (/hair/i.test(n)) bones.hair.push(o);
+            else if (/(left|_l|\.l).*arm|arm.*(left|_l|\.l)|upperarm_l|leftarm/i.test(n)) bones.armL.push(o);
+            else if (/(right|_r|\.r).*arm|arm.*(right|_r|\.r)|upperarm_r|rightarm/i.test(n)) bones.armR.push(o);
+        });
+    }
+
+    function setMouth(v) {
+        morphMeshes.forEach((mesh) => {
+            const dict = mesh.morphTargetDictionary;
+            Object.keys(dict).forEach((key) => {
+                const k = key.toLowerCase();
+                if (k === "aa" || k === "a" || k === "mouth" || k === "jawopen" || k === "viseme_aa") {
+                    mesh.morphTargetInfluences[dict[key]] = v;
+                } else if (k === "ou" || k === "o" || k === "ih" || k === "i") {
+                    mesh.morphTargetInfluences[dict[key]] = v * 0.45;
+                }
+            });
+        });
+
+        if (jawBone && jawBone.userData.baseRot) {
+            jawBone.rotation.x = jawBone.userData.baseRot.x + v * 0.25;
         }
+    }
+
+    if (typeof VoiceCall !== "undefined" && VoiceCall.speak) {
+        VoiceCall.speak = function(text) {
+            if (!this.active || this._stopRequested) return Promise.resolve();
+            this.stopListening();
+            this.setState("speaking");
+
+            return new Promise((resolve) => {
+                let finished = false;
+                const finish = () => {
+                    if (finished) return;
+                    finished = true;
+                    setMouth(0);
+                    if (this.active && !this._stopRequested) {
+                        this.setState("listening");
+                        setTimeout(() => {
+                            if (this.active && this.state === "listening" && !this.isRecognizing) this.startListening();
+                        }, 250);
+                    }
+                    resolve();
+                };
+
+                fetch("/api/tts", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text })
+                })
+                .then(r => r.blob())
+                .then(blob => {
+                    if (!this.active || this._stopRequested) { finish(); return; }
+                    const url = URL.createObjectURL(blob);
+                    currentAudio = new Audio(url);
+                    currentAudio.crossOrigin = "anonymous";
+
+                    try {
+                        const AC = window.AudioContext || window.webkitAudioContext;
+                        if (!window._inkAudioCtx) {
+                            window._inkAudioCtx = new AC();
+                            window._inkAnalyser = window._inkAudioCtx.createAnalyser();
+                            window._inkAnalyser.fftSize = 256;
+                            window._inkAnalyser.connect(window._inkAudioCtx.destination);
+                        }
+                        if (window._inkAudioCtx.state === "suspended") window._inkAudioCtx.resume();
+                        const src = window._inkAudioCtx.createMediaElementSource(currentAudio);
+                        src.connect(window._inkAnalyser);
+                        window._inkUseAnalyser = true;
+                    } catch (e) {
+                        window._inkUseAnalyser = false;
+                    }
+
+                    currentAudio.onended = () => {
+                        URL.revokeObjectURL(url);
+                        currentAudio = null;
+                        finish();
+                    };
+                    currentAudio.play().catch(finish);
+                })
+                .catch(finish);
+            });
+        };
+    }
+
+    loadInkTexture((texture) => {
+        if (texture && texture._workingUrl) fallbackImg.src = texture._workingUrl;
 
         const gltfLoader = new THREE.GLTFLoader();
         if (THREE.DRACOLoader) {
             const draco = new THREE.DRACOLoader();
-            draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+            draco.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/");
             gltfLoader.setDRACOLoader(draco);
         }
 
-        gltfLoader.load("/static/images/ink_model.glb", (gltf) => {
+        let urlIdx = 0;
+        function tryLoadModel() {
+            if (urlIdx >= MODEL_URLS.length) {
+                console.warn("GLB не найден, показываю 2D-фолбэк");
+                canvas.style.display = "none";
+                fallbackImg.style.display = "block";
+                return;
+            }
+            const url = MODEL_URLS[urlIdx++];
+            gltfLoader.load(url, (gltf) => onModelLoaded(gltf), undefined, tryLoadModel);
+        }
+
+        function onModelLoaded(gltf) {
             const root = gltf.scene;
             root.updateMatrixWorld(true);
 
-            // 1. Собираем все меши и отсеиваем служебные виджеты костей (кружочки/кубики)
             const allMeshes = [];
             root.traverse(o => { if (o.isMesh) allMeshes.push(o); });
 
@@ -618,12 +740,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const kept = meshInfo.filter(info => {
                 const name = (info.m.name || "").toLowerCase();
-                if (/bone|joint|widget|ctrl|helper|sphere|circle|cube|gizmo|icon/.test(name)) return false;
+                if (/bone|joint|widget|ctrl|helper|sphere|circle|cube|gizmo|icon/i.test(name)) return false;
                 if (hasSkinned && !info.m.isSkinnedMesh && info.d < globalMax * 0.35) return false;
                 return info.d >= globalMax * 0.12;
             }).map(x => x.m);
 
-            // Удаляем/прячем все отсеянные виджеты из сцены
             allMeshes.forEach(m => {
                 if (!kept.includes(m)) m.visible = false;
             });
@@ -631,18 +752,13 @@ document.addEventListener("DOMContentLoaded", () => {
             const meshes = kept.length ? kept : allMeshes;
             if (!meshes.length) return;
 
-            // 2. Bounding box только по телу (без виджетов)
             const totalBox = new THREE.Box3();
-            meshes.forEach(m => {
-                const b = new THREE.Box3().setFromObject(m);
-                totalBox.union(b);
-            });
+            meshes.forEach(m => totalBox.union(new THREE.Box3().setFromObject(m)));
 
             const center = totalBox.getCenter(new THREE.Vector3());
             const size = totalBox.getSize(new THREE.Vector3());
             const maxDim = Math.max(size.x, size.y, size.z) || 1;
 
-            // 3. Проекция текстуры спереди
             if (texture) {
                 const v = new THREE.Vector3();
                 const dx = size.x || 1;
@@ -656,34 +772,32 @@ document.addEventListener("DOMContentLoaded", () => {
                         uvs[i * 2 + 1] = (v.y - totalBox.min.y) / dy;
                     }
                     m.geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
-
-                    const mat = new THREE.MeshStandardMaterial({
+                    m.material = new THREE.MeshStandardMaterial({
                         map: texture,
                         roughness: 0.85,
                         metalness: 0.0,
                         side: THREE.FrontSide
                     });
-                    m.material = mat;
                 });
             }
 
-            // 4. Центрируем и масштабируем
             root.position.copy(center).multiplyScalar(-1);
             const scale = 2.45 / maxDim;
             root.scale.setScalar(scale);
             root.position.multiplyScalar(scale);
 
             modelGroup.add(root);
+            rootModel = root;
+            collectBones(root);
 
             if (gltf.animations && gltf.animations.length > 0) {
                 mixer = new THREE.AnimationMixer(root);
                 mixer.clipAction(gltf.animations[0]).play();
+                hasClipAnim = true;
             }
-        }, undefined, (err) => {
-            console.warn("GLB не загрузился, показываем 2D:", err);
-            canvas.style.display = "none";
-            fallbackImg.style.display = "block";
-        });
+        }
+
+        tryLoadModel();
     });
 
     function updatePointer(clientX, clientY) {
@@ -692,7 +806,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const x = (clientX - rect.left - rect.width / 2) / (rect.width / 2);
         const y = (clientY - rect.top - rect.height / 2) / (rect.height / 2);
         targetRotY = Math.max(-1, Math.min(1, x)) * 0.55;
-        targetRotX = Math.max(-1, Math.min(1, y)) * 0.3;
+        targetRotX = Math.max(-1, Math.min(1, y)) * 0.28;
     }
 
     window.addEventListener("mousemove", (e) => {
@@ -708,29 +822,72 @@ document.addEventListener("DOMContentLoaded", () => {
     function resize() {
         const w = wrapper.clientWidth || 320;
         const h = wrapper.clientHeight || 320;
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h, false);
+        if (canvas.width !== w * renderer.getPixelRatio() || canvas.height !== h * renderer.getPixelRatio()) {
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h, false);
+        }
     }
     window.addEventListener("resize", resize);
 
     const clock = new THREE.Clock();
     function animate() {
         requestAnimationFrame(animate);
-        const dt = clock.getDelta();
+        const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.getElapsedTime();
 
         resize();
         if (mixer) mixer.update(dt);
 
+        if (window._inkUseAnalyser && window._inkAnalyser && wrapper.classList.contains("state-speaking")) {
+            const data = new Uint8Array(window._inkAnalyser.frequencyBinCount);
+            window._inkAnalyser.getByteTimeDomainData(data);
+            let sum = 0;
+            for (let i = 0; i < data.length; i++) {
+                const v = (data[i] - 128) / 128;
+                sum += v * v;
+            }
+            const rms = Math.sqrt(sum / data.length);
+            setMouth(Math.min(1, rms * 5.5));
+        } else if (wrapper.classList.contains("state-speaking")) {
+            setMouth(0.4 + Math.sin(t * 14) * 0.35);
+        } else {
+            setMouth(0);
+        }
+
+        if (rootModel && !hasClipAnim) {
+            const breathe = Math.sin(t * 1.6);
+            const sway = Math.sin(t * 1.1);
+            const talk = wrapper.classList.contains("state-speaking") ? Math.sin(t * 9) : 0;
+
+            const applyRot = (bone, dx, dy, dz) => {
+                const b = bone.userData.baseRot;
+                if (!b) return;
+                bone.rotation.x = b.x + dx;
+                bone.rotation.y = b.y + dy;
+                bone.rotation.z = b.z + dz;
+            };
+
+            bones.spine.forEach(b => applyRot(b, breathe * 0.025, sway * 0.02, 0));
+            bones.head.forEach(b => applyRot(b,
+                targetRotX * 0.08 - talk * 0.04,
+                targetRotY * 0.18 + sway * 0.03,
+                Math.sin(t * 1.2) * 0.02
+            ));
+            bones.neck.forEach(b => applyRot(b, targetRotX * 0.04, targetRotY * 0.08, 0));
+            bones.armL.forEach(b => applyRot(b, sway * 0.04, 0, breathe * 0.04));
+            bones.armR.forEach(b => applyRot(b, -sway * 0.04, 0, -breathe * 0.04));
+            bones.hair.forEach((b, i) => applyRot(b, Math.sin(t * 2 + i) * 0.025, 0, Math.sin(t * 1.5 + i) * 0.03));
+        }
+
         curRotY += (targetRotY - curRotY) * 0.12;
         curRotX += (targetRotX - curRotX) * 0.12;
 
-        let bounceY = Math.sin(t * 2.1) * 0.05;
+        let bounceY = Math.sin(t * 2.1) * 0.045;
         let scalePulse = 1.0;
 
         if (wrapper.classList.contains("state-speaking")) {
-            scalePulse = 1 + Math.sin(t * 12) * 0.02;
+            scalePulse = 1 + Math.sin(t * 12) * 0.018;
         }
 
         if (pokeTime > 0) {
@@ -740,9 +897,9 @@ document.addEventListener("DOMContentLoaded", () => {
             scalePulse += Math.sin(p * Math.PI) * 0.03;
         }
 
-        modelGroup.position.y = bounceY - 0.05;
-        modelGroup.rotation.y = curRotY + Math.sin(t * 0.8) * 0.04;
-        modelGroup.rotation.x = curRotX;
+        modelGroup.position.y = bounceY - 0.04;
+        modelGroup.rotation.y = curRotY + Math.sin(t * 0.8) * 0.035;
+        modelGroup.rotation.x = curRotX * 0.6;
         modelGroup.rotation.z = Math.sin(t * 1.3) * 0.015;
         modelGroup.scale.setScalar(scalePulse);
 
