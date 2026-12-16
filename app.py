@@ -78,7 +78,8 @@ def get_weather(text):
         url = f"https://wttr.in/{quote(city)}?format=j1&lang=ru"
         headers = {"User-Agent": "Mozilla/5.0"}
         resp = requests.get(url, headers=headers, timeout=10)
-        if resp.status_code != 200: return ""
+        if resp.status_code != 200:
+            return ""
         data = resp.json()
         current = data.get("current_condition", [{}])[0]
         temp = current.get("temp_C", "неизвестно")
@@ -87,13 +88,18 @@ def get_weather(text):
         wind = current.get("windspeedKmph", "неизвестно")
         weather_desc = current.get("lang_ru", [{}])[0].get("value", "Без описания")
         desc_lower = weather_desc.lower()
-        if "дождь" in desc_lower or "ливень" in desc_lower: emoji = "🌧️"
-        elif "снег" in desc_lower: emoji = "❄️"
-        elif "гроза" in desc_lower: emoji = "⛈️"
-        elif "солнечно" in desc_lower or "ясно" in desc_lower: emoji = "☀️"
-        else: emoji = "☁️"
+        if "дождь" in desc_lower or "ливень" in desc_lower:
+            emoji = "🌧️"
+        elif "снег" in desc_lower:
+            emoji = "❄️"
+        elif "гроза" in desc_lower:
+            emoji = "⛈️"
+        elif "солнечно" in desc_lower or "ясно" in desc_lower:
+            emoji = "☀️"
+        else:
+            emoji = "☁️"
         return f"{emoji} Погода в {city}: {weather_desc}, температура {temp}°C (ощущается как {feels_like}°C), влажность {humidity}%, ветер {wind} км/ч."
-    except Exception as e:
+    except Exception:
         return ""
 
 def search_wiki(query):
@@ -106,7 +112,7 @@ def search_wiki(query):
                 snippet = re.sub(r'<[^>]+>', '', results[0]['snippet'])
                 return f"{results[0]['title']}: {snippet}"
         return ""
-    except Exception as e:
+    except Exception:
         return ""
 
 # ---------- ГОЛОС (FISH AUDIO) ----------
@@ -116,12 +122,13 @@ def tts():
     text = (data.get("text") or "").strip()
     text = re.sub(r"[*`#_]", "", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", "", text)
-    text = text[:1000] 
-    if not text: return jsonify(detail="Пустой текст"), 400
-    
+    text = text[:1000]
+    if not text:
+        return jsonify(detail="Пустой текст"), 400
+
     api_key = os.environ.get('FISH_API_KEY')
     voice_id = os.environ.get('FISH_VOICE_ID')
-    
+
     if not api_key or not voice_id:
         return jsonify(detail="Не настроены FISH_API_KEY или FISH_VOICE_ID"), 500
 
@@ -142,7 +149,7 @@ def tts():
         )
         resp.raise_for_status()
         return Response(resp.content, mimetype="audio/mpeg")
-        
+
     except requests.exceptions.Timeout:
         return jsonify(detail="Fish Audio не ответил вовремя"), 504
     except requests.exceptions.RequestException as e:
@@ -151,11 +158,14 @@ def tts():
 
 # ---------- ФИЛЬТР ----------
 BLOCK_RE = re.compile(r"(порн|эротик|секс|интим|nsfw|nude|porn|erotic|hentai|18\+)", re.I)
-BLOCK_MSG = "Запрос заблокирован фильтром."
+BLOCK_MSG = "Извините, я не могу это сделать и помочь с таким запросом."
 
-def clean(text): return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+def clean(text):
+    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+
 def check(text):
-    if BLOCK_RE.search(text or ""): return "unsafe"
+    if BLOCK_RE.search(text or ""):
+        return "unsafe"
     return "safe"
 
 @app.get("/")
@@ -173,7 +183,7 @@ def chat():
     session_id = data.get("session_id") or str(uuid.uuid4())
     persona = data.get("persona", "default")
     is_incognito = session_id.startswith("incog-") or session_id.startswith("diary-")
-    
+
     messages = data.get("messages") or []
     image = data.get("image")
     model = MODEL
@@ -182,18 +192,24 @@ def chat():
 
     if image and messages:
         last = messages[-1]
-        messages = messages[:-1] + [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}}, {"type": "text", "text": last.get("content", "")}]}]
+        messages = messages[:-1] + [{
+            "role": "user",
+            "content": [
+                {"type": "image_url", "image_url": {"url": image}},
+                {"type": "text", "text": last.get("content", "")}
+            ]
+        }]
         model = VISION_MODEL
 
     if messages and isinstance(messages[-1]["content"], str):
         user_text = messages[-1]["content"]
-        
+
         if any(word in user_text.lower() for word in ["погод", "температур", "дожд", "снег"]):
             weather_info = get_weather(user_text)
             if weather_info:
                 system_prompt += f"\n\nВНИМАНИЕ! ВОТ РЕАЛЬНЫЕ ДАННЫЕ О ПОГОДЕ: {weather_info}. Обязательно используй их в ответе!"
                 fallback_reply = f"По данным метеосервиса, {weather_info}"
-        
+
         elif any(word in user_text.lower() for word in ["кто такой", "кто такая", "что такое", "расскажи о"]):
             wiki_info = search_wiki(user_text)
             if wiki_info:
@@ -233,26 +249,37 @@ def chat():
                 conn.close()
 
         return jsonify(reply=reply, session_id=session_id)
-        
+
     except Exception as e:
         print("CHAT ERROR:", str(e)[:300], flush=True)
-        if fallback_reply: return jsonify(reply=fallback_reply, session_id=session_id)
+        if fallback_reply:
+            return jsonify(reply=fallback_reply, session_id=session_id)
         return jsonify(detail="Нейросеть задумалась."), 502
 
 @app.post("/api/image")
 def image():
     prompt = ((request.get_json(silent=True) or {}).get("prompt") or "").strip()
-    if not prompt: return jsonify(detail="Пустой запрос"), 400
-    if check(prompt) == "unsafe": return jsonify(detail=BLOCK_MSG), 400
-    if not POLLINATIONS_KEY: return jsonify(detail="Ключ не найден"), 500
+    if not prompt:
+        return jsonify(detail="Пустой запрос"), 400
+
+    # Запрещённый запрос — сразу отказ, без генерации
+    if check(prompt) == "unsafe":
+        return jsonify(detail=BLOCK_MSG), 400
+
+    if not POLLINATIONS_KEY:
+        return jsonify(detail="Ключ не найден"), 500
+
     try:
         encoded_prompt = quote(prompt)
         image_url = f"https://gen.pollinations.ai/image/{encoded_prompt}?width=1024&height=1024&nologo=true&model=flux"
         headers = {"Authorization": f"Bearer {POLLINATIONS_KEY}"}
         resp = requests.get(image_url, headers=headers, timeout=60)
-        if resp.status_code == 200: return Response(resp.content, mimetype="image/jpeg")
-        else: return jsonify(detail="Ошибка картинок"), 502
-    except Exception: return jsonify(detail="Ошибка сети"), 502
+        if resp.status_code == 200:
+            return Response(resp.content, mimetype="image/jpeg")
+        # Если сервис картинок вернул ошибку — не отдаём «смешную» картинку, а сообщаем
+        return jsonify(detail="Не удалось создать изображение. Попробуй другой запрос."), 502
+    except Exception:
+        return jsonify(detail="Ошибка сети при создании изображения."), 502
 
 @app.get("/manifest.json")
 def manifest():
@@ -263,7 +290,8 @@ def manifest():
 def icon():
     for ext in ["png", "jpg", "svg"]:
         file_path = HERE / f"icon.{ext}"
-        if file_path.exists(): return Response(file_path.read_bytes(), mimetype=f"image/{ext}")
+        if file_path.exists():
+            return Response(file_path.read_bytes(), mimetype=f"image/{ext}")
     return Response('<svg xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#000"/></svg>', mimetype="image/svg+xml")
 
 @app.get("/sw.js")
