@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -550,7 +551,7 @@ async function askModel(text, imageBase64 = null) {
     }
 }
 
-/* ===== ГЕНЕРАЦИЯ КАРТИНОК ===== */
+/* ===== ГЕНЕРАЦИЯ КАРТИНОК (БЕЗ ОБХОДА ФИЛЬТРА) ===== */
 async function generateImage(prompt) {
     prompt = (prompt || "").trim();
     if (!prompt) return;
@@ -565,26 +566,24 @@ async function generateImage(prompt) {
             body: JSON.stringify({ prompt })
         });
 
-        if (!res.ok) throw new Error("api");
+        if (!res.ok) {
+            let errMsg = "Извините, я не могу это сделать и помочь с таким запросом.";
+            try {
+                const errData = await res.json();
+                if (errData && errData.detail) errMsg = errData.detail;
+            } catch (_) {}
+            t.remove();
+            add(errMsg, "bot");
+            return;
+        }
+
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         t.remove();
         add("Вот твоя картинка:", "bot", url);
-        return;
     } catch (e) {
-        // Резервный прямой запрос к Pollinations, если /api/image не ответил
-        try {
-            const directUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true&model=flux`;
-            const test = await fetch(directUrl);
-            if (!test.ok) throw new Error("direct");
-            const blob = await test.blob();
-            const url = URL.createObjectURL(blob);
-            t.remove();
-            add("Вот твоя картинка:", "bot", url);
-        } catch (err) {
-            t.remove();
-            add("Не удалось нарисовать картинку. Проверь /api/image или ключ POLLINATIONS.", "bot");
-        }
+        t.remove();
+        add("Извините, я не могу это сделать и помочь с таким запросом.", "bot");
     }
 }
 
@@ -606,7 +605,6 @@ async function send(text, imageBase64 = null) {
     text = (text || inp.value).trim();
     if ((!text && !imageBase64) || isSending) return;
 
-    // Если включён режим "Рисовать" или просят нарисовать
     if (!imageBase64 && isDrawRequest(text)) {
         const prompt = extractDrawPrompt(text);
         inp.value = "";
