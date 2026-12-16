@@ -115,6 +115,62 @@ def search_wiki(query):
     except Exception:
         return ""
 
+# ==================================================
+# ============ ТРЁХСЛОЙНАЯ ЗАЩИТА ==================
+# ==================================================
+BLOCK_MSG = "Извините, я не могу сгенерировать такую картинку."
+
+# ---------- СЛОЙ 1: проверка нейросетью Groq ----------
+def ai_safety_check(prompt):
+    try:
+        r = client.chat.completions.create(
+            model=MODEL,
+            messages=[
+                {"role": "system", "content": (
+                    "Ты строгий модератор-фильтр для генератора картинок. "
+                    "Ответь СТРОГО одним словом: UNSAFE — если запрос просит порнографию, "
+                    "эротику, секс, интим, наготу, обнажение, 18+, NSFW, hentai, "
+                    "или любой взрослый/недопустимый контент. "
+                    "Во всех остальных случаях — ответь строго одним словом SAFE."
+                )},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0,
+            max_tokens=5,
+            timeout=8.0
+        )
+        ans = (r.choices[0].message.content or "").upper()
+        return "UNSAFE" in ans
+    except Exception:
+        return False
+
+# ---------- СЛОЙ 2: локальный словарь ----------
+BLOCK_PATTERNS = [
+    r"порн", r"эрот", r"секс", r"сексуальн", r"интим", r"nsfw", r"nude", r"naked",
+    r"porn", r"erotic", r"hentai", r"18\s*\+", r"18\s*плюс",
+    r"\bгол(ая|ые|ых|ой|ую|еньк)\b", r"обнаж", r"раздет", r"раздева", r"стриптиз",
+    r"орги[яию]", r"минет", r"пенис", r"вагин", r"член", r"сиськ", r"\bню\b",
+    r"инцест", r"изнасил", r"педофил"
+]
+BLOCK_RE = re.compile("|".join(BLOCK_PATTERNS), re.I)
+
+def clean(text):
+    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+
+def normalize_text(text):
+    t = (text or "").lower()
+    t = re.sub(r"[^\w\s\+]", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t
+
+def local_safety_check(prompt):
+    raw = prompt or ""
+    norm = normalize_text(raw)
+    compact = re.sub(r"[^a-zа-яё0-9\+]", "", raw.lower())
+    return bool(BLOCK_RE.search(norm) or BLOCK_RE.search(compact))
+
+# ==================================================
+
 # ---------- ГОЛОС (FISH AUDIO) ----------
 @app.post("/api/tts")
 def tts():
@@ -149,24 +205,11 @@ def tts():
         )
         resp.raise_for_status()
         return Response(resp.content, mimetype="audio/mpeg")
-
     except requests.exceptions.Timeout:
         return jsonify(detail="Fish Audio не ответил вовремя"), 504
     except requests.exceptions.RequestException as e:
         print("TTS ERROR:", e, flush=True)
         return jsonify(detail="Голос временно недоступен"), 502
-
-# ---------- ФИЛЬТР ----------
-BLOCK_RE = re.compile(r"(порн|эротик|секс|интим|nsfw|nude|porn|erotic|hentai|18\+)", re.I)
-BLOCK_MSG = "Извините, я не могу это сделать и помочь с таким запросом."
-
-def clean(text):
-    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
-
-def check(text):
-    if BLOCK_RE.search(text or ""):
-        return "unsafe"
-    return "safe"
 
 @app.get("/")
 def index():
@@ -203,6 +246,9 @@ def chat():
 
     if messages and isinstance(messages[-1]["content"], str):
         user_text = messages[-1]["content"]
+
+        if local_safety_check(user_text):
+            return jsonify(reply=BLOCK_MSG, session_id=session_id)
 
         if any(word in user_text.lower() for word in ["погод", "температур", "дожд", "снег"]):
             weather_info = get_weather(user_text)
@@ -262,24 +308,39 @@ def image():
     if not prompt:
         return jsonify(detail="Пустой запрос"), 400
 
-    # Запрещённый запрос — сразу отказ, без генерации
-    if check(prompt) == "unsafe":
+    # -------- СЛОЙ 1: нейросеть Groq --------
+    if ai_safety_check(prompt):
+        return jsonify(detail=BLOCK_MSG), 400
+
+    # -------- СЛОЙ 2: локальный словарь --------
+    if local_safety_check(prompt):
         return jsonify(detail=BLOCK_MSG), 400
 
     if not POLLINATIONS_KEY:
         return jsonify(detail="Ключ не найден"), 500
 
+    # -------- Генерация --------
     try:
         encoded_prompt = quote(prompt)
-        image_url = f"https://gen.pollinations.ai/image/{encoded_prompt}?width=1024&height=1024&nologo=true&model=flux"
+        image_url = (
+            f"https://gen.pollinations.ai/image/{encoded_prompt}"
+            f"?width=1024&height=1024&nologo=true&model=flux"
+        )
         headers = {"Authorization": f"Bearer {POLLINATIONS_KEY}"}
         resp = requests.get(image_url, headers=headers, timeout=60)
-        if resp.status_code == 200:
-            return Response(resp.content, mimetype="image/jpeg")
-        # Если сервис картинок вернул ошибку — не отдаём «смешную» картинку, а сообщаем
-        return jsonify(detail="Не удалось создать изображение. Попробуй другой запрос."), 502
+
+        ctype = (resp.headers.get("Content-Type") or "").lower()
+
+        # -------- СЛОЙ 3: проверка ответа (заглушка/ошибка) --------
+        if resp.status_code != 200 or "image" not in ctype:
+            return jsonify(detail=BLOCK_MSG), 400
+
+        if len(resp.content) < 30_000:  # заглушка-«домик» весит мало
+            return jsonify(detail=BLOCK_MSG), 400
+
+        return Response(resp.content, mimetype="image/jpeg")
     except Exception:
-        return jsonify(detail="Ошибка сети при создании изображения."), 502
+        return jsonify(detail=BLOCK_MSG), 502
 
 @app.get("/manifest.json")
 def manifest():
