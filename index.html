@@ -1089,10 +1089,117 @@ document.addEventListener("DOMContentLoaded", () => {
             poked = false;
         }, 620);
     }
+/* ===== ГЕНЕРАЦИЯ КАРТИНОК (3 СЛОЯ ЗАЩИТЫ) ===== */
+const BLOCK_MSG = "Извините, я не могу сгенерировать такую картинку.";
+const BLOCK_RE = /(порн|эрот|секс|сексуальн|интим|nsfw|nude|naked|porn|erotic|hentai|18\s*\+|18\s*плюс|\bгол(ая|ые|ых|ой|ую)\b|обнаж|раздет|раздева|стриптиз|орги[яию]|минет|пенис|вагин|член|сиськ|\bню\b|инцест|изнасил|педофил)/i;
 
-    wrapper.addEventListener("click", pokeCat);
+function isUnsafeText(text) {
+    return BLOCK_RE.test((text || "").toLowerCase());
+}
+
+async function generateImage(prompt) {
+    prompt = (prompt || "").trim();
+    if (!prompt) return;
+
+    add(prompt, "me");
+
+    // Быстрая защита в браузере (чтобы даже не тратить запрос)
+    if (isUnsafeText(prompt)) {
+        add(BLOCK_MSG, "bot");
+        return;
+    }
+
+    const t = add("🎨 Рисую…", "bot");
+
+    try {
+        const res = await fetch('/api/image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+        });
+
+        if (!res.ok) {
+            let errMsg = BLOCK_MSG;
+            try {
+                const errData = await res.json();
+                if (errData && errData.detail) errMsg = errData.detail;
+            } catch (_) {}
+            t.remove();
+            add(errMsg, "bot");
+            return;
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        t.remove();
+        add("Вот твоя картинка:", "bot", url);
+    } catch (e) {
+        t.remove();
+        add(BLOCK_MSG, "bot");
+    }
+}
+
+function isDrawRequest(text) {
+    const t = (text || "").toLowerCase().trim();
+    return drawOn || /^(нарисуй|наресуй|нарисовать|нарисуй-ка|draw|\/draw)\b/i.test(t);
+}
+
+function extractDrawPrompt(text) {
+    const t = (text || "").trim();
+    if (/^\/draw\s+/i.test(t)) return t.replace(/^\/draw\s+/i, "").trim();
+    if (/^(нарисуй|наресуй|нарисовать|draw)[\s,:—-]*/i.test(t)) {
+        return t.replace(/^(нарисуй|наресуй|нарисовать|draw)[\s,:—-]*/i, "").trim() || "милая аниме-девушка";
+    }
+    return t;
+}
+
+async function send(text, imageBase64 = null) {
+    text = (text || inp.value).trim();
+    if ((!text && !imageBase64) || isSending) return;
+
+    // Проверка в чате (быстрая, до сервера)
+    if (!imageBase64 && isUnsafeText(text)) {
+        add(text, "me");
+        inp.value = "";
+        inp.style.height = 'auto';
+        sendBtn.style.display = 'none';
+        micBtn.style.display = 'grid';
+        add(BLOCK_MSG, "bot");
+        return;
+    }
+
+    if (!imageBase64 && isDrawRequest(text)) {
+        const prompt = extractDrawPrompt(text);
+        inp.value = "";
+        inp.style.height = 'auto';
+        sendBtn.style.display = 'none';
+        micBtn.style.display = 'grid';
+        await generateImage(prompt);
+        return;
+    }
+
+    isSending = true;
+    add(text, "me", imageBase64);
+    inp.value = "";
+    inp.style.height = 'auto';
+    sendBtn.style.display = 'none';
+    micBtn.style.display = 'grid';
+    const t = document.createElement("div");
+    t.className = "msg bot typing";
+    t.innerHTML = "<s></s><s></s><s></s>";
+    chat.appendChild(t);
+    t.scrollIntoView({ behavior: "smooth", block: "end" });
+    const reply = await askModel(text, imageBase64);
+    t.remove();
+    add(reply, "bot");
+    saveFavoriteCandidate(reply);
+    if (speakOn) say(reply);
+    isSending = false;
+}
+window.send = send;
+    
     wrapper.addEventListener("touchstart", () => pokeCat(), { passive: true });
 });
 </script>
 </body>
-</html>
+
