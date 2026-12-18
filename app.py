@@ -6,7 +6,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, request, jsonify, Response, send_from_directory
+from flask import Flask, request, jsonify, Response, send_from_directory, abort
 from openai import OpenAI
 
 HERE = Path(__file__).parent
@@ -120,7 +120,6 @@ def search_wiki(query):
 # ==================================================
 BLOCK_MSG = "Извините, я не могу сгенерировать такую картинку."
 
-# ---------- СЛОЙ 1: проверка нейросетью Groq ----------
 def ai_safety_check(prompt):
     try:
         r = client.chat.completions.create(
@@ -144,7 +143,6 @@ def ai_safety_check(prompt):
     except Exception:
         return False
 
-# ---------- СЛОЙ 2: локальный словарь ----------
 BLOCK_PATTERNS = [
     r"порн", r"эрот", r"секс", r"сексуальн", r"интим", r"nsfw", r"nude", r"naked",
     r"porn", r"erotic", r"hentai", r"18\s*\+", r"18\s*плюс",
@@ -168,8 +166,6 @@ def local_safety_check(prompt):
     norm = normalize_text(raw)
     compact = re.sub(r"[^a-zа-яё0-9\+]", "", raw.lower())
     return bool(BLOCK_RE.search(norm) or BLOCK_RE.search(compact))
-
-# ==================================================
 
 # ---------- ГОЛОС (FISH AUDIO) ----------
 @app.post("/api/tts")
@@ -216,9 +212,57 @@ def index():
     html = (HERE / "index.html").read_text(encoding="utf-8")
     return Response(html, mimetype="text/html")
 
+# --- РАЗДАЧА СТАТИКИ С ПРАВИЛЬНЫМИ MIME-ТИПАМИ ---
+MIME_OVERRIDES = {
+    ".glb": "model/gltf-binary",
+    ".gltf": "model/gltf+json",
+    ".bin": "application/octet-stream",
+    ".js": "application/javascript",
+    ".mjs": "application/javascript",
+    ".css": "text/css",
+    ".svg": "image/svg+xml",
+    ".wasm": "application/wasm",
+}
+
 @app.route('/static/<path:filename>')
 def serve_static(filename):
-    return send_from_directory(HERE / 'static', filename)
+    target_dir = HERE / 'static'
+    full_path = (target_dir / filename).resolve()
+
+    # защита от выхода за пределы static
+    try:
+        full_path.relative_to(target_dir.resolve())
+    except ValueError:
+        abort(403)
+
+    if not full_path.exists() or not full_path.is_file():
+        abort(404)
+
+    # если это файл из static/images — тоже отдаём явно
+    ext = full_path.suffix.lower()
+    mimetype = MIME_OVERRIDES.get(ext, None)
+    return send_from_directory(target_dir, filename, mimetype=mimetype, conditional=True)
+
+# --- ОТДЕЛЬНЫЙ ЯВНЫЙ РОУТ ДЛЯ 3D-МОДЕЛЕЙ (на случай кэша/браузера) ---
+@app.route('/static/images/<path:filename>')
+def serve_static_images(filename):
+    images_dir = HERE / 'static' / 'images'
+    full_path = (images_dir / filename).resolve()
+
+    try:
+        full_path.relative_to(images_dir.resolve())
+    except ValueError:
+        abort(403)
+
+    if not full_path.exists() or not full_path.is_file():
+        abort(404)
+
+    ext = full_path.suffix.lower()
+    mimetype = MIME_OVERRIDES.get(ext, None)
+    resp = send_from_directory(images_dir, filename, mimetype=mimetype, conditional=True)
+    # чтобы Render/Chrome не кэшировали битый ответ
+    resp.headers['Cache-Control'] = 'public, max-age=3600'
+    return resp
 
 @app.post("/api/chat")
 def chat():
@@ -308,18 +352,15 @@ def image():
     if not prompt:
         return jsonify(detail="Пустой запрос"), 400
 
-    # -------- СЛОЙ 1: нейросеть Groq --------
     if ai_safety_check(prompt):
         return jsonify(detail=BLOCK_MSG), 400
 
-    # -------- СЛОЙ 2: локальный словарь --------
     if local_safety_check(prompt):
         return jsonify(detail=BLOCK_MSG), 400
 
     if not POLLINATIONS_KEY:
         return jsonify(detail="Ключ не найден"), 500
 
-    # -------- Генерация --------
     try:
         encoded_prompt = quote(prompt)
         image_url = (
@@ -331,11 +372,10 @@ def image():
 
         ctype = (resp.headers.get("Content-Type") or "").lower()
 
-        # -------- СЛОЙ 3: проверка ответа (заглушка/ошибка) --------
         if resp.status_code != 200 or "image" not in ctype:
             return jsonify(detail=BLOCK_MSG), 400
 
-        if len(resp.content) < 30_000:  # заглушка-«домик» весит мало
+        if len(resp.content) < 30_000:
             return jsonify(detail=BLOCK_MSG), 400
 
         return Response(resp.content, mimetype="image/jpeg")
