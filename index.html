@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -233,10 +232,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-avatar-wrapper { position: relative; z-index: 2; width: min(80vw, 340px); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; margin: 4px 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.8); border: 1px solid var(--line); }
 .call-glow { position: absolute; inset: -8% -15% -20% -15%; border-radius: 50%; background: radial-gradient(circle, var(--glow-color, #00E5FF) 0%, transparent 62%); filter: blur(50px); opacity: 0.5; animation: call-glow-pulse 3.4s ease-in-out infinite; pointer-events: none; transition: background 0.7s ease; z-index: 1; }
 @keyframes call-glow-pulse { 0%, 100% { transform: scale(1); opacity: 0.42; } 50% { transform: scale(1.12); opacity: 0.68; } }
-.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: #000; transition: opacity 0.3s ease; }
-.call-avatar-bg { width: 100%; height: 100%; object-fit: cover; animation: img-breathe 6s ease-in-out infinite; display: none; }
-.call-avatar-video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: 3; display: none; }
-@keyframes img-breathe { 0%,100% { transform: scale(1.02) translate(0,0) rotate(0deg); } 25% { transform: scale(1.035) translate(-3px,-3px) rotate(-.4deg); } 50% { transform: scale(1.05) translate(0,-5px) rotate(0deg); } 75% { transform: scale(1.035) translate(3px,-3px) rotate(.4deg); } }
+.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 50%, rgba(20, 10, 30, 0.9) 0%, #000 100%); transition: opacity 0.3s ease; }
+#call3DCanvas { width: 100%; height: 100%; display: block; }
 .call-avatar-wrapper.state-listening::before, .call-avatar-wrapper.state-listening::after { content: ""; position: absolute; inset: 0; border-radius: 16px; border: 2px solid var(--acc-cyan); opacity: 0; animation: call-listen-ring 2.2s ease-out infinite; pointer-events: none; z-index: 4; }
 .call-avatar-wrapper.state-listening::after { animation-delay: 1.1s; }
 @keyframes call-listen-ring { 0% { transform: scale(0.95); opacity: 0.7; } 100% { transform: scale(1.05); opacity: 0; } }
@@ -474,8 +471,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
         <div class="call-glow"></div>
         <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="call-avatar-container">
-            <img id="callAvatarImg" class="call-avatar-bg" alt="Avatar">
-            <video id="callAvatarVideo" class="call-avatar-video" muted playsinline loop autoplay preload="auto"></video>
+            <canvas id="call3DCanvas"></canvas>
         </div>
         <div class="call-soundwaves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
     </div>
@@ -486,6 +482,10 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
         Завершить звонок
     </button>
 </div>
+
+<!-- Three.js + GLTFLoader (подключаем ДО основного скрипта, чтобы не было ошибок) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -551,14 +551,26 @@ async function askModel(text, imageBase64 = null) {
     }
 }
 
-/* ===== ГЕНЕРАЦИЯ КАРТИНОК (БЕЗ ОБХОДА ФИЛЬТРА) ===== */
+/* ===== ЗАЩИТА И ГЕНЕРАЦИЯ КАРТИНОК ===== */
+const BLOCK_MSG = "Извините, я не могу сгенерировать такую картинку.";
+const BLOCK_RE = /(порн|эрот|секс|сексуальн|интим|nsfw|nude|naked|porn|erotic|hentai|18\s*\+|18\s*плюс|\bгол(ая|ые|ых|ой|ую)\b|обнаж|раздет|раздева|стриптиз|орги[яию]|минет|пенис|вагин|член|сиськ|\bню\b|инцест|изнасил|педофил)/i;
+
+function isUnsafeText(text) {
+    return BLOCK_RE.test((text || "").toLowerCase());
+}
+
 async function generateImage(prompt) {
     prompt = (prompt || "").trim();
     if (!prompt) return;
 
     add(prompt, "me");
-    const t = add("🎨 Рисую…", "bot");
 
+    if (isUnsafeText(prompt)) {
+        add(BLOCK_MSG, "bot");
+        return;
+    }
+
+    const t = add("🎨 Рисую…", "bot");
     try {
         const res = await fetch('/api/image', {
             method: 'POST',
@@ -567,7 +579,7 @@ async function generateImage(prompt) {
         });
 
         if (!res.ok) {
-            let errMsg = "Извините, я не могу это сделать и помочь с таким запросом.";
+            let errMsg = BLOCK_MSG;
             try {
                 const errData = await res.json();
                 if (errData && errData.detail) errMsg = errData.detail;
@@ -583,7 +595,7 @@ async function generateImage(prompt) {
         add("Вот твоя картинка:", "bot", url);
     } catch (e) {
         t.remove();
-        add("Извините, я не могу это сделать и помочь с таким запросом.", "bot");
+        add(BLOCK_MSG, "bot");
     }
 }
 
@@ -604,6 +616,16 @@ function extractDrawPrompt(text) {
 async function send(text, imageBase64 = null) {
     text = (text || inp.value).trim();
     if ((!text && !imageBase64) || isSending) return;
+
+    if (!imageBase64 && isUnsafeText(text)) {
+        add(text, "me");
+        inp.value = "";
+        inp.style.height = 'auto';
+        sendBtn.style.display = 'none';
+        micBtn.style.display = 'grid';
+        add(BLOCK_MSG, "bot");
+        return;
+    }
 
     if (!imageBase64 && isDrawRequest(text)) {
         const prompt = extractDrawPrompt(text);
@@ -649,7 +671,7 @@ async function say(text) {
         currentAudio.onended = () => { URL.revokeObjectURL(url); currentAudio = null; };
         currentAudio.play();
     } catch (e) {
-        console.log("TTS error", e);
+        // тихо игнорируем
     }
 }
 
@@ -773,81 +795,110 @@ $("#clrBtn").onclick = () => {
     localStorage.setItem('ink_session_id', sessionId);
 };
 
-/* ЗВОНОК */
+/* ===== ЗВОНОК С 3D-МОДЕЛЬЮ ===== */
+const MODEL_URL = '/static/images/fan2.glb';
+
 const VoiceCall = {
     active: false, state: 'idle', recognition: null, isRecognizing: false,
-    _noSpeechCount: 0, _stopRequested: false, _restartTimer: null, _lastOutfit: null,
+    _noSpeechCount: 0, _stopRequested: false, _restartTimer: null,
     callSessionId: null,
-    OUTFITS: [
-        '1.gif',
-        '1000013820-trimmed.mp4',
-        '1000013839-trimmed.mp4',
-        '1000012838-trimmed.mp4',
-        '1000012861-trimmed.mp4',
-        '1000013758-trimmed.mp4'
-    ],
-    GLOWS: {
-        '1.gif': '#00E5FF',
-        '1000013820-trimmed.mp4': '#B026FF',
-        '1000013839-trimmed.mp4': '#00E5FF',
-        '1000012838-trimmed.mp4': '#ff3333',
-        '1000012861-trimmed.mp4': '#ff6a00',
-        '1000013758-trimmed.mp4': '#ffb0c8'
-    },
-    overlay: null, avatarImg: null, avatarVideo: null, avatarWrapper: null,
-    statusEl: null, transcriptEl: null,
+    overlay: null, avatarWrapper: null, statusEl: null, transcriptEl: null,
+
+    _renderer: null, _scene: null, _camera: null, _model: null,
+    _mixer: null, _clock: null, _rafId: null, _loaded: false, _loadingPromise: null,
 
     init() {
         this.overlay = document.getElementById('callOverlay');
-        this.avatarImg = document.getElementById('callAvatarImg');
-        this.avatarVideo = document.getElementById('callAvatarVideo');
         this.avatarWrapper = document.getElementById('callAvatarWrapper');
         this.statusEl = document.getElementById('callStatus');
         this.transcriptEl = document.getElementById('callTranscript');
-
-        this.OUTFITS.forEach(outfit => {
-            const path = '/static/images/' + outfit;
-            if (outfit.endsWith('.mp4')) {
-                const vid = document.createElement('video');
-                vid.src = path;
-                vid.preload = 'auto';
-                vid.style.display = 'none';
-                document.body.appendChild(vid);
-            } else {
-                const img = new Image();
-                img.src = path;
-            }
-        });
     },
 
-    changeOutfit() {
-        const randomOutfit = this.OUTFITS[Math.floor(Math.random() * this.OUTFITS.length)];
-        if (randomOutfit === this._lastOutfit && this.OUTFITS.length > 1) return this.changeOutfit();
-        this._lastOutfit = randomOutfit;
-        const mediaPath = '/static/images/' + randomOutfit;
-        this.avatarWrapper.style.setProperty('--glow-color', this.GLOWS[randomOutfit] || '#00E5FF');
+    /* Предзагрузка 3D при заходе на сайт */
+    preload() {
+        if (!window.THREE || !window.THREE.GLTFLoader) return Promise.resolve();
+        if (this._loaded) return Promise.resolve();
+        if (this._loadingPromise) return this._loadingPromise;
 
-        if (randomOutfit.endsWith('.mp4')) {
-            const onReady = () => {
-                this.avatarVideo.onloadeddata = null;
-                this.avatarImg.style.display = 'none';
-                this.avatarVideo.style.display = 'block';
-                this.avatarVideo.play().catch(() => {});
-            };
-            this.avatarVideo.onloadeddata = onReady;
-            this.avatarVideo.onerror = onReady;
-            this.avatarVideo.src = mediaPath;
-            this.avatarVideo.load();
-        } else {
-            const onReady = () => {
-                this.avatarImg.onload = null;
-                this.avatarVideo.style.display = 'none';
-                this.avatarVideo.pause();
-                this.avatarImg.style.display = 'block';
-            };
-            this.avatarImg.onload = onReady;
-            this.avatarImg.onerror = onReady;
-            this.avatarImg.src = mediaPath;
+        const canvas = document.getElementById('call3DCanvas');
+        if (!canvas) return Promise.resolve();
+
+        this._loadingPromise = new Promise((resolve) => {
+            try {
+                const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+                camera.position.set(0, 1.2, 4.2);
+                camera.lookAt(0, 1.0, 0);
+
+                scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.2));
+
+                const dir = new THREE.DirectionalLight(0xffffff, 2.5);
+                dir.position.set(2, 4, 3);
+                scene.add(dir);
+
+                const rim = new THREE.DirectionalLight(0x00e5ff, 1.5);
+                rim.position.set(-3, 2, -2);
+                scene.add(rim);
+
+                this._renderer = renderer;
+                this._scene = scene;
+                this._camera = camera;
+
+                const loader = new THREE.GLTFLoader();
+                loader.load(MODEL_URL, (gltf) => {
+                    const model = gltf.scene;
+                    scene.add(model);
+
+                    const box = new THREE.Box3().setFromObject(model);
+                    const size = box.getSize(new THREE.Vector3());
+                    const center = box.getCenter(new THREE.Vector3());
+                    model.position.sub(center);
+                    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+                    const scale = 2.2 / maxDim;
+                    model.scale.setScalar(scale);
+                    model.position.y += 0.2;
+
+                    if (gltf.animations && gltf.animations.length) {
+                        this._mixer = new THREE.AnimationMixer(model);
+                        gltf.animations.forEach(clip => {
+                            this._mixer.clipAction(clip).play();
+                        });
+                    }
+
+                    this._model = model;
+                    this._clock = new THREE.Clock();
+                    this._loaded = true;
+                    this._resizeCanvas();
+                    resolve();
+                }, undefined, () => resolve());
+            } catch (e) {
+                resolve();
+            }
+        });
+
+        return this._loadingPromise;
+    },
+
+    _resizeCanvas() {
+        const canvas = document.getElementById('call3DCanvas');
+        if (!canvas || !this._renderer || !this._camera) return;
+        const w = canvas.clientWidth || 300;
+        const h = canvas.clientHeight || 300;
+        this._renderer.setSize(w, h, false);
+        this._camera.aspect = w / h;
+        this._camera.updateProjectionMatrix();
+    },
+
+    _animate() {
+        if (!this.active) return;
+        this._rafId = requestAnimationFrame(() => this._animate());
+        if (this._mixer && this._clock) this._mixer.update(this._clock.getDelta());
+        if (this._renderer && this._scene && this._camera) {
+            this._renderer.render(this._scene, this._camera);
         }
     },
 
@@ -855,13 +906,21 @@ const VoiceCall = {
         if (this.active) return;
         if (!SR) { alert("Звонки не поддерживаются."); return; }
         if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+
         this.active = true;
         this._stopRequested = false;
         this._noSpeechCount = 0;
         this.callSessionId = "call-" + Date.now();
-        this.changeOutfit();
+
         this.transcriptEl.innerHTML = '';
         this.overlay.classList.add('active');
+
+        this.preload().then(() => {
+            this._resizeCanvas();
+            if (this._loaded && this._clock) this._clock.getDelta();
+            this._animate();
+        });
+
         this.startListening();
     },
 
@@ -870,8 +929,9 @@ const VoiceCall = {
         this._stopRequested = true;
         clearTimeout(this._restartTimer);
         this.stopListening();
+        if (this._rafId) cancelAnimationFrame(this._rafId);
+        this._rafId = null;
         this.overlay.classList.remove('active');
-        this.avatarVideo.pause();
         if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     },
 
@@ -941,7 +1001,6 @@ const VoiceCall = {
         this.stopListening();
         this.setState('thinking');
         this.addBubble('user', text);
-        this.changeOutfit();
 
         try {
             const response = await fetch('/api/chat', {
@@ -1016,11 +1075,21 @@ const VoiceCall = {
     }
 };
 
-VoiceCall.init();
-document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
-document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
+document.addEventListener('DOMContentLoaded', () => {
+    VoiceCall.init();
 
-/* РЕАКЦИЯ КОТА */
+    /* Прогреваем 3D-модель сразу при заходе (через небольшую паузу после загрузки) */
+    setTimeout(() => { VoiceCall.preload(); }, 300);
+
+    document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
+    document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
+
+    window.addEventListener('resize', () => {
+        if (VoiceCall.active) VoiceCall._resizeCanvas();
+    });
+});
+
+/* РЕАКЦИЯ КОТА (как было) */
 document.addEventListener("DOMContentLoaded", () => {
     const wrapper = document.getElementById("heroWrapper");
     const cat = document.getElementById("neonCat");
@@ -1089,117 +1158,10 @@ document.addEventListener("DOMContentLoaded", () => {
             poked = false;
         }, 620);
     }
-/* ===== ГЕНЕРАЦИЯ КАРТИНОК (3 СЛОЯ ЗАЩИТЫ) ===== */
-const BLOCK_MSG = "Извините, я не могу сгенерировать такую картинку.";
-const BLOCK_RE = /(порн|эрот|секс|сексуальн|интим|nsfw|nude|naked|porn|erotic|hentai|18\s*\+|18\s*плюс|\bгол(ая|ые|ых|ой|ую)\b|обнаж|раздет|раздева|стриптиз|орги[яию]|минет|пенис|вагин|член|сиськ|\bню\b|инцест|изнасил|педофил)/i;
 
-function isUnsafeText(text) {
-    return BLOCK_RE.test((text || "").toLowerCase());
-}
-
-async function generateImage(prompt) {
-    prompt = (prompt || "").trim();
-    if (!prompt) return;
-
-    add(prompt, "me");
-
-    // Быстрая защита в браузере (чтобы даже не тратить запрос)
-    if (isUnsafeText(prompt)) {
-        add(BLOCK_MSG, "bot");
-        return;
-    }
-
-    const t = add("🎨 Рисую…", "bot");
-
-    try {
-        const res = await fetch('/api/image', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt })
-        });
-
-        if (!res.ok) {
-            let errMsg = BLOCK_MSG;
-            try {
-                const errData = await res.json();
-                if (errData && errData.detail) errMsg = errData.detail;
-            } catch (_) {}
-            t.remove();
-            add(errMsg, "bot");
-            return;
-        }
-
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        t.remove();
-        add("Вот твоя картинка:", "bot", url);
-    } catch (e) {
-        t.remove();
-        add(BLOCK_MSG, "bot");
-    }
-}
-
-function isDrawRequest(text) {
-    const t = (text || "").toLowerCase().trim();
-    return drawOn || /^(нарисуй|наресуй|нарисовать|нарисуй-ка|draw|\/draw)\b/i.test(t);
-}
-
-function extractDrawPrompt(text) {
-    const t = (text || "").trim();
-    if (/^\/draw\s+/i.test(t)) return t.replace(/^\/draw\s+/i, "").trim();
-    if (/^(нарисуй|наресуй|нарисовать|draw)[\s,:—-]*/i.test(t)) {
-        return t.replace(/^(нарисуй|наресуй|нарисовать|draw)[\s,:—-]*/i, "").trim() || "милая аниме-девушка";
-    }
-    return t;
-}
-
-async function send(text, imageBase64 = null) {
-    text = (text || inp.value).trim();
-    if ((!text && !imageBase64) || isSending) return;
-
-    // Проверка в чате (быстрая, до сервера)
-    if (!imageBase64 && isUnsafeText(text)) {
-        add(text, "me");
-        inp.value = "";
-        inp.style.height = 'auto';
-        sendBtn.style.display = 'none';
-        micBtn.style.display = 'grid';
-        add(BLOCK_MSG, "bot");
-        return;
-    }
-
-    if (!imageBase64 && isDrawRequest(text)) {
-        const prompt = extractDrawPrompt(text);
-        inp.value = "";
-        inp.style.height = 'auto';
-        sendBtn.style.display = 'none';
-        micBtn.style.display = 'grid';
-        await generateImage(prompt);
-        return;
-    }
-
-    isSending = true;
-    add(text, "me", imageBase64);
-    inp.value = "";
-    inp.style.height = 'auto';
-    sendBtn.style.display = 'none';
-    micBtn.style.display = 'grid';
-    const t = document.createElement("div");
-    t.className = "msg bot typing";
-    t.innerHTML = "<s></s><s></s><s></s>";
-    chat.appendChild(t);
-    t.scrollIntoView({ behavior: "smooth", block: "end" });
-    const reply = await askModel(text, imageBase64);
-    t.remove();
-    add(reply, "bot");
-    saveFavoriteCandidate(reply);
-    if (speakOn) say(reply);
-    isSending = false;
-}
-window.send = send;
-    
-    wrapper.addEventListener("touchstart", () => pokeCat(), { passive: true });
+    wrapper.addEventListener("click", pokeCat);
+    wrapper.addEventListener("touchstart", pokeCat, { passive: true });
 });
 </script>
 </body>
-
+</html>
