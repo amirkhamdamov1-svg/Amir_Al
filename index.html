@@ -33,136 +33,46 @@ body {
     display: flex; flex-direction: column; overflow: hidden;
 }
 
-#preloader {
-    position: fixed; inset: 0; background: var(--bg-main); z-index: 99999;
-    display: flex; justify-content: center; align-items: center;
-    transition: opacity 0.6s ease; cursor: pointer;
-}
+#preloader { position: fixed; inset: 0; background: var(--bg-main); z-index: 99999; display: flex; justify-content: center; align-items: center; transition: opacity 0.6s ease; cursor: pointer; }
 #preloader.fade-out { opacity: 0; pointer-events: none; }
 .kitty-container { animation: float 3s ease-in-out infinite; width: 120px; height: 120px; }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 
-.app {
-    position: relative; z-index: 1; max-width: 480px; width: 100%; height: 100dvh;
-    margin: 0 auto; flex: 1; display: flex; flex-direction: column; overflow: hidden;
-    background: radial-gradient(circle at 50% 0%, #1a0f2e 0%, var(--bg-main) 60%);
-}
+.app { position: relative; z-index: 1; max-width: 480px; width: 100%; height: 100dvh; margin: 0 auto; flex: 1; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(circle at 50% 0%, #1a0f2e 0%, var(--bg-main) 60%); }
 
-header {
-    display: flex; align-items: flex-start; justify-content: space-between;
-    padding: 16px 20px 0; position: relative; z-index: 10;
-}
+header { display: flex; align-items: flex-start; justify-content: space-between; padding: 16px 20px 0; position: relative; z-index: 10; }
 .header-left { display: flex; flex-direction: column; gap: 2px; }
-header b {
-    font-size: 20px; font-family: 'Orbitron', sans-serif; font-weight: 700;
-    letter-spacing: 0.25em; color: #fff;
-}
+header b { font-size: 20px; font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 0.25em; color: #fff; }
 header span { font-size: 11px; color: var(--acc-cyan); font-weight: 500; letter-spacing: 0.05em; }
 .header-tools { display: flex; gap: 8px; align-items: center; }
-.icon-btn {
-    background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 50%;
-    width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer;
-    color: var(--text-muted); transition: 0.2s; font-size: 16px;
-}
-.icon-btn:hover, .icon-btn.active {
-    background: rgba(0, 229, 255, 0.1); border-color: var(--acc-cyan);
-    color: var(--acc-cyan); box-shadow: 0 0 10px var(--line-glow);
-}
+.icon-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 50%; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; color: var(--text-muted); transition: 0.2s; font-size: 16px; }
+.icon-btn:hover, .icon-btn.active { background: rgba(0, 229, 255, 0.1); border-color: var(--acc-cyan); color: var(--acc-cyan); box-shadow: 0 0 10px var(--line-glow); }
 .icon-btn.danger { color: #ff5555; border-color: rgba(255,85,85,0.3); }
 
-.dropdown-menu {
-    position: absolute; top: 60px; right: 20px; background: var(--bg-card);
-    border: 1px solid var(--line); border-radius: 12px; padding: 8px;
-    display: none; flex-direction: column; gap: 4px; z-index: 100;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.8);
-}
+.dropdown-menu { position: absolute; top: 60px; right: 20px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 4px; z-index: 100; box-shadow: 0 8px 32px rgba(0,0,0,0.8); }
 .dropdown-menu.show { display: flex; }
-.dropdown-menu button, .dropdown-menu select {
-    background: none; border: none; color: var(--text-main); font-size: 13px;
-    text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer;
-    transition: 0.2s; font-family: 'Inter', sans-serif;
-}
+.dropdown-menu button, .dropdown-menu select { background: none; border: none; color: var(--text-main); font-size: 13px; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; transition: 0.2s; font-family: 'Inter', sans-serif; }
 .dropdown-menu button:hover { background: rgba(255,255,255,0.05); }
 .dropdown-menu select { background: var(--bg-glass); border: 1px solid var(--line); margin-bottom: 4px; }
 
-.scroll-area {
-    flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
-    display: flex; flex-direction: column; padding-bottom: 10px;
-}
+.scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; padding-bottom: 10px; }
 
-/* Сцена с неоновым котом */
-.stage {
-    position: relative; margin: 0 auto; max-width: 340px; width: 100%;
-    flex-shrink: 0; padding: 14px 0 18px; display: flex; justify-content: center;
-}
-.hero-wrapper {
-    position: relative; width: 290px; height: 300px;
-    display: flex; justify-content: center; align-items: center;
-    border-radius: 30px;
-    background:
-        radial-gradient(circle at 50% 50%, rgba(176, 38, 255, 0.24) 0%, rgba(0, 229, 255, 0.08) 45%, rgba(12, 6, 22, 0.9) 85%);
-    border: 1px solid rgba(0, 229, 255, 0.25);
-    box-shadow:
-        inset 0 0 45px rgba(176, 38, 255, 0.2),
-        0 0 35px rgba(176, 38, 255, 0.2),
-        0 0 70px rgba(0, 229, 255, 0.1);
-    overflow: hidden;
-    cursor: pointer;
-    perspective: 1000px;
-    transition: transform 0.15s ease;
-}
-.hero-wrapper::before {
-    content: ""; position: absolute; inset: 0;
-    background-image:
-        linear-gradient(rgba(0,229,255,0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0,229,255,0.06) 1px, transparent 1px);
-    background-size: 26px 26px;
-    mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 78%);
-    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 78%);
-    pointer-events: none;
-}
-.neon-ring {
-    position: absolute; width: 230px; height: 230px; border-radius: 50%;
-    border: 1.5px dashed rgba(0, 229, 255, 0.35);
-    box-shadow: 0 0 25px rgba(0, 229, 255, 0.18), inset 0 0 25px rgba(176, 38, 255, 0.15);
-    animation: spinRing 18s linear infinite;
-    pointer-events: none;
-}
+.stage { position: relative; margin: 0 auto; max-width: 340px; width: 100%; flex-shrink: 0; padding: 14px 0 18px; display: flex; justify-content: center; }
+.hero-wrapper { position: relative; width: 290px; height: 300px; display: flex; justify-content: center; align-items: center; border-radius: 30px; background: radial-gradient(circle at 50% 50%, rgba(176, 38, 255, 0.24) 0%, rgba(0, 229, 255, 0.08) 45%, rgba(12, 6, 22, 0.9) 85%); border: 1px solid rgba(0, 229, 255, 0.25); box-shadow: inset 0 0 45px rgba(176, 38, 255, 0.2), 0 0 35px rgba(176, 38, 255, 0.2), 0 0 70px rgba(0, 229, 255, 0.1); overflow: hidden; cursor: pointer; perspective: 1000px; transition: transform 0.15s ease; }
+.hero-wrapper::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(0,229,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,0.06) 1px, transparent 1px); background-size: 26px 26px; mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 78%); -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 78%); pointer-events: none; }
+.neon-ring { position: absolute; width: 230px; height: 230px; border-radius: 50%; border: 1.5px dashed rgba(0, 229, 255, 0.35); box-shadow: 0 0 25px rgba(0, 229, 255, 0.18), inset 0 0 25px rgba(176, 38, 255, 0.15); animation: spinRing 18s linear infinite; pointer-events: none; }
 @keyframes spinRing { to { transform: rotate(360deg); } }
-
-.neon-cat {
-    position: relative; z-index: 2;
-    width: 240px; height: 250px;
-    animation: catFloat 3.6s ease-in-out infinite;
-    transform-style: preserve-3d;
-    will-change: transform;
-    filter: drop-shadow(0 0 10px rgba(0,229,255,0.55))
-            drop-shadow(0 0 24px rgba(176,38,255,0.45));
-}
-@keyframes catFloat {
-    0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-9px) scale(1.015); }
-}
+.neon-cat { position: relative; z-index: 2; width: 240px; height: 250px; animation: catFloat 3.6s ease-in-out infinite; transform-style: preserve-3d; will-change: transform; filter: drop-shadow(0 0 10px rgba(0,229,255,0.55)) drop-shadow(0 0 24px rgba(176,38,255,0.45)); }
+@keyframes catFloat { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-9px) scale(1.015); } }
 .hero-wrapper.poked .neon-cat { animation: catJump 0.45s ease-out; }
-@keyframes catJump {
-    0% { transform: translateY(0) scale(1); }
-    40% { transform: translateY(-22px) scale(1.06, 0.96); }
-    70% { transform: translateY(2px) scale(0.97, 1.03); }
-    100% { transform: translateY(0) scale(1); }
-}
+@keyframes catJump { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-22px) scale(1.06, 0.96); } 70% { transform: translateY(2px) scale(0.97, 1.03); } 100% { transform: translateY(0) scale(1); } }
 .cat-tail { transform-origin: 110px 215px; animation: tailWag 1.8s ease-in-out infinite alternate; }
 @keyframes tailWag { 0% { transform: rotate(-9deg); } 100% { transform: rotate(13deg); } }
 .cat-ear-l { transform-origin: 105px 90px; animation: earTwitch 4s ease-in-out infinite; }
 .cat-ear-r { transform-origin: 195px 90px; animation: earTwitch 4s ease-in-out infinite reverse; }
-@keyframes earTwitch {
-    0%, 88%, 100% { transform: rotate(0deg); }
-    93% { transform: rotate(-5deg); }
-}
+@keyframes earTwitch { 0%, 88%, 100% { transform: rotate(0deg); } 93% { transform: rotate(-5deg); } }
 .cat-eyes-normal { animation: catBlink 4.2s infinite; transform-origin: 150px 140px; }
-@keyframes catBlink {
-    0%, 92%, 100% { transform: scaleY(1); }
-    95% { transform: scaleY(0.08); }
-}
+@keyframes catBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
 .cat-eyes-happy { display: none; }
 .hero-wrapper.poked .cat-eyes-normal { display: none; }
 .hero-wrapper.poked .cat-eyes-happy { display: block; }
@@ -171,21 +81,10 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 500; letter-
 .sparkle { animation: sparkleTwinkle 2.6s ease-in-out infinite; }
 .sparkle:nth-child(2) { animation-delay: 0.8s; }
 .sparkle:nth-child(3) { animation-delay: 1.5s; }
-@keyframes sparkleTwinkle {
-    0%, 100% { opacity: 0.25; transform: scale(0.85); }
-    50% { opacity: 1; transform: scale(1.15); }
-}
+@keyframes sparkleTwinkle { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
 
-.grid {
-    position: relative; z-index: 3; margin: 0 16px; display: grid;
-    grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0;
-}
-.chip {
-    font: inherit; color: var(--text-main); text-align: left;
-    background: var(--bg-glass); border: 1px solid var(--line);
-    border-radius: 12px; padding: 12px; cursor: pointer; transition: 0.2s;
-    display: flex; flex-direction: column; gap: 4px;
-}
+.grid { position: relative; z-index: 3; margin: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; }
+.chip { font: inherit; color: var(--text-main); text-align: left; background: var(--bg-glass); border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 4px; }
 .chip small { font-size: 9px; font-weight: 600; letter-spacing: 0.15em; color: var(--acc-cyan); text-transform: uppercase; }
 .chip span { font-size: 13px; font-weight: 500; }
 .chip:hover { border-color: var(--acc-purple); background: rgba(176, 38, 255, 0.1); box-shadow: 0 0 15px rgba(176, 38, 255, 0.15); }
@@ -223,103 +122,162 @@ textarea { flex: 1; min-width: 0; background: none; border: 0; padding: 10px 0; 
 .me .gen { margin: 0; }
 input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
-/* ЗВОНОК */
-.call-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(24px, env(safe-area-inset-top, 24px)) 20px max(24px, env(safe-area-inset-bottom, 24px)); background: radial-gradient(ellipse at 50% 38%, #0f0a18 0%, #050308 55%, #000 100%); color: var(--text-main); overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.35s ease, visibility 0.35s ease; }
+/* ===== ЭКРАН ЗВОНКА КАК НА СКРИНШОТЕ ===== */
+.call-overlay {
+    position: fixed; inset: 0; z-index: 10000;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between;
+    padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(12px, env(safe-area-inset-bottom, 12px));
+    background: #0b0614;
+    color: var(--text-main);
+    overflow: hidden;
+    visibility: hidden; opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+}
 .call-overlay.active { visibility: visible; opacity: 1; pointer-events: auto; }
-.call-overlay::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 25%, rgba(0,229,255,0.08) 0%, transparent 55%), radial-gradient(circle at 80% 75%, rgba(176,38,255,0.08) 0%, transparent 55%); pointer-events: none; animation: call-bg-shimmer 12s ease-in-out infinite; }
-@keyframes call-bg-shimmer { 0%, 100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
-.call-status { position: relative; z-index: 3; font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--acc-cyan); text-align: center; min-height: 20px; padding: 8px 18px; border-radius: 8px; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 
-/* БОЛЬШАЯ РАМКА ЗВОНКА */
+/* Верхняя строка с Capture */
+.call-topbar {
+    width: 100%; max-width: 480px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 6px 8px;
+    z-index: 5;
+}
+.call-topbar .call-status {
+    position: static;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--acc-cyan);
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(0, 229, 255, 0.08);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    backdrop-filter: blur(8px);
+}
+.call-capture-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px; font-weight: 500;
+    padding: 8px 14px; border-radius: 999px;
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+}
+
+/* Большая вертикальная рамка-портрет */
 .call-avatar-wrapper {
     position: relative; z-index: 2;
     width: min(92vw, 430px);
-    height: min(68dvh, 640px);
-    aspect-ratio: auto;
-    display: flex; align-items: center; justify-content: center;
-    margin: 4px 0; border-radius: 20px; overflow: hidden;
+    flex: 1 1 auto;
+    max-height: 72dvh;
+    min-height: 320px;
+    margin: 0 auto;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
     box-shadow: 0 0 40px rgba(0,0,0,0.8);
-    border: 1px solid var(--line);
+    background: #120a1c;
 }
-.call-glow { position: absolute; inset: -8% -15% -20% -15%; border-radius: 50%; background: radial-gradient(circle, var(--glow-color, #00E5FF) 0%, transparent 62%); filter: blur(50px); opacity: 0.5; animation: call-glow-pulse 3.4s ease-in-out infinite; pointer-events: none; transition: background 0.7s ease; z-index: 1; }
-@keyframes call-glow-pulse { 0%, 100% { transform: scale(1); opacity: 0.42; } 50% { transform: scale(1.12); opacity: 0.68; } }
+.call-glow { display: none; }
+.call-thinking-dots { position: absolute; top: 10px; right: 10px; display: none; gap: 6px; z-index: 5; pointer-events: none; }
+.call-avatar-wrapper.state-thinking .call-thinking-dots { display: flex; }
+.call-thinking-dots span { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, var(--acc-cyan)); box-shadow: 0 0 10px rgba(0, 229, 255, 0.9); animation: call-dot 1.2s ease-in-out infinite; }
+.call-thinking-dots span:nth-child(2){ animation-delay: .15s; }
+.call-thinking-dots span:nth-child(3){ animation-delay: .3s; }
+@keyframes call-dot { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; } 50% { transform: translateY(-8px) scale(1.15); opacity: 1; } }
 
-/* Контейнер бара + модель */
-.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: transparent; transition: opacity 0.3s ease; }
-
-/* ФОН БАРА */
-#callBarBg {
-    position: absolute; inset: 0; z-index: 0;
-    background: url('/static/images/bar_bg.jpg') center/cover no-repeat;
+.call-avatar-container {
+    position: absolute; inset: 0; z-index: 2;
+    overflow: hidden; border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
 }
-#callBarBg::after {
-    content: ""; position: absolute; inset: 0;
-    background: radial-gradient(circle at 50% 60%, transparent 0%, rgba(8,4,14,0.55) 85%);
-    pointer-events: none;
-}
+#callBarBg { position: absolute; inset: 0; z-index: 0; background: url('/static/images/bar_bg.jpg') center/cover no-repeat; }
+#callBarBg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, transparent 0%, rgba(8,4,14,0.55) 85%); pointer-events: none; }
 
-/* СТОЙКА И РЮМКИ (позади модели) */
 #callBarCounter { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-.bar-counter-top {
-    position: absolute; left: 0; right: 0; bottom: 14%;
-    height: 9%;
-    background: linear-gradient(180deg, #2a1838 0%, #1a0f26 40%, #0d0616 100%);
-    border-top: 2px solid rgba(255, 122, 217, 0.45);
-    box-shadow: 0 0 25px rgba(176, 38, 255, 0.35), inset 0 8px 20px rgba(0,0,0,0.6);
-}
-.bar-shot-glass {
-    position: absolute; bottom: 23%; width: 26px; height: 38px;
-    background: linear-gradient(180deg, rgba(255, 122, 217, 0.85) 0%, rgba(255, 60, 180, 0.55) 60%, rgba(120, 20, 90, 0.7) 100%);
-    border-radius: 4px 4px 12px 12px;
-    border: 1px solid rgba(255, 180, 230, 0.7);
-    box-shadow: 0 0 14px rgba(255, 122, 217, 0.8), 0 0 28px rgba(176, 38, 255, 0.5);
-    transform: translateX(-50%);
-}
-.bar-shot-glass::before {
-    content: ""; position: absolute; top: -6px; left: 2px; right: 2px; height: 8px;
-    background: rgba(255, 220, 245, 0.9); border-radius: 50%;
-    box-shadow: 0 0 10px rgba(255, 122, 217, 0.9);
-}
+.bar-counter-top { position: absolute; left: 0; right: 0; bottom: 14%; height: 9%; background: linear-gradient(180deg, #2a1838 0%, #1a0f26 40%, #0d0616 100%); border-top: 2px solid rgba(255, 122, 217, 0.45); box-shadow: 0 0 25px rgba(176, 38, 255, 0.35), inset 0 8px 20px rgba(0,0,0,0.6); }
+.bar-shot-glass { position: absolute; bottom: 23%; width: 26px; height: 38px; background: linear-gradient(180deg, rgba(255, 122, 217, 0.85) 0%, rgba(255, 60, 180, 0.55) 60%, rgba(120, 20, 90, 0.7) 100%); border-radius: 4px 4px 12px 12px; border: 1px solid rgba(255, 180, 230, 0.7); box-shadow: 0 0 14px rgba(255, 122, 217, 0.8), 0 0 28px rgba(176, 38, 255, 0.5); transform: translateX(-50%); }
+.bar-shot-glass::before { content: ""; position: absolute; top: -6px; left: 2px; right: 2px; height: 8px; background: rgba(255, 220, 245, 0.9); border-radius: 50%; box-shadow: 0 0 10px rgba(255, 122, 217, 0.9); }
 
 #call3DCanvas { width: 100%; height: 100%; display: block; position: relative; z-index: 2; background: transparent; }
 #callFallbackImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; display: none; }
 #call3DError { position: absolute; bottom: 8px; left: 8px; right: 8px; color: #ff6b6b; font-size: 12px; text-align: center; z-index: 5; pointer-events: none; }
+.model-credit { position: absolute; bottom: 3px; left: 8px; right: 8px; font-size: 8px; color: rgba(255,255,255,0.35); text-align: center; z-index: 5; pointer-events: none; }
 
-.call-avatar-wrapper.state-listening::before, .call-avatar-wrapper.state-listening::after { content: ""; position: absolute; inset: 0; border-radius: 20px; border: 2px solid var(--acc-cyan); opacity: 0; animation: call-listen-ring 2.2s ease-out infinite; pointer-events: none; z-index: 4; }
-.call-avatar-wrapper.state-listening::after { animation-delay: 1.1s; }
-@keyframes call-listen-ring { 0% { transform: scale(0.95); opacity: 0.7; } 100% { transform: scale(1.05); opacity: 0; } }
-.call-soundwaves { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 5px; height: 34px; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 5; }
+.call-soundwaves { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 5px; height: 30px; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 5; }
 .call-avatar-wrapper.state-speaking .call-soundwaves { opacity: 1; }
-.call-soundwaves span { display: block; width: 5px; height: 8px; border-radius: 4px; background: linear-gradient(to top, var(--acc-purple), var(--acc-cyan)); box-shadow: 0 0 10px rgba(0, 229, 255, 0.7); animation: call-eq 0.9s ease-in-out infinite; }
+.call-soundwaves span { display: block; width: 4px; height: 8px; border-radius: 4px; background: linear-gradient(to top, var(--acc-purple), var(--acc-cyan)); box-shadow: 0 0 10px rgba(0, 229, 255, 0.7); animation: call-eq 0.9s ease-in-out infinite; }
 .call-soundwaves span:nth-child(1){ animation-delay: 0s; }
 .call-soundwaves span:nth-child(2){ animation-delay: .12s; }
 .call-soundwaves span:nth-child(3){ animation-delay: .24s; }
 .call-soundwaves span:nth-child(4){ animation-delay: .36s; }
 .call-soundwaves span:nth-child(5){ animation-delay: .48s; }
-@keyframes call-eq { 0%, 100% { height: 8px; opacity: 0.7; } 50% { height: 30px; opacity: 1; } }
-.call-thinking-dots { position: absolute; top: 10px; right: 10px; display: none; gap: 6px; z-index: 5; pointer-events: none; }
-.call-avatar-wrapper.state-thinking .call-thinking-dots { display: flex; }
-.call-thinking-dots span { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, var(--acc-cyan)); box-shadow: 0 0 10px rgba(0, 229, 255, 0.9); animation: call-dot 1.2s ease-in-out infinite; }
-.call-thinking-dots span:nth-child(2){ animation-delay: .15s; }
-.call-thinking-dots span:nth-child(3){ animation-delay: .3s; }
-@keyframes call-dot { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; } 50% { transform: translateY(-8px) scale(1.15); opacity: 1; } }
-.call-name { position: relative; z-index: 3; font-size: 20px; font-weight: 600; letter-spacing: 0.26em; color: var(--text-main); text-align: center; margin-top: 2px; text-shadow: 0 0 20px rgba(0, 229, 255, 0.35); font-family: 'Orbitron', sans-serif; }
-.call-transcript { position: relative; z-index: 3; width: 100%; max-width: 400px; height: 104px; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; overflow: hidden; padding: 0 8px; mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); }
-.call-bubble { padding: 8px 14px; border-radius: 12px; font-size: 13px; line-height: 1.4; max-width: 85%; word-wrap: break-word; opacity: 0; animation: call-bubble-in 0.35s ease-out forwards; }
-.call-bubble.user { align-self: flex-end; background: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.4); border-bottom-right-radius: 2px; }
-.call-bubble.bot { align-self: flex-start; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-bottom-left-radius: 2px; }
-.call-bubble.system { align-self: center; background: rgba(255, 100, 100, 0.15); border: 1px solid rgba(255, 100, 100, 0.3); font-size: 11px; color: #ffb0b0; }
-@keyframes call-bubble-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.call-end-btn { position: relative; z-index: 7; display: flex; align-items: center; gap: 10px; padding: 15px 34px; border-radius: 12px; background: linear-gradient(135deg, #e63946, #b3121f); color: #fff; border: none; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; cursor: pointer; box-shadow: 0 10px 30px rgba(230, 57, 70, 0.3); transition: transform 0.15s, box-shadow 0.2s; font-family: 'Inter', sans-serif; }
-.call-end-btn:active { transform: scale(0.95); box-shadow: 0 4px 14px rgba(230, 57, 70, 0.45); }
-.call-end-btn svg { width: 20px; height: 20px; transform: rotate(135deg); }
+@keyframes call-eq { 0%, 100% { height: 8px; opacity: 0.7; } 50% { height: 26px; opacity: 1; } }
+
+/* Нижняя панель: 3 кнопки + поле Ask Anything + Stop */
+.call-bottom {
+    width: 100%; max-width: 480px;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 10px 6px 2px;
+    z-index: 6;
+}
+.call-controls-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+}
+.call-ctrl-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.10);
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: 0.2s;
+}
+.call-ctrl-btn.active {
+    background: rgba(0, 229, 255, 0.14);
+    border-color: var(--acc-cyan);
+    color: var(--acc-cyan);
+}
+.call-ctrl-btn svg { width: 18px; height: 18px; }
+
+.call-ask-row {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 999px;
+    padding: 6px 6px 6px 16px;
+    backdrop-filter: blur(10px);
+}
+.call-ask-input {
+    flex: 1; min-width: 0;
+    background: none; border: 0; outline: none;
+    color: #fff; font-family: 'Inter', sans-serif; font-size: 14px;
+    padding: 8px 0;
+}
+.call-ask-input::placeholder { color: rgba(255,255,255,0.45); }
+.call-stop-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 16px; border-radius: 999px;
+    border: none;
+    background: #ffffff;
+    color: #0b0614;
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+}
+.call-stop-btn .sq {
+    width: 10px; height: 10px; border-radius: 2px; background: #0b0614; display: inline-block;
+}
+
+.call-name { display: none; }
+.call-transcript { display: none; }
 
 @media (max-width: 400px) {
-    .call-name { font-size: 17px; letter-spacing: 0.22em; }
-    .call-end-btn { font-size: 14px; padding: 13px 26px; }
-    .call-transcript { height: 88px; }
-    .call-bubble { font-size: 12px; }
-    .call-avatar-wrapper { width: min(94vw, 360px); height: min(64dvh, 560px); }
+    .call-avatar-wrapper { width: 94vw; max-height: 68dvh; }
     .hero-wrapper { width: 270px; height: 280px; }
     .neon-cat { width: 215px; height: 225px; }
 }
@@ -516,10 +474,17 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 </div>
 </div>
 
+<!-- ===== ЭКРАН ЗВОНКА КАК НА СКРИНШОТЕ ===== -->
 <div class="call-overlay" id="callOverlay" role="dialog" aria-label="Голосовой звонок">
-    <div class="call-status" id="callStatus">Соединение…</div>
+    <div class="call-topbar">
+        <div class="call-status" id="callStatus">Соединение…</div>
+        <button class="call-capture-btn" id="captureBtn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+            Capture
+        </button>
+    </div>
+
     <div class="call-avatar-wrapper" id="callAvatarWrapper">
-        <div class="call-glow"></div>
         <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="call-avatar-container">
             <div id="callBarBg"></div>
@@ -532,15 +497,35 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
             <img id="callFallbackImg" src="/static/images/ink_3d.png" alt="Ink" />
             <canvas id="call3DCanvas"></canvas>
             <div id="call3DError"></div>
+            <div class="model-credit">3D model by Niko (VRoid Hub)</div>
         </div>
         <div class="call-soundwaves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
     </div>
-    <div class="call-name">Ink</div>
-    <div class="call-transcript" id="callTranscript" aria-live="polite"></div>
-    <button class="call-end-btn" id="callEndBtn" type="button" aria-label="Завершить звонок">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .4-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
-        Завершить звонок
-    </button>
+
+    <div class="call-bottom">
+        <div class="call-controls-row">
+            <button class="call-ctrl-btn" id="callCamBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 10l4.5-2.5v9L15 14M4 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>
+                Камера
+            </button>
+            <button class="call-ctrl-btn" id="callSpeakBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                Голос
+            </button>
+            <button class="call-ctrl-btn" id="callMicBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                Микрофон
+            </button>
+        </div>
+
+        <div class="call-ask-row">
+            <input class="call-ask-input" id="callAskInput" type="text" placeholder="Ask Anything" autocomplete="off">
+            <button class="call-stop-btn" id="callEndBtn" type="button">
+                <span class="sq"></span>
+                Stop
+            </button>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -847,37 +832,63 @@ $("#clrBtn").onclick = () => {
     localStorage.setItem('ink_session_id', sessionId);
 };
 
-/* ===== ЗВОНОК С 3D-МОДЕЛЬЮ ЗА БАРНОЙ СТОЙКОЙ ===== */
-const MODEL_URL = '/static/images/fan2.glb';
+/* ===== ЗВОНОК С VRM-МОДЕЛЬЮ ЗА БАРНОЙ СТОЙКОЙ ===== */
+const MODEL_URL = '/static/images/avatar.vrm';
 
 const VoiceCall = {
     active: false, state: 'idle', recognition: null, isRecognizing: false,
     _noSpeechCount: 0, _stopRequested: false, _restartTimer: null,
     callSessionId: null,
-    overlay: null, avatarWrapper: null, statusEl: null, transcriptEl: null,
+    overlay: null, avatarWrapper: null, statusEl: null,
 
     _renderer: null, _scene: null, _camera: null, _model: null,
-    _mixer: null, _clock: null, _rafId: null, _loaded: false, _loadingPromise: null,
+    _vrm: null, _mixer: null, _clock: null, _rafId: null, _loaded: false, _loadingPromise: null,
+    _isSpeaking: false,
 
     init() {
         this.overlay = document.getElementById('callOverlay');
         this.avatarWrapper = document.getElementById('callAvatarWrapper');
         this.statusEl = document.getElementById('callStatus');
-        this.transcriptEl = document.getElementById('callTranscript');
     },
 
-    /* Локальная загрузка библиотек из static/images */
     _loadScripts() {
-        if (window.THREE && window.THREE.GLTFLoader) return Promise.resolve();
-        const load = (src) => new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.onload = resolve;
-            s.onerror = reject;
-            document.head.appendChild(s);
+        if (window.THREE && window.THREE.GLTFLoader && window.THREE.VRM) return Promise.resolve();
+
+        return new Promise((resolve, reject) => {
+            const loadLocal = (src) => new Promise((res, rej) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = res;
+                s.onerror = rej;
+                document.head.appendChild(s);
+            });
+            const loadRemote = (src) => new Promise((res, rej) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = res;
+                s.onerror = rej;
+                document.head.appendChild(s);
+            });
+
+            loadLocal('/static/images/three.min.js')
+                .then(() => loadLocal('/static/images/GLTFLoader.js'))
+                .then(() => {
+                    const vrmUrls = [
+                        'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.min.js',
+                        'https://unpkg.com/@pixiv/three-vrm@3/lib/three-vrm.min.js'
+                    ];
+                    return new Promise((res) => {
+                        (async () => {
+                            for (const u of vrmUrls) {
+                                try { await loadRemote(u); res(); return; } catch (_) {}
+                            }
+                            res();
+                        })();
+                    });
+                })
+                .then(resolve)
+                .catch(reject);
         });
-        return load('/static/images/three.min.js')
-            .then(() => load('/static/images/GLTFLoader.js'));
     },
 
     preload() {
@@ -896,8 +907,8 @@ const VoiceCall = {
 
                     const scene = new THREE.Scene();
                     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-                    camera.position.set(0, 1.2, 4.2);
-                    camera.lookAt(0, 1.0, 0);
+                    camera.position.set(0, 1.45, 4.6);
+                    camera.lookAt(0, 1.25, 0);
 
                     scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.2));
                     const dir = new THREE.DirectionalLight(0xffffff, 2.5);
@@ -910,22 +921,36 @@ const VoiceCall = {
                     this._camera = camera;
 
                     const loader = new THREE.GLTFLoader();
+                    if (window.THREE.VRM && THREE.VRM.VRMLoaderPlugin) {
+                        loader.register((parser) => new THREE.VRM.VRMLoaderPlugin(parser));
+                    }
+
                     loader.load(MODEL_URL, (gltf) => {
                         const model = gltf.scene;
                         scene.add(model);
+
+                        if (gltf.userData && gltf.userData.vrm) {
+                            this._vrm = gltf.userData.vrm;
+                            this._vrm.scene.rotation.y = Math.PI;
+                        }
 
                         const box = new THREE.Box3().setFromObject(model);
                         const size = box.getSize(new THREE.Vector3());
                         const center = box.getCenter(new THREE.Vector3());
                         model.position.sub(center);
                         const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                        model.scale.setScalar(2.2 / maxDim);
-                        // Поднимаем модель, чтобы она стояла ЗА стойкой (верхняя часть видна над стойкой)
-                        model.position.y += 0.35;
+                        model.scale.setScalar(2.4 / maxDim);
+                        model.position.y += 0.1;
 
                         if (gltf.animations && gltf.animations.length) {
                             this._mixer = new THREE.AnimationMixer(model);
-                            gltf.animations.forEach(clip => this._mixer.clipAction(clip).play());
+                            gltf.animations.forEach((clip) => {
+                                const action = this._mixer.clipAction(clip);
+                                action.reset();
+                                action.setLoop(THREE.LoopRepeat, Infinity);
+                                action.play();
+                            });
+                            this._mixer.timeScale = 1;
                         }
 
                         this._model = model;
@@ -939,7 +964,7 @@ const VoiceCall = {
                         resolve();
                     }, undefined, (err) => {
                         const el = document.getElementById('call3DError');
-                        if (el) el.textContent = '3D не загрузилось: ' + (err?.message || 'ошибка');
+                        if (el) el.textContent = 'VRM не загрузилось: ' + (err?.message || 'ошибка');
                         resolve();
                     });
                 } catch (e) {
@@ -970,7 +995,14 @@ const VoiceCall = {
     _animate() {
         if (!this.active) return;
         this._rafId = requestAnimationFrame(() => this._animate());
-        if (this._mixer && this._clock) this._mixer.update(this._clock.getDelta());
+        const dt = this._clock ? this._clock.getDelta() : 0;
+        if (this._mixer) this._mixer.update(dt);
+        if (this._vrm) this._vrm.update(dt);
+        if (this._vrm && this._vrm.expressionManager) {
+            const t = performance.now() * 0.001;
+            const open = this._isSpeaking ? (0.5 + 0.5 * Math.sin(t * 14)) : 0;
+            try { this._vrm.expressionManager.setValue('aa', open); } catch (_) {}
+        }
         if (this._renderer && this._scene && this._camera) {
             this._renderer.render(this._scene, this._camera);
         }
@@ -986,7 +1018,6 @@ const VoiceCall = {
         this._noSpeechCount = 0;
         this.callSessionId = "call-" + Date.now();
 
-        this.transcriptEl.innerHTML = '';
         this.overlay.classList.add('active');
 
         this.preload().then(() => {
@@ -1001,6 +1032,7 @@ const VoiceCall = {
     stop() {
         this.active = false;
         this._stopRequested = true;
+        this._isSpeaking = false;
         clearTimeout(this._restartTimer);
         this.stopListening();
         if (this._rafId) cancelAnimationFrame(this._rafId);
@@ -1074,7 +1106,6 @@ const VoiceCall = {
     async handleUserMessage(text) {
         this.stopListening();
         this.setState('thinking');
-        this.addBubble('user', text);
 
         try {
             const response = await fetch('/api/chat', {
@@ -1090,11 +1121,9 @@ const VoiceCall = {
             const data = await response.json();
             if (!this.active || this._stopRequested) return;
             const reply = data.reply || '…';
-            this.addBubble('bot', reply);
             await this.speak(reply);
         } catch (err) {
             if (this.active && !this._stopRequested) {
-                this.addBubble('system', 'Ошибка ответа.');
                 this.setState('listening');
                 this.startListening();
             }
@@ -1105,11 +1134,13 @@ const VoiceCall = {
         if (!this.active || this._stopRequested) return Promise.resolve();
         this.stopListening();
         this.setState('speaking');
+        this._isSpeaking = true;
         return new Promise((resolve) => {
             let finished = false;
             const finish = () => {
                 if (finished) return;
                 finished = true;
+                this._isSpeaking = false;
                 if (this.active && !this._stopRequested) {
                     this.setState('listening');
                     setTimeout(() => {
@@ -1137,15 +1168,6 @@ const VoiceCall = {
             })
             .catch(() => finish());
         });
-    },
-
-    addBubble(type, text) {
-        if (!this.transcriptEl) return;
-        const bubble = document.createElement('div');
-        bubble.className = 'call-bubble ' + type;
-        bubble.textContent = text;
-        this.transcriptEl.appendChild(bubble);
-        while (this.transcriptEl.children.length > 3) this.transcriptEl.removeChild(this.transcriptEl.firstChild);
     }
 };
 
@@ -1155,6 +1177,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
     document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
+
+    // Поле "Ask Anything" в звонке — отправляет текст в чат
+    const callAsk = document.getElementById('callAskInput');
+    if (callAsk) {
+        callAsk.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const val = callAsk.value.trim();
+                if (val) {
+                    callAsk.value = '';
+                    VoiceCall.handleUserMessage(val);
+                }
+            }
+        });
+    }
 
     window.addEventListener('resize', () => {
         if (VoiceCall.active) VoiceCall._resizeCanvas();
