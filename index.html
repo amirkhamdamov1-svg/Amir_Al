@@ -122,12 +122,12 @@ textarea { flex: 1; min-width: 0; background: none; border: 0; padding: 10px 0; 
 .me .gen { margin: 0; }
 input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
-/* ===== ЭКРАН ЗВОНКА КАК НА СКРИНШОТЕ ===== */
+/* ===== БОЛЬШОЙ ЭКРАН ЗВОНКА ===== */
 .call-overlay {
     position: fixed; inset: 0; z-index: 10000;
     display: flex; flex-direction: column; align-items: center;
     justify-content: space-between;
-    padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(12px, env(safe-area-inset-bottom, 12px));
+    padding: max(10px, env(safe-area-inset-top, 10px)) 10px max(10px, env(safe-area-inset-bottom, 10px));
     background: #0b0614;
     color: var(--text-main);
     overflow: hidden;
@@ -136,49 +136,25 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 }
 .call-overlay.active { visibility: visible; opacity: 1; pointer-events: auto; }
 
-/* Верхняя строка с Capture */
-.call-topbar {
-    width: 100%; max-width: 480px;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 4px 6px 8px;
-    z-index: 5;
-}
-.call-topbar .call-status {
-    position: static;
-    font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
-    color: var(--acc-cyan);
-    padding: 6px 12px; border-radius: 999px;
-    background: rgba(0, 229, 255, 0.08);
-    border: 1px solid rgba(0, 229, 255, 0.25);
-    backdrop-filter: blur(8px);
-}
-.call-capture-btn {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    color: #fff;
-    font-family: 'Inter', sans-serif;
-    font-size: 12px; font-weight: 500;
-    padding: 8px 14px; border-radius: 999px;
-    display: flex; align-items: center; gap: 6px;
-    cursor: pointer;
-    backdrop-filter: blur(8px);
-}
+.call-topbar { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px; z-index: 5; }
+.call-status { position: static; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--acc-cyan); padding: 6px 12px; border-radius: 999px; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.25); backdrop-filter: blur(8px); }
+.call-capture-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; padding: 8px 14px; border-radius: 999px; display: flex; align-items: center; gap: 6px; cursor: pointer; backdrop-filter: blur(8px); }
 
-/* Большая вертикальная рамка-портрет */
+/* ОГРОМНАЯ рамка-портрет */
 .call-avatar-wrapper {
     position: relative; z-index: 2;
-    width: min(92vw, 430px);
+    width: 100%;
+    max-width: 520px;
     flex: 1 1 auto;
-    max-height: 72dvh;
-    min-height: 320px;
+    max-height: 76dvh;
+    min-height: 360px;
     margin: 0 auto;
-    border-radius: 22px;
+    border-radius: 24px;
     overflow: hidden;
     border: 1px solid rgba(255,255,255,0.08);
     box-shadow: 0 0 40px rgba(0,0,0,0.8);
     background: #120a1c;
 }
-.call-glow { display: none; }
 .call-thinking-dots { position: absolute; top: 10px; right: 10px; display: none; gap: 6px; z-index: 5; pointer-events: none; }
 .call-avatar-wrapper.state-thinking .call-thinking-dots { display: flex; }
 .call-thinking-dots span { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, var(--acc-cyan)); box-shadow: 0 0 10px rgba(0, 229, 255, 0.9); animation: call-dot 1.2s ease-in-out infinite; }
@@ -186,12 +162,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-thinking-dots span:nth-child(3){ animation-delay: .3s; }
 @keyframes call-dot { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; } 50% { transform: translateY(-8px) scale(1.15); opacity: 1; } }
 
-.call-avatar-container {
-    position: absolute; inset: 0; z-index: 2;
-    overflow: hidden; border-radius: 22px;
-    display: flex; align-items: center; justify-content: center;
-    background: transparent;
-}
+.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: transparent; }
 #callBarBg { position: absolute; inset: 0; z-index: 0; background: url('/static/images/bar_bg.jpg') center/cover no-repeat; }
 #callBarBg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, transparent 0%, rgba(8,4,14,0.55) 85%); pointer-events: none; }
 
@@ -215,69 +186,20 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-soundwaves span:nth-child(5){ animation-delay: .48s; }
 @keyframes call-eq { 0%, 100% { height: 8px; opacity: 0.7; } 50% { height: 26px; opacity: 1; } }
 
-/* Нижняя панель: 3 кнопки + поле Ask Anything + Stop */
-.call-bottom {
-    width: 100%; max-width: 480px;
-    display: flex; flex-direction: column; gap: 10px;
-    padding: 10px 6px 2px;
-    z-index: 6;
-}
-.call-controls-row {
-    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
-}
-.call-ctrl-btn {
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    padding: 12px 8px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.10);
-    background: rgba(255,255,255,0.06);
-    color: #fff;
-    font-family: 'Inter', sans-serif;
-    font-size: 13px; font-weight: 500;
-    cursor: pointer;
-    backdrop-filter: blur(10px);
-    transition: 0.2s;
-}
-.call-ctrl-btn.active {
-    background: rgba(0, 229, 255, 0.14);
-    border-color: var(--acc-cyan);
-    color: var(--acc-cyan);
-}
+.call-bottom { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 8px; padding: 8px 4px 2px; z-index: 6; }
+.call-controls-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.call-ctrl-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.06); color: #fff; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; backdrop-filter: blur(10px); transition: 0.2s; }
+.call-ctrl-btn.active { background: rgba(0, 229, 255, 0.14); border-color: var(--acc-cyan); color: var(--acc-cyan); }
 .call-ctrl-btn svg { width: 18px; height: 18px; }
 
-.call-ask-row {
-    display: flex; align-items: center; gap: 8px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.10);
-    border-radius: 999px;
-    padding: 6px 6px 6px 16px;
-    backdrop-filter: blur(10px);
-}
-.call-ask-input {
-    flex: 1; min-width: 0;
-    background: none; border: 0; outline: none;
-    color: #fff; font-family: 'Inter', sans-serif; font-size: 14px;
-    padding: 8px 0;
-}
+.call-ask-row { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); border-radius: 999px; padding: 6px 6px 6px 16px; backdrop-filter: blur(10px); }
+.call-ask-input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; padding: 8px 0; }
 .call-ask-input::placeholder { color: rgba(255,255,255,0.45); }
-.call-stop-btn {
-    display: flex; align-items: center; gap: 6px;
-    padding: 10px 16px; border-radius: 999px;
-    border: none;
-    background: #ffffff;
-    color: #0b0614;
-    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
-    cursor: pointer;
-}
-.call-stop-btn .sq {
-    width: 10px; height: 10px; border-radius: 2px; background: #0b0614; display: inline-block;
-}
-
-.call-name { display: none; }
-.call-transcript { display: none; }
+.call-stop-btn { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; border: none; background: #ffffff; color: #0b0614; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
+.call-stop-btn .sq { width: 10px; height: 10px; border-radius: 2px; background: #0b0614; display: inline-block; }
 
 @media (max-width: 400px) {
-    .call-avatar-wrapper { width: 94vw; max-height: 68dvh; }
+    .call-avatar-wrapper { width: 96vw; max-height: 72dvh; }
     .hero-wrapper { width: 270px; height: 280px; }
     .neon-cat { width: 215px; height: 225px; }
 }
@@ -474,7 +396,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 </div>
 </div>
 
-<!-- ===== ЭКРАН ЗВОНКА КАК НА СКРИНШОТЕ ===== -->
+<!-- ===== БОЛЬШОЙ ЭКРАН ЗВОНКА ===== -->
 <div class="call-overlay" id="callOverlay" role="dialog" aria-label="Голосовой звонок">
     <div class="call-topbar">
         <div class="call-status" id="callStatus">Соединение…</div>
@@ -832,7 +754,7 @@ $("#clrBtn").onclick = () => {
     localStorage.setItem('ink_session_id', sessionId);
 };
 
-/* ===== ЗВОНОК С VRM-МОДЕЛЬЮ ЗА БАРНОЙ СТОЙКОЙ ===== */
+/* ===== ЗВОНОК С VRM-МОДЕЛЬЮ ===== */
 const MODEL_URL = '/static/images/avatar.vrm';
 
 const VoiceCall = {
@@ -874,8 +796,8 @@ const VoiceCall = {
                 .then(() => loadLocal('/static/images/GLTFLoader.js'))
                 .then(() => {
                     const vrmUrls = [
-                        'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.min.js',
-                        'https://unpkg.com/@pixiv/three-vrm@3/lib/three-vrm.min.js'
+                        'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2/lib/three-vrm.min.js',
+                        'https://unpkg.com/@pixiv/three-vrm@2/lib/three-vrm.min.js'
                     ];
                     return new Promise((res) => {
                         (async () => {
@@ -1178,7 +1100,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
     document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
 
-    // Поле "Ask Anything" в звонке — отправляет текст в чат
     const callAsk = document.getElementById('callAskInput');
     if (callAsk) {
         callAsk.addEventListener('keydown', (e) => {
