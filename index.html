@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -140,7 +141,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-status { position: static; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--acc-cyan); padding: 6px 12px; border-radius: 999px; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.25); backdrop-filter: blur(8px); }
 .call-capture-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; padding: 8px 14px; border-radius: 999px; display: flex; align-items: center; gap: 6px; cursor: pointer; backdrop-filter: blur(8px); }
 
-/* ОГРОМНАЯ рамка-портрет */
 .call-avatar-wrapper {
     position: relative; z-index: 2;
     width: 100%;
@@ -774,42 +774,33 @@ const VoiceCall = {
     },
 
     _loadScripts() {
-        if (window.THREE && window.THREE.GLTFLoader && window.THREE.VRM) return Promise.resolve();
+        if (window.THREE && window.THREE.GLTFLoader) return Promise.resolve();
 
-        return new Promise((resolve, reject) => {
-            const loadLocal = (src) => new Promise((res, rej) => {
+        return new Promise((resolve) => {
+            const load = (src, timeout = 10000) => new Promise((res, rej) => {
                 const s = document.createElement('script');
                 s.src = src;
-                s.onload = res;
-                s.onerror = rej;
+                s.async = true;
+                const timer = setTimeout(() => { rej(new Error('timeout')); }, timeout);
+                s.onload = () => { clearTimeout(timer); res(); };
+                s.onerror = () => { clearTimeout(timer); rej(new Error('error')); };
                 document.head.appendChild(s);
             });
-            const loadRemote = (src) => new Promise((res, rej) => {
+
+            const loadLocal = (src) => new Promise((res) => {
                 const s = document.createElement('script');
                 s.src = src;
+                s.async = true;
                 s.onload = res;
-                s.onerror = rej;
+                s.onerror = res;
                 document.head.appendChild(s);
             });
 
             loadLocal('/static/images/three.min.js')
                 .then(() => loadLocal('/static/images/GLTFLoader.js'))
-                .then(() => {
-                    const vrmUrls = [
-                        'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2/lib/three-vrm.min.js',
-                        'https://unpkg.com/@pixiv/three-vrm@2/lib/three-vrm.min.js'
-                    ];
-                    return new Promise((res) => {
-                        (async () => {
-                            for (const u of vrmUrls) {
-                                try { await loadRemote(u); res(); return; } catch (_) {}
-                            }
-                            res();
-                        })();
-                    });
-                })
+                .then(() => load('/static/images/three-vrm.min.js', 8000).catch(() => null))
                 .then(resolve)
-                .catch(reject);
+                .catch(() => resolve());
         });
     },
 
@@ -824,7 +815,7 @@ const VoiceCall = {
             this._loadScripts().then(() => {
                 try {
                     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-                    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                    renderer.setPixelRatio(1);
                     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
                     const scene = new THREE.Scene();
@@ -833,9 +824,9 @@ const VoiceCall = {
                     camera.lookAt(0, 1.25, 0);
 
                     scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.2));
-                    const dir = new THREE.DirectionalLight(0xffffff, 2.5);
+                    const dir = new THREE.DirectionalLight(0xffffff, 2.2);
                     dir.position.set(2, 4, 3); scene.add(dir);
-                    const rim = new THREE.DirectionalLight(0x00e5ff, 1.5);
+                    const rim = new THREE.DirectionalLight(0x00e5ff, 1.2);
                     rim.position.set(-3, 2, -2); scene.add(rim);
 
                     this._renderer = renderer;
@@ -894,10 +885,6 @@ const VoiceCall = {
                     if (el) el.textContent = '3D ошибка: ' + e.message;
                     resolve();
                 }
-            }).catch((e) => {
-                const el = document.getElementById('call3DError');
-                if (el) el.textContent = 'Библиотека не загрузилась: ' + e.message;
-                resolve();
             });
         });
 
@@ -1095,7 +1082,8 @@ const VoiceCall = {
 
 document.addEventListener('DOMContentLoaded', () => {
     VoiceCall.init();
-    setTimeout(() => { VoiceCall.preload(); }, 300);
+    // ЗАГРУЗКА МОДЕЛИ ЗАРАНЕЕ — сразу при заходе
+    setTimeout(() => { VoiceCall.preload(); }, 50);
 
     document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
     document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
