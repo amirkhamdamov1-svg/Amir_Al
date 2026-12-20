@@ -180,7 +180,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 #callBarBg { position: absolute; inset: 0; z-index: 0; background: url('/static/images/bar_bg.jpg') center/cover no-repeat, radial-gradient(circle at 50% 40%, #2a1040 0%, #0b0614 80%); }
 #callBarBg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, transparent 0%, rgba(8,4,14,0.55) 85%); pointer-events: none; }
 
-#callBarCounter { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+/* Стойка и рюмки теперь НАД 3D-моделью, чтобы она стояла ЗА стойкой */
+#callBarCounter { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
 .bar-counter-top { position: absolute; left: 0; right: 0; bottom: 14%; height: 9%; background: linear-gradient(180deg, #2a1838 0%, #1a0f26 40%, #0d0616 100%); border-top: 2px solid rgba(255, 122, 217, 0.45); box-shadow: 0 0 25px rgba(176, 38, 255, 0.35), inset 0 8px 20px rgba(0,0,0,0.6); }
 .bar-shot-glass { position: absolute; bottom: 23%; width: 26px; height: 38px; background: linear-gradient(180deg, rgba(255, 122, 217, 0.85) 0%, rgba(255, 60, 180, 0.55) 60%, rgba(120, 20, 90, 0.7) 100%); border-radius: 4px 4px 12px 12px; border: 1px solid rgba(255, 180, 230, 0.7); box-shadow: 0 0 14px rgba(255, 122, 217, 0.8), 0 0 28px rgba(176, 38, 255, 0.5); transform: translateX(-50%); }
 .bar-shot-glass::before { content: ""; position: absolute; top: -6px; left: 2px; right: 2px; height: 8px; background: rgba(255, 220, 245, 0.9); border-radius: 50%; box-shadow: 0 0 10px rgba(255, 122, 217, 0.9); }
@@ -429,13 +430,13 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
         <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="call-avatar-container">
             <div id="callBarBg"></div>
+            <canvas id="call3DCanvas"></canvas>
             <div id="callBarCounter">
                 <div class="bar-counter-top"></div>
                 <div class="bar-shot-glass" style="left: 24%;"></div>
                 <div class="bar-shot-glass" style="left: 50%;"></div>
                 <div class="bar-shot-glass" style="left: 76%;"></div>
             </div>
-            <canvas id="call3DCanvas"></canvas>
             <div id="call3DError"></div>
             <div class="model-credit" id="modelCredit">3D model by Niko (VRoid Hub)</div>
         </div>
@@ -772,7 +773,7 @@ $("#clrBtn").onclick = () => {
     localStorage.setItem('ink_session_id', sessionId);
 };
 
-/* ===== IndexedDB для сохранения целого файла модели с телефона ===== */
+/* ===== IndexedDB для сохранения выбранного файла модели ===== */
 const IDB_NAME = 'ink_avatar_db';
 const IDB_STORE = 'files';
 const IDB_KEY = 'avatar_vrm';
@@ -817,7 +818,7 @@ async function idbGet(key) {
     }
 }
 
-/* ===== ЗВОНОК: ТОЛЬКО МОДЕЛЬ avatar.vrm + ВЫБОР ФАЙЛА С ТЕЛЕФОНА ===== */
+/* ===== ЗВОНОК: МОДЕЛЬ + ЖИВАЯ ПОЗА + АНИМАЦИЯ ===== */
 const MODEL_URL = '/static/images/avatar.vrm';
 
 const VoiceCall = {
@@ -830,6 +831,7 @@ const VoiceCall = {
     _renderer: null, _scene: null, _camera: null, _model: null,
     _vrm: null, _mixer: null, _clock: null, _rafId: null,
     _loaded: false, _loadingPromise: null, _isSpeaking: false,
+    _bones: null, _modelBaseY: 0.15,
 
     init() {
         this.overlay = document.getElementById('callOverlay');
@@ -858,8 +860,9 @@ const VoiceCall = {
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-        camera.position.set(0, 1.15, 4.4);
-        camera.lookAt(0, 1.05, 0);
+        // Камера смотрит на уровень груди/головы, чтобы модель стояла за стойкой
+        camera.position.set(0, 0.35, 4.2);
+        camera.lookAt(0, 0.15, 0);
 
         scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.4));
         const dir = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -870,6 +873,28 @@ const VoiceCall = {
         this._renderer = renderer;
         this._scene = scene;
         this._camera = camera;
+    },
+
+    _poseVRM(vrm) {
+        if (!vrm || !vrm.humanoid) return;
+        const getBone = (name) => {
+            try { return vrm.humanoid.getNormalizedBoneNode(name); } catch (_) { return null; }
+        };
+        this._bones = {
+            leftUpperArm: getBone('leftUpperArm'),
+            rightUpperArm: getBone('rightUpperArm'),
+            leftLowerArm: getBone('leftLowerArm'),
+            rightLowerArm: getBone('rightLowerArm'),
+            spine: getBone('spine'),
+            chest: getBone('chest') || getBone('upperChest'),
+            head: getBone('head')
+        };
+        const b = this._bones;
+        // Опускаем руки из T-позы в естественное положение
+        if (b.leftUpperArm) b.leftUpperArm.rotation.set(0.05, -0.15, -1.15);
+        if (b.rightUpperArm) b.rightUpperArm.rotation.set(0.05, 0.15, 1.15);
+        if (b.leftLowerArm) b.leftLowerArm.rotation.set(0, -0.25, 0.18);
+        if (b.rightLowerArm) b.rightLowerArm.rotation.set(0, 0.25, -0.18);
     },
 
     preload() {
@@ -884,7 +909,6 @@ const VoiceCall = {
                 await this._loadModules();
                 this._setupRendererAndScene();
 
-                // 1) Сначала пробуем сохранённый в браузере файл (если уже выбирали с телефона)
                 const savedBlob = await idbGet(IDB_KEY);
                 if (savedBlob) {
                     try {
@@ -894,13 +918,11 @@ const VoiceCall = {
                     } catch (_) {}
                 }
 
-                // 2) Пробуем файл с сервера /static/images/avatar.vrm
                 try {
                     await this._loadFromBlobOrUrl(MODEL_URL);
                     this._resizeCanvas();
                     return;
                 } catch (_) {
-                    // 3) Если серверный файл побит — подсказываем выбрать файл с телефона
                     this._promptPickFile();
                 }
 
@@ -959,19 +981,21 @@ const VoiceCall = {
                                 VRM.VRMUtils.rotateVRM0(this._vrm);
                             }
                         } catch (_) {}
+                        this._poseVRM(this._vrm);
                     }
 
                     this._scene.add(root);
 
-                    // Центрируем и ставим за стойку
+                    // Центрируем и масштабируем, ставим за барную стойку
                     const box = new THREE.Box3().setFromObject(root);
                     const size = box.getSize(new THREE.Vector3());
                     const center = box.getCenter(new THREE.Vector3());
                     root.position.sub(center);
 
                     const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                    root.scale.setScalar(2.15 / maxDim);
-                    root.position.y -= 0.18;
+                    root.scale.setScalar(2.0 / maxDim);
+                    root.position.y += 0.15;
+                    this._modelBaseY = root.position.y;
 
                     if (gltf.animations && gltf.animations.length) {
                         this._mixer = new THREE.AnimationMixer(root);
@@ -1012,10 +1036,7 @@ const VoiceCall = {
 
             await this._loadModules();
             this._setupRendererAndScene();
-
-            // Сохраняем в IndexedDB, чтобы больше не выбирать
             await idbSave(IDB_KEY, file);
-
             await this._loadFromBlobOrUrl(file);
             this._resizeCanvas();
             if (this._loaded && this._clock) this._clock.getDelta();
@@ -1040,19 +1061,38 @@ const VoiceCall = {
         if (!this.active) return;
         this._rafId = requestAnimationFrame(() => this._animate());
         const dt = this._clock ? this._clock.getDelta() : 0;
+        const t = performance.now() * 0.001;
 
         if (this._mixer) this._mixer.update(dt);
         if (this._vrm) this._vrm.update(dt);
 
-        if (this._vrm && this._vrm.expressionManager) {
-            const t = performance.now() * 0.001;
-            const open = this._isSpeaking ? (0.5 + 0.5 * Math.sin(t * 14)) : 0;
-            try { this._vrm.expressionManager.setValue('aa', open); } catch (_) {}
+        // Живая процедурная анимация (дыхание, покачивание, поворот головы)
+        if (this._bones) {
+            const b = this._bones;
+            const breathe = Math.sin(t * 1.8);
+            if (b.spine) b.spine.rotation.x = breathe * 0.025;
+            if (b.chest) b.chest.rotation.x = breathe * 0.02;
+            if (b.head) {
+                b.head.rotation.y = Math.sin(t * 0.6) * 0.10;
+                b.head.rotation.x = Math.sin(t * 1.1) * 0.03 + (this._isSpeaking ? Math.sin(t * 8) * 0.03 : 0);
+            }
+            if (b.leftUpperArm) b.leftUpperArm.rotation.z = -1.15 + breathe * 0.03;
+            if (b.rightUpperArm) b.rightUpperArm.rotation.z = 1.15 - breathe * 0.03;
         }
 
-        if (this._model && !this._vrm) {
-            const t = performance.now() * 0.001;
-            this._model.rotation.y = Math.sin(t * 0.8) * 0.08;
+        if (this._model) {
+            this._model.position.y = this._modelBaseY + Math.sin(t * 1.5) * 0.015;
+        }
+
+        // Моргание и липсинк
+        if (this._vrm && this._vrm.expressionManager) {
+            const blinkPhase = t % 4.2;
+            const blink = (blinkPhase > 4.0) ? Math.sin((blinkPhase - 4.0) / 0.2 * Math.PI) : 0;
+            try { this._vrm.expressionManager.setValue('blink', blink); } catch (_) {}
+
+            const open = this._isSpeaking ? (0.5 + 0.5 * Math.sin(t * 14)) : 0;
+            try { this._vrm.expressionManager.setValue('aa', open); } catch (_) {}
+            try { this._vrm.expressionManager.setValue('a', open); } catch (_) {}
         }
 
         if (this._renderer && this._scene && this._camera) {
