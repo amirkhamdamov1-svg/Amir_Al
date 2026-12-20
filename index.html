@@ -690,7 +690,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <script type="module">
 const $ = s => document.querySelector(s);
 
-/* ===== PRELOADER: держим до загрузки модели, но не дольше 2 секунд ===== */
+/* ===== PRELOADER ===== */
 let preloaderHidden = false;
 function hidePreloader() {
     if (preloaderHidden) return;
@@ -1027,7 +1027,8 @@ const VoiceCall = {
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
-        camera.position.set(0, 0.05, 2.55);
+        // ===== ЧУТЬ ДАЛЬШЕ, ЧТОБЫ НЕ ОБРЕЗАЛАСЬ =====
+        camera.position.set(0, 0.05, 3.1);
         camera.lookAt(0, 0.05, 0);
 
         scene.add(new THREE.HemisphereLight(0xfff6ff, 0x4b2a8a, 2.15));
@@ -1577,7 +1578,6 @@ const VoiceCall = {
 
 VoiceCall.init();
 
-/* ===== ПРЕДЗАГРУЗКА 3D СРАЗУ ПОСЛЕ СТАРТА ===== */
 if ('requestIdleCallback' in window) {
     requestIdleCallback(() => VoiceCall.preload(), { timeout: 300 });
 } else {
@@ -1642,7 +1642,34 @@ $("#callMicBtn").onclick = () => {
     $("#callMicBtn").classList.toggle('active', VoiceCall.isRecognizing);
 };
 
-/* ===== КЛИК ПО КОТИКУ: ПОДПРЫГИВАЕТ И МИЛО ГОВОРИТ ===== */
+/* ===== ЗВУК "МЯУ" ПРИ КЛИКЕ НА КОТА ===== */
+let _audioCtx = null;
+function playMeowSound() {
+    try {
+        if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (_audioCtx.state === 'suspended') _audioCtx.resume();
+        const now = _audioCtx.currentTime;
+
+        const osc = _audioCtx.createOscillator();
+        const gain = _audioCtx.createGain();
+        osc.type = 'sine';
+
+        // "мяу": подъём-спад частоты
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.35);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+
+        osc.connect(gain);
+        gain.connect(_audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.42);
+    } catch (_) {}
+}
+
 const CAT_PHRASES = [
     "Ой, щекотно! 🐾",
     "Мяу! Ещё разочек? 🐱",
@@ -1661,6 +1688,8 @@ if (heroWrapper) {
     heroWrapper.addEventListener('click', () => {
         heroWrapper.classList.add('poked');
         setTimeout(() => heroWrapper.classList.remove('poked'), 500);
+
+        playMeowSound();
 
         const phrase = CAT_PHRASES[Math.floor(Math.random() * CAT_PHRASES.length)];
         add(phrase, "bot");
