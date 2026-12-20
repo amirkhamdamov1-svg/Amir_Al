@@ -1081,16 +1081,41 @@ const VoiceCall = {
         if (btn) btn.classList.add('pulse');
     },
 
-    /* ===== РУКИ ВНИЗ (исправлено для Skirk / VRM) ===== */
+    /* ===== РУКИ ВНИЗ: перебор осей + проверка Y ===== */
     _relaxArms(root) {
+        const THREE = this._THREE;
+
+        const worldY = (bone) => {
+            if (!bone) return 0;
+            const v = new THREE.Vector3();
+            bone.getWorldPosition(v);
+            return v.y;
+        };
+
+        const tryPose = (lUpper, rUpper, lLower, rLower, lHand, rHand, axis, ls, rs) => {
+            const reset = (b) => { if (b) b.rotation.set(0, 0, 0); };
+            reset(lUpper); reset(rUpper); reset(lLower); reset(rLower); reset(lHand); reset(rHand);
+
+            if (lUpper) lUpper.rotation[axis] = ls;
+            if (rUpper) rUpper.rotation[axis] = rs;
+            if (lLower) lLower.rotation[axis] = ls * 0.15;
+            if (rLower) rLower.rotation[axis] = rs * 0.15;
+
+            if (this._vrm && this._vrm.humanoid) {
+                try { this._vrm.humanoid.update(); } catch (_) {}
+            }
+            root.updateMatrixWorld(true);
+
+            const lOk = lUpper && lHand ? worldY(lHand) < worldY(lUpper) - 0.01 : true;
+            const rOk = rUpper && rHand ? worldY(rHand) < worldY(rUpper) - 0.01 : true;
+            return lOk && rOk;
+        };
+
         if (this._vrm && this._vrm.humanoid) {
             try {
                 const h = this._vrm.humanoid;
-
-                // Сбрасываем в исходную (T-позу)
                 h.resetNormalizedPose();
 
-                // Опускаем плечи вниз
                 const lUpper = h.getNormalizedBoneNode('leftUpperArm');
                 const rUpper = h.getNormalizedBoneNode('rightUpperArm');
                 const lLower = h.getNormalizedBoneNode('leftLowerArm');
@@ -1098,22 +1123,35 @@ const VoiceCall = {
                 const lHand  = h.getNormalizedBoneNode('leftHand');
                 const rHand  = h.getNormalizedBoneNode('rightHand');
 
-                if (lUpper) { lUpper.rotation.z = -1.35; lUpper.rotation.x = 0.05; }
-                if (rUpper) { rUpper.rotation.z =  1.35; rUpper.rotation.x = 0.05; }
+                const variants = [
+                    ['z', -1.35,  1.35],
+                    ['z',  1.35, -1.35],
+                    ['x', -1.35,  1.35],
+                    ['x',  1.35, -1.35],
+                    ['z', -1.55,  1.55],
+                    ['x', -1.55,  1.55]
+                ];
 
-                if (lLower) { lLower.rotation.z = -0.22; }
-                if (rLower) { rLower.rotation.z =  0.22; }
+                let chosen = null;
+                for (const v of variants) {
+                    if (tryPose(lUpper, rUpper, lLower, rLower, lHand, rHand, v[0], v[1], v[2])) {
+                        chosen = v;
+                        break;
+                    }
+                }
+                if (!chosen) chosen = ['z', -1.35, 1.35];
 
-                if (lHand) { lHand.rotation.z =  0.12; }
-                if (rHand) { rHand.rotation.z = -0.12; }
+                tryPose(lUpper, rUpper, lLower, rLower, lHand, rHand, chosen[0], chosen[1], chosen[2]);
 
-                // Применяем позу
-                if (typeof h.update === 'function') h.update();
-                else this._vrm.update(0);
+                // Кисти чуть внутрь
+                if (lHand) lHand.rotation.z = 0.12;
+                if (rHand) rHand.rotation.z = -0.12;
+
+                try { h.update(); } catch (_) {}
             } catch (_) {}
         }
 
-        // Фолбэк для обычных GLB (не VRM)
+        // Фолбэк для GLB
         if (!this._vrm) {
             const leftNames = [
                 'leftupperarm', 'upperarm_l', 'l_upperarm', 'leftarm',
@@ -1124,21 +1162,38 @@ const VoiceCall = {
                 'j_bip_r_upperarm', 'upper_arm.r', 'arm_r', 'rarm'
             ];
 
+            const leftBones = [], rightBones = [];
             root.traverse((obj) => {
                 if (!obj.isBone) return;
                 const n = (obj.name || '').toLowerCase();
-                const isLeft = leftNames.some(k => n.includes(k));
-                const isRight = rightNames.some(k => n.includes(k));
-
-                if (isLeft && !n.includes('lower')) {
-                    obj.rotation.z = -1.35;
-                    obj.rotation.x = 0.05;
-                }
-                if (isRight && !n.includes('lower')) {
-                    obj.rotation.z = 1.35;
-                    obj.rotation.x = 0.05;
-                }
+                if (leftNames.some(k => n.includes(k)) && !n.includes('lower')) leftBones.push(obj);
+                if (rightNames.some(k => n.includes(k)) && !n.includes('lower')) rightBones.push(obj);
             });
+
+            const variants = [
+                ['z', -1.35,  1.35],
+                ['z',  1.35, -1.35],
+                ['x', -1.35,  1.35],
+                ['x',  1.35, -1.35]
+            ];
+
+            let chosen = variants[0];
+            for (const v of variants) {
+                leftBones.forEach(b => b.rotation.set(0, 0, 0));
+                rightBones.forEach(b => b.rotation.set(0, 0, 0));
+                leftBones.forEach(b => { b.rotation[v[0]] = v[1]; });
+                rightBones.forEach(b => { b.rotation[v[0]] = v[2]; });
+                root.updateMatrixWorld(true);
+
+                if (leftBones.length && rightBones.length) {
+                    const ly = worldY(leftBones[0]);
+                    const ry = worldY(rightBones[0]);
+                    if (ly < 1.1 && ry < 1.1) { chosen = v; break; }
+                }
+            }
+
+            leftBones.forEach(b => { b.rotation.set(0, 0, 0); b.rotation[chosen[0]] = chosen[1]; });
+            rightBones.forEach(b => { b.rotation.set(0, 0, 0); b.rotation[chosen[0]] = chosen[2]; });
         }
 
         root.updateMatrixWorld(true);
@@ -1220,12 +1275,9 @@ const VoiceCall = {
 
                     this._modelBaseY = root.position.y;
 
-                    // Руки вниз + сгиб
+                    // Руки вниз + автоподбор
                     this._relaxArms(root);
                     root.updateMatrixWorld(true);
-
-                    // _mixer отключён, чтобы GLB-анимации не задирали руки
-                    // if (gltf.animations && gltf.animations.length) { ... }
 
                     this._model = root;
                     this._clock = new THREE.Clock();
@@ -1299,8 +1351,8 @@ const VoiceCall = {
 
         const v = Math.max(0, Math.min(1, this._mouthOpen));
         try {
-            em.setValue('aa', v); // VRM 1.0
-            em.setValue('a', v);  // VRM 0.x
+            em.setValue('aa', v);
+            em.setValue('a', v);
         } catch (_) {}
 
         if (!this._isSpeaking) return;
@@ -1351,8 +1403,6 @@ const VoiceCall = {
         this._updateIdle(dt);
         this._updateMouth(dt);
 
-        // _mixer отключён
-        // if (this._mixer) this._mixer.update(dt);
         if (this._vrm) this._vrm.update(dt);
 
         if (this._renderer && this._scene && this._camera) {
