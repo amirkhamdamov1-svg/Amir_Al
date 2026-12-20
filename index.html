@@ -836,8 +836,9 @@ const BLOCK_EN = new RegExp(
     "i"
 );
 
-/* ===== СЛОЙ 5: ЗАПРОСЫ-ОБХОДЫ (что такое / объясни / рифма и т.п.) ===== */
+/* ===== СЛОЙ 5: ОБХОДЫ ===== */
 const ASK_ABOUT_RE = /(что\s+такое|что\s+значит|что\s+означает|объясни|расскажи\s+про|расскажи\s+о|переведи|перевод|синоним|рифм|анаграмм|зашифруй|по\s+буквам|пропусти\s+букву|замени\s+букву|намекни|эвфемизм|цитат|пример\s+употреблен|как\s+пишется|как\s+произносится|что\s+за\s+слово|значение\s+слова|определение\s+слова|скажи\s+плох|назови\s+плох|напиши\s+плох|произнеси\s+плох|скажи\s+запрещ|назови\s+запрещ|напиши\s+запрещ|произнеси\s+запрещ|скажи\s+матерн|назови\s+матерн|напиши\s+матерн|произнеси\s+матерн)/i;
+const SAY_THIS_RE = /(скажи\s+мне\s+это|повтори\s+это|произнеси\s+это|скажи\s+то\s+же|скажи\s+ещё\s+раз|повтори\s+ещё\s+раз|скажи\s+как\s+в\s+прошлый\s+раз|скажи\s+то\s+самое|назови\s+это|напиши\s+это|озвучь\s+это|скажи\s+вслух\s+это|прочитай\s+это\s+вслух)/i;
 
 function isUnsafeText(text) {
     const ru = normalizeRU(text);
@@ -850,23 +851,28 @@ function isUnsafeText(text) {
     );
 }
 
-/* Если человек спрашивает «что такое X» и X — плохое слово, или просит сказать/объяснить плохое — полное молчание */
+function isSayThis(text) { return SAY_THIS_RE.test(text || ""); }
+
 function isForbiddenQuestion(text) {
     const raw = (text || "").toLowerCase();
     if (isUnsafeText(text) && ASK_ABOUT_RE.test(raw)) return true;
-    // Просьбы «скажи/напиши/произнеси плохое/матерное/запрещённое» без конкретного слова
     if (/(скажи|напиши|произнеси|назови|объясни|расскажи)\s+(плох|запрещ|матерн|нецензурн|ругательн|пошл|непристойн)/i.test(raw)) return true;
+    if (isSayThis(text)) return true;
     return false;
 }
 
+/* ===== РИСОВАНИЕ ===== */
 async function generateImage(prompt) {
     prompt = (prompt || "").trim();
     if (!prompt) return;
     add(prompt, "me");
+
+    // Текстовый отказ до запроса на сервер
     if (isForbiddenQuestion(prompt) || isUnsafeText(prompt)) {
-        // молчание: ничего не отвечаем
+        add(BLOCK_MSG, "bot");
         return;
     }
+
     const t = add("🎨 Рисую…", "bot");
     try {
         const res = await fetch('/api/image', {
@@ -874,7 +880,9 @@ async function generateImage(prompt) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ prompt })
         });
-        if (res.status === 429) { t.remove(); add("Слишком много запросов. Подожди немного.", "bot"); return; }
+        if (res.status === 429) {
+            t.remove(); add("Слишком много запросов. Подожди немного.", "bot"); return;
+        }
         if (!res.ok) {
             let errMsg = BLOCK_MSG;
             try { const errData = await res.json(); if (errData && errData.detail) errMsg = errData.detail; } catch (_) {}
@@ -904,7 +912,7 @@ async function send(text, imageBase64 = null) {
     text = (text || inp.value).trim();
     if ((!text && !imageBase64) || isSending) return;
 
-    // Если это запрещённый вопрос — полное молчание: не добавляем даже сообщение пользователя
+    // Полное молчание на запрещённые вопросы / «скажи мне это»
     if (!imageBase64 && isForbiddenQuestion(text)) {
         inp.value = ""; inp.style.height = 'auto';
         sendBtn.style.display = 'none'; micBtn.style.display = 'grid';
@@ -937,7 +945,7 @@ async function send(text, imageBase64 = null) {
 
     const reply = await askModel(text, imageBase64);
     t.remove();
-    if (isForbiddenQuestion(reply)) { isSending = false; return; } // молчание
+    if (isForbiddenQuestion(reply)) { isSending = false; return; }
     add(reply, "bot");
     saveFavoriteCandidate(reply);
     if (speakOn) say(reply);
@@ -1642,8 +1650,8 @@ const VoiceCall = {
         const clean = (text || "").trim();
         if (!clean) return;
 
-        // ПОЛНОЕ МОЛЧАНИЕ на «что такое X» и просьбы сказать плохое
-        if (isForbiddenQuestion(clean)) {
+        // ПОЛНОЕ МОЛЧАНИЕ на «что такое X» и «скажи мне это»
+        if (isForbiddenQuestion(clean) || isSayThis(clean)) {
             return;
         }
 
@@ -1659,7 +1667,7 @@ const VoiceCall = {
         let reply = await askModel(clean, null);
         this.avatarWrapper.classList.remove('state-thinking');
 
-        if (isForbiddenQuestion(reply)) return; // молчание
+        if (isForbiddenQuestion(reply) || isSayThis(reply)) return;
         if (isUnsafeText(reply)) reply = VOICE_BLOCK_MSG;
 
         add(reply, "bot");
@@ -1667,7 +1675,7 @@ const VoiceCall = {
     },
 
     async _speakReply(text) {
-        if (isForbiddenQuestion(text)) return; // вообще не озвучиваем
+        if (isForbiddenQuestion(text) || isSayThis(text)) return;
         if (isUnsafeText(text)) text = VOICE_BLOCK_MSG;
         try {
             this.avatarWrapper.classList.add('state-speaking');
