@@ -1014,7 +1014,7 @@ const VoiceCall = {
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
         camera.position.set(0, 0.05, 4.8);
-        camera.lookAt(0, 0.0, 0);
+        camera.lookAt(0, 0.05, 0);
 
         scene.add(new THREE.HemisphereLight(0xfff6ff, 0x4b2a8a, 2.15));
         const key = new THREE.DirectionalLight(0xfff2e6, 2.5);
@@ -1079,9 +1079,6 @@ const VoiceCall = {
 
     /* ===== ОПУСКАЕМ РУКИ ВНИЗ ===== */
     _relaxArms(root) {
-        const THREE = this._THREE;
-
-        // 1) VRM humanoid (самый надёжный способ)
         if (this._vrm && this._vrm.humanoid) {
             try {
                 const h = this._vrm.humanoid;
@@ -1089,7 +1086,6 @@ const VoiceCall = {
                 const rUpper = h.getNormalizedBoneNode('rightUpperArm');
                 const lLower = h.getNormalizedBoneNode('leftLowerArm');
                 const rLower = h.getNormalizedBoneNode('rightLowerArm');
-
                 if (lUpper) lUpper.rotation.z = -1.15;
                 if (rUpper) rUpper.rotation.z =  1.15;
                 if (lLower) lLower.rotation.z = -0.25;
@@ -1097,7 +1093,6 @@ const VoiceCall = {
             } catch (_) {}
         }
 
-        // 2) Фолбэк по именам костей (GLB / Mixamo / Blender / VRM raw)
         const leftNames = [
             'leftupperarm', 'upperarm_l', 'l_upperarm', 'leftarm',
             'j_bip_l_upperarm', 'upper_arm.l', 'arm_l', 'larm'
@@ -1110,7 +1105,6 @@ const VoiceCall = {
         root.traverse((obj) => {
             if (!obj.isBone) return;
             const n = (obj.name || '').toLowerCase();
-
             const isLeft = leftNames.some(k => n.includes(k));
             const isRight = rightNames.some(k => n.includes(k));
 
@@ -1152,11 +1146,7 @@ const VoiceCall = {
                     if (gltf.userData && gltf.userData.vrm) {
                         this._vrm = gltf.userData.vrm;
                         root = this._vrm.scene;
-                        try {
-                            if (this._vrm.meta && this._vrm.meta.metaVersion === '0' && VRM.VRMUtils && VRM.VRMUtils.rotateVRM0) {
-                                VRM.VRMUtils.rotateVRM0(this._vrm);
-                            }
-                        } catch (_) {}
+                        // НЕ вызываем rotateVRM0 — развернём вручную
                     }
 
                     root.traverse((child) => {
@@ -1182,12 +1172,11 @@ const VoiceCall = {
 
                     this._scene.add(root);
 
-                    // Лицом к камере.
-                    // ВАЖНО: НЕ поворачиваем на Math.PI — модель уже смотрит вперёд.
-                    // Для VRM 0.x поворот уже сделан через rotateVRM0 выше.
+                    // ===== РАЗВОРОТ ЛИЦОМ К КАМЕРЕ =====
                     root.position.set(0, 0, 0);
                     root.rotation.set(0, 0, 0);
                     root.scale.set(1, 1, 1);
+                    root.rotation.y = Math.PI;   // <-- лицо к камере
                     root.updateMatrixWorld(true);
 
                     const box = new THREE.Box3().setFromObject(root);
@@ -1209,7 +1198,7 @@ const VoiceCall = {
 
                     this._modelBaseY = root.position.y;
 
-                    // Опускаем руки ПОСЛЕ масштаба и позиции
+                    // Руки вниз — ПОСЛЕ поворота, масштаба и позиции
                     this._relaxArms(root);
                     root.updateMatrixWorld(true);
 
