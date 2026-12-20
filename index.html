@@ -147,9 +147,13 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 }
 .call-overlay.active { visibility: visible; opacity: 1; pointer-events: auto; }
 
-.call-topbar { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px; z-index: 5; }
+.call-topbar { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px 6px; z-index: 5; }
 .call-status { position: static; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--acc-cyan); padding: 6px 12px; border-radius: 999px; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.25); backdrop-filter: blur(8px); }
-.call-capture-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; padding: 8px 14px; border-radius: 999px; display: flex; align-items: center; gap: 6px; cursor: pointer; backdrop-filter: blur(8px); }
+.call-top-right { display: flex; gap: 6px; align-items: center; }
+.call-capture-btn, .call-pick-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; padding: 8px 12px; border-radius: 999px; display: flex; align-items: center; gap: 6px; cursor: pointer; backdrop-filter: blur(8px); }
+.call-pick-btn { background: rgba(0,229,255,0.14); border-color: rgba(0,229,255,0.45); color: #a8f7ff; }
+.call-pick-btn.pulse { animation: pickPulse 1.2s infinite; }
+@keyframes pickPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.6); } 50% { box-shadow: 0 0 0 8px rgba(0,229,255,0); } }
 
 .call-avatar-wrapper {
     position: relative; z-index: 2;
@@ -182,9 +186,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .bar-shot-glass::before { content: ""; position: absolute; top: -6px; left: 2px; right: 2px; height: 8px; background: rgba(255, 220, 245, 0.9); border-radius: 50%; box-shadow: 0 0 10px rgba(255, 122, 217, 0.9); }
 
 #call3DCanvas { width: 100%; height: 100%; display: block; position: relative; z-index: 2; background: transparent; }
-#callFallbackImg { display: none; }
-#call3DError { position: absolute; bottom: 8px; left: 8px; right: 8px; color: #ff6b6b; font-size: 12px; text-align: center; z-index: 5; pointer-events: none; }
-.model-credit { position: absolute; bottom: 3px; left: 8px; right: 8px; font-size: 8px; color: rgba(255,255,255,0.35); text-align: center; z-index: 5; pointer-events: none; }
+#call3DError { position: absolute; bottom: 26px; left: 8px; right: 8px; color: #ff9e9e; font-size: 12px; text-align: center; z-index: 5; pointer-events: none; text-shadow: 0 1px 4px #000; }
+.model-credit { position: absolute; bottom: 4px; left: 8px; right: 8px; font-size: 8px; color: rgba(255,255,255,0.35); text-align: center; z-index: 5; pointer-events: none; }
 
 .call-soundwaves { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 5px; height: 30px; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 5; }
 .call-avatar-wrapper.state-speaking .call-soundwaves { opacity: 1; }
@@ -410,10 +413,16 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <div class="call-overlay" id="callOverlay" role="dialog" aria-label="Голосовой звонок">
     <div class="call-topbar">
         <div class="call-status" id="callStatus">Соединение…</div>
-        <button class="call-capture-btn" id="captureBtn" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
-            Capture
-        </button>
+        <div class="call-top-right">
+            <input type="file" id="pickModelInput" accept=".vrm,.glb,.gltf" hidden>
+            <button class="call-pick-btn" id="pickModelBtn" type="button" title="Выбрать файл модели с телефона">
+                📁 Модель
+            </button>
+            <button class="call-capture-btn" id="captureBtn" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+                Capture
+            </button>
+        </div>
     </div>
 
     <div class="call-avatar-wrapper" id="callAvatarWrapper">
@@ -763,11 +772,53 @@ $("#clrBtn").onclick = () => {
     localStorage.setItem('ink_session_id', sessionId);
 };
 
-/* ===== ЗВОНОК: ТОЛЬКО МОДЕЛЬ С VROID HUB (avatar.vrm) ===== */
-const MODEL_URLS = [
-    '/static/images/avatar.vrm',
-    'https://raw.githubusercontent.com/amirkhamdamov1-svg/Amir_Al/main/static/images/avatar.vrm'
-];
+/* ===== IndexedDB для сохранения целого файла модели с телефона ===== */
+const IDB_NAME = 'ink_avatar_db';
+const IDB_STORE = 'files';
+const IDB_KEY = 'avatar_vrm';
+
+function idbOpen() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function idbSave(key, blob) {
+    try {
+        const db = await idbOpen();
+        await new Promise((res, rej) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(blob, key);
+            tx.oncomplete = res;
+            tx.onerror = () => rej(tx.error);
+        });
+    } catch (_) {}
+}
+
+async function idbGet(key) {
+    try {
+        const db = await idbOpen();
+        return await new Promise((res, rej) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => res(req.result || null);
+            req.onerror = () => rej(req.error);
+        });
+    } catch (_) {
+        return null;
+    }
+}
+
+/* ===== ЗВОНОК: ТОЛЬКО МОДЕЛЬ avatar.vrm + ВЫБОР ФАЙЛА С ТЕЛЕФОНА ===== */
+const MODEL_URL = '/static/images/avatar.vrm';
 
 const VoiceCall = {
     active: false, state: 'idle', recognition: null, isRecognizing: false,
@@ -797,6 +848,30 @@ const VoiceCall = {
         window.THREE = THREE;
     },
 
+    _setupRendererAndScene() {
+        if (this._renderer) return;
+        const THREE = this._THREE;
+        const canvas = document.getElementById('call3DCanvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(1);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+        camera.position.set(0, 1.15, 4.4);
+        camera.lookAt(0, 1.05, 0);
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.4));
+        const dir = new THREE.DirectionalLight(0xffffff, 2.2);
+        dir.position.set(2, 4, 3); scene.add(dir);
+        const rim = new THREE.DirectionalLight(0xff7ad9, 1.5);
+        rim.position.set(-3, 2, -2); scene.add(rim);
+
+        this._renderer = renderer;
+        this._scene = scene;
+        this._camera = camera;
+    },
+
     preload() {
         if (this._loaded) return Promise.resolve();
         if (this._loadingPromise) return this._loadingPromise;
@@ -807,28 +882,28 @@ const VoiceCall = {
         this._loadingPromise = (async () => {
             try {
                 await this._loadModules();
-                const THREE = this._THREE;
+                this._setupRendererAndScene();
 
-                const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-                renderer.setPixelRatio(1);
-                renderer.outputColorSpace = THREE.SRGBColorSpace;
+                // 1) Сначала пробуем сохранённый в браузере файл (если уже выбирали с телефона)
+                const savedBlob = await idbGet(IDB_KEY);
+                if (savedBlob) {
+                    try {
+                        await this._loadFromBlobOrUrl(savedBlob);
+                        this._resizeCanvas();
+                        return;
+                    } catch (_) {}
+                }
 
-                const scene = new THREE.Scene();
-                const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-                camera.position.set(0, 1.15, 4.4);
-                camera.lookAt(0, 1.05, 0);
+                // 2) Пробуем файл с сервера /static/images/avatar.vrm
+                try {
+                    await this._loadFromBlobOrUrl(MODEL_URL);
+                    this._resizeCanvas();
+                    return;
+                } catch (_) {
+                    // 3) Если серверный файл побит — подсказываем выбрать файл с телефона
+                    this._promptPickFile();
+                }
 
-                scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.4));
-                const dir = new THREE.DirectionalLight(0xffffff, 2.2);
-                dir.position.set(2, 4, 3); scene.add(dir);
-                const rim = new THREE.DirectionalLight(0xff7ad9, 1.5);
-                rim.position.set(-3, 2, -2); scene.add(rim);
-
-                this._renderer = renderer;
-                this._scene = scene;
-                this._camera = camera;
-
-                await this._loadFirstWorkingModel();
                 this._resizeCanvas();
             } catch (e) {
                 const el = document.getElementById('call3DError');
@@ -839,63 +914,67 @@ const VoiceCall = {
         return this._loadingPromise;
     },
 
-    _loadFirstWorkingModel() {
+    _promptPickFile() {
+        const el = document.getElementById('call3DError');
+        if (el) el.textContent = 'Файл на сервере побит. Нажми «📁 Модель» сверху и выбери свой .vrm с телефона (один раз).';
+        const btn = document.getElementById('pickModelBtn');
+        if (btn) btn.classList.add('pulse');
+    },
+
+    async _loadFromBlobOrUrl(source) {
         const THREE = this._THREE;
         const GLTFLoader = this._GLTFLoader;
         const VRM = this._VRM;
 
-        const tryUrl = (index) => new Promise((resolve) => {
-            if (index >= MODEL_URLS.length) {
-                const el = document.getElementById('call3DError');
-                if (el) el.textContent = 'Не удалось загрузить avatar.vrm';
-                resolve();
-                return;
-            }
+        let url;
+        let isBlob = false;
+        if (typeof source === 'string') {
+            url = source + (source.includes('?') ? '&' : '?') + 't=' + Date.now();
+        } else {
+            url = URL.createObjectURL(source);
+            isBlob = true;
+        }
 
-            const url = MODEL_URLS[index] + (MODEL_URLS[index].includes('?') ? '&' : '?') + 't=' + Date.now();
+        return new Promise((resolve, reject) => {
             const loader = new GLTFLoader();
-
             if (VRM && VRM.VRMLoaderPlugin) {
                 loader.register((parser) => new VRM.VRMLoaderPlugin(parser));
             }
 
             loader.load(url, (gltf) => {
                 try {
+                    if (isBlob) URL.revokeObjectURL(url);
+
                     if (this._model) {
                         this._scene.remove(this._model);
                         this._model = null;
                     }
 
-                    const model = gltf.scene;
-                    this._scene.add(model);
-
+                    let root = gltf.scene;
                     if (gltf.userData && gltf.userData.vrm) {
                         this._vrm = gltf.userData.vrm;
-                        const vrm = this._vrm;
-                        if (VRM.VRMUtils) {
-                            try {
-                                VRM.VRMUtils.removeUnnecessaryVertices(gltf.scene);
-                                VRM.VRMUtils.combineSkeletons(gltf.scene);
-                            } catch (_) {}
-                            if (vrm.meta && vrm.meta.metaVersion === '0' && VRM.VRMUtils.rotateVRM0) {
-                                VRM.VRMUtils.rotateVRM0(vrm);
+                        root = this._vrm.scene;
+                        try {
+                            if (this._vrm.meta && this._vrm.meta.metaVersion === '0' && VRM.VRMUtils && VRM.VRMUtils.rotateVRM0) {
+                                VRM.VRMUtils.rotateVRM0(this._vrm);
                             }
-                        }
+                        } catch (_) {}
                     }
 
-                    const box = new THREE.Box3().setFromObject(model);
+                    this._scene.add(root);
+
+                    // Центрируем и ставим за стойку
+                    const box = new THREE.Box3().setFromObject(root);
                     const size = box.getSize(new THREE.Vector3());
                     const center = box.getCenter(new THREE.Vector3());
-                    model.position.sub(center);
+                    root.position.sub(center);
 
                     const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                    model.scale.setScalar(2.2 / maxDim);
-
-                    // Ставим за стойку (немного ниже центра кадра)
-                    model.position.y -= 0.25;
+                    root.scale.setScalar(2.15 / maxDim);
+                    root.position.y -= 0.18;
 
                     if (gltf.animations && gltf.animations.length) {
-                        this._mixer = new THREE.AnimationMixer(model);
+                        this._mixer = new THREE.AnimationMixer(root);
                         gltf.animations.forEach((clip) => {
                             const action = this._mixer.clipAction(clip);
                             action.reset();
@@ -904,23 +983,47 @@ const VoiceCall = {
                         });
                     }
 
-                    this._model = model;
+                    this._model = root;
                     this._clock = new THREE.Clock();
                     this._loaded = true;
 
                     const errEl = document.getElementById('call3DError');
                     if (errEl) errEl.textContent = '';
+                    const btn = document.getElementById('pickModelBtn');
+                    if (btn) btn.classList.remove('pulse');
 
                     resolve();
                 } catch (e) {
-                    tryUrl(index + 1).then(resolve);
+                    if (isBlob) URL.revokeObjectURL(url);
+                    reject(e);
                 }
-            }, undefined, () => {
-                tryUrl(index + 1).then(resolve);
+            }, undefined, (err) => {
+                if (isBlob) URL.revokeObjectURL(url);
+                reject(err || new Error('load error'));
             });
         });
+    },
 
-        return tryUrl(0);
+    async _handlePickedFile(file) {
+        if (!file) return;
+        try {
+            const errEl = document.getElementById('call3DError');
+            if (errEl) errEl.textContent = 'Загружаю выбранный файл...';
+
+            await this._loadModules();
+            this._setupRendererAndScene();
+
+            // Сохраняем в IndexedDB, чтобы больше не выбирать
+            await idbSave(IDB_KEY, file);
+
+            await this._loadFromBlobOrUrl(file);
+            this._resizeCanvas();
+            if (this._loaded && this._clock) this._clock.getDelta();
+            if (this.active) this._animate();
+        } catch (e) {
+            const errEl = document.getElementById('call3DError');
+            if (errEl) errEl.textContent = 'Ошибка файла: ' + e.message;
+        }
     },
 
     _resizeCanvas() {
@@ -1126,6 +1229,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
     document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
+
+    const pickBtn = document.getElementById('pickModelBtn');
+    const pickInput = document.getElementById('pickModelInput');
+    if (pickBtn && pickInput) {
+        pickBtn.addEventListener('click', () => pickInput.click());
+        pickInput.addEventListener('change', (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (f) {
+                VoiceCall._handlePickedFile(f);
+                pickInput.value = '';
+            }
+        });
+    }
 
     const callAsk = document.getElementById('callAskInput');
     if (callAsk) {
