@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#110b1c">
-<title>Ink AI</title>
+<title>Ink AI 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@ body {
 
 .app { position: relative; z-index: 1; max-width: 480px; width: 100%; height: 100dvh; margin: 0 auto; flex: 1; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(circle at 50% 0%, #1a0f2e 0%, var(--bg-main) 60%); }
 
-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 16px 20px 0; position: relative; z-index: 10; }
+header { display: flex; align-items: flex-start; justify-content: space-between; padding: 52px 20px 0; position: relative; z-index: 10; }
 .header-left { display: flex; flex-direction: column; gap: 2px; }
 header b { font-size: 20px; font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 0.25em; color: #fff; }
 header span { font-size: 11px; color: var(--acc-cyan); font-weight: 500; letter-spacing: 0.05em; }
@@ -60,7 +60,7 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 500; letter-
 .icon-btn:hover, .icon-btn.active { background: rgba(0, 229, 255, 0.1); border-color: var(--acc-cyan); color: var(--acc-cyan); box-shadow: 0 0 10px var(--line-glow); }
 .icon-btn.danger { color: #ff5555; border-color: rgba(255,85,85,0.3); }
 
-.dropdown-menu { position: absolute; top: 60px; right: 20px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 4px; z-index: 100; box-shadow: 0 8px 32px rgba(0,0,0,0.8); }
+.dropdown-menu { position: absolute; top: 92px; right: 20px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 4px; z-index: 100; box-shadow: 0 8px 32px rgba(0,0,0,0.8); }
 .dropdown-menu.show { display: flex; }
 .dropdown-menu button, .dropdown-menu select { background: none; border: none; color: var(--text-main); font-size: 13px; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; transition: 0.2s; font-family: 'Inter', sans-serif; }
 .dropdown-menu button:hover { background: rgba(255,255,255,0.05); }
@@ -177,14 +177,32 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 @keyframes call-dot { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; } 50% { transform: translateY(-8px) scale(1.15); opacity: 1; } }
 
 .call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: transparent; }
-#callBarBg { position: absolute; inset: 0; z-index: 0; background: url('/static/images/bar_bg.jpg') center/cover no-repeat, radial-gradient(circle at 50% 40%, #2a1040 0%, #0b0614 80%); }
+
+#callBarBg {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+        radial-gradient(circle at 20% 40%, rgba(255, 49, 91, .25), transparent 45%),
+        radial-gradient(circle at 80% 35%, rgba(0, 217, 149, .18), transparent 45%),
+        url('/static/images/bar_bg.jpg') center/cover no-repeat,
+        linear-gradient(180deg, #1b0b2e 0%, #0b0614 100%);
+}
 #callBarBg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, transparent 0%, rgba(8,4,14,0.55) 85%); pointer-events: none; }
 
-/* Стойка и рюмки теперь НАД 3D-моделью, чтобы она стояла ЗА стойкой */
+/* Новогодние декорации внутри звонка */
+#callXmasBack {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding: 0 8px 18%;
+    font-size: 64px;
+    filter: drop-shadow(0 0 12px rgba(255, 211, 106, .45));
+}
+#callXmasBack .xmas-tree { transform: translateY(18px); }
+#callXmasBack .xmas-snowman { transform: translateY(8px); font-size: 46px; }
+
 #callBarCounter { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
-.bar-counter-top { position: absolute; left: 0; right: 0; bottom: 14%; height: 9%; background: linear-gradient(180deg, #2a1838 0%, #1a0f26 40%, #0d0616 100%); border-top: 2px solid rgba(255, 122, 217, 0.45); box-shadow: 0 0 25px rgba(176, 38, 255, 0.35), inset 0 8px 20px rgba(0,0,0,0.6); }
-.bar-shot-glass { position: absolute; bottom: 23%; width: 26px; height: 38px; background: linear-gradient(180deg, rgba(255, 122, 217, 0.85) 0%, rgba(255, 60, 180, 0.55) 60%, rgba(120, 20, 90, 0.7) 100%); border-radius: 4px 4px 12px 12px; border: 1px solid rgba(255, 180, 230, 0.7); box-shadow: 0 0 14px rgba(255, 122, 217, 0.8), 0 0 28px rgba(176, 38, 255, 0.5); transform: translateX(-50%); }
-.bar-shot-glass::before { content: ""; position: absolute; top: -6px; left: 2px; right: 2px; height: 8px; background: rgba(255, 220, 245, 0.9); border-radius: 50%; box-shadow: 0 0 10px rgba(255, 122, 217, 0.9); }
+.bar-counter-top { position: absolute; left: 0; right: 0; bottom: 14%; height: 9%; background: linear-gradient(180deg, #2a1838 0%, #1a0f26 40%, #0d0616 100%); border-top: 2px solid rgba(255, 211, 106, 0.65); box-shadow: 0 0 25px rgba(255, 49, 91, 0.35), inset 0 8px 20px rgba(0,0,0,0.6); }
+.bar-shot-glass { position: absolute; bottom: 23%; width: 26px; height: 38px; background: linear-gradient(180deg, rgba(255, 122, 217, 0.85) 0%, rgba(255, 60, 180, 0.55) 60%, rgba(120, 20, 90, 0.7) 100%); border-radius: 4px 4px 12px 12px; border: 1px solid rgba(255, 211, 106, 0.75); box-shadow: 0 0 14px rgba(255, 49, 91, 0.85), 0 0 28px rgba(255, 211, 106, 0.45); transform: translateX(-50%); }
+.bar-shot-glass::before { content: ""; position: absolute; top: -6px; left: 2px; right: 2px; height: 8px; background: rgba(255, 240, 220, 0.95); border-radius: 50%; box-shadow: 0 0 10px rgba(255, 211, 106, 0.9); }
 
 #call3DCanvas { width: 100%; height: 100%; display: block; position: relative; z-index: 2; background: transparent; }
 #call3DError { position: absolute; bottom: 26px; left: 8px; right: 8px; color: #ff9e9e; font-size: 12px; text-align: center; z-index: 5; pointer-events: none; text-shadow: 0 1px 4px #000; }
@@ -216,6 +234,148 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     .call-avatar-wrapper { width: 96vw; max-height: 72dvh; }
     .hero-wrapper { width: 270px; height: 280px; }
     .neon-cat { width: 215px; height: 225px; }
+}
+
+/* =====================================
+   🎄 INK AI — CHRISTMAS EDITION
+===================================== */
+:root {
+    --christmas-red: #ff315b;
+    --christmas-green: #00d995;
+    --christmas-gold: #ffd36a;
+    --christmas-white: #fff5fc;
+}
+
+.app {
+    background:
+        radial-gradient(circle at 50% 0%, rgba(176, 38, 255, .22), transparent 48%),
+        linear-gradient(180deg, #100719, #090511) !important;
+}
+
+/* Падающий снег */
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    inset: -100px 0 0;
+    pointer-events: none;
+    z-index: 9998;
+    background-image:
+        radial-gradient(3px 3px at 30px 40px, white 90%, transparent),
+        radial-gradient(2px 2px at 110px 160px, #bafaff 90%, transparent),
+        radial-gradient(3px 3px at 210px 90px, white 90%, transparent),
+        radial-gradient(2px 2px at 300px 230px, white 90%, transparent),
+        radial-gradient(3px 3px at 390px 120px, #ffd9f5 90%, transparent);
+    background-size: 420px 320px;
+    animation: inkSnow 12s linear infinite;
+}
+body::after {
+    opacity: .45;
+    background-size: 280px 250px;
+    animation-duration: 19s;
+    animation-direction: reverse;
+}
+@keyframes inkSnow {
+    from { transform: translateY(-30px); }
+    to { transform: translateY(350px); }
+}
+
+/* Новогодняя гирлянда */
+.app::before {
+    content: "🎄  ✨  🔴  ✨  🎄  ✨  🔴  ✨  🎄";
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 42px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; letter-spacing: 4px;
+    pointer-events: none; z-index: 15;
+    background: linear-gradient(180deg, rgba(5, 3, 10, .65), transparent);
+    filter: drop-shadow(0 0 7px #ffbd4a);
+}
+
+header b { text-shadow: 0 0 12px #b026ff, 0 0 25px #00e5ff; }
+header b::after { content: " 🎅"; font-size: 17px; letter-spacing: 0; }
+header span { text-shadow: 0 0 9px #00e5ff; }
+
+/* Новогодняя шапка котика */
+.hero-wrapper::after {
+    content: "🎅";
+    position: absolute;
+    top: 17px; left: 50%;
+    transform: translateX(-50%) rotate(-17deg);
+    font-size: 43px; z-index: 5; pointer-events: none;
+    filter: drop-shadow(0 0 9px #ff315b);
+}
+.hero-wrapper {
+    border-color: rgba(255, 211, 106, .55) !important;
+    box-shadow:
+        inset 0 0 35px rgba(176, 38, 255, .23),
+        0 0 22px rgba(255, 49, 91, .18),
+        0 0 35px rgba(0, 229, 255, .16) !important;
+}
+
+.chip {
+    border-color: rgba(255, 211, 106, .25) !important;
+    background: linear-gradient(145deg, rgba(32, 16, 43, .95), rgba(17, 10, 28, .95)) !important;
+    box-shadow: 0 0 12px rgba(176, 38, 255, .08);
+}
+.chip small { color: var(--christmas-gold) !important; }
+.chip:hover {
+    border-color: var(--christmas-gold) !important;
+    box-shadow: 0 0 17px rgba(255, 211, 106, .22) !important;
+}
+
+.tool {
+    border-color: rgba(255, 211, 106, .3) !important;
+    box-shadow: 0 0 10px rgba(176, 38, 255, .12);
+}
+.tool.call-tool {
+    background: linear-gradient(120deg, #00bfff, #8b35ff, #ff315b) !important;
+    box-shadow: 0 0 20px rgba(176, 38, 255, .35);
+}
+
+.row {
+    border-color: rgba(255, 211, 106, .35) !important;
+    box-shadow: 0 0 12px rgba(176, 38, 255, .12);
+}
+.row:focus-within {
+    border-color: var(--christmas-gold) !important;
+    box-shadow: 0 0 17px rgba(255, 211, 106, .2);
+}
+
+#micBtn {
+    background: linear-gradient(135deg, #00c8ff, #9b35ff, #ff315b) !important;
+}
+
+.dropdown-menu {
+    border-color: rgba(255, 211, 106, .4) !important;
+    box-shadow: 0 0 20px rgba(176, 38, 255, .25);
+}
+
+.bot { border-color: rgba(255, 211, 106, .25) !important; }
+.bot::before { color: var(--christmas-gold) !important; }
+
+.call-overlay {
+    background:
+        radial-gradient(circle at 50% 20%, rgba(176, 38, 255, .18), transparent 55%),
+        #0b0614 !important;
+}
+.call-avatar-wrapper {
+    border-color: rgba(255, 211, 106, .45) !important;
+    box-shadow:
+        0 0 25px rgba(176, 38, 255, .25),
+        0 0 35px rgba(255, 49, 91, .12) !important;
+}
+.call-ctrl-btn { border-color: rgba(255, 211, 106, .3) !important; }
+.call-stop-btn { background: linear-gradient(135deg, #fff, #ffe2ef) !important; }
+
+@keyframes christmasGlow {
+    0%, 100% { filter: drop-shadow(0 0 3px #ff315b); }
+    50% { filter: drop-shadow(0 0 10px #ffd36a); }
+}
+header b { animation: christmasGlow 3s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+    body::before, body::after, header b { animation: none !important; }
 }
 </style>
 </head>
@@ -249,7 +409,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <header>
     <div class="header-left">
         <b>INK</b>
-        <span id="st">Готов слушать</span>
+        <span id="st">Готов слушать ❄️</span>
     </div>
     <div class="header-tools">
         <button class="icon-btn" id="incogBtn" title="Инкогнито">👻</button>
@@ -379,10 +539,10 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     </div>
 
     <div class="grid" id="suggestions">
-        <div class="chip" onclick="send('Как дела?')"><small>Разговор</small><span>Как дела?</span></div>
-        <div class="chip" onclick="send('Чем займёмся?')"><small>План</small><span>Чем займёмся?</span></div>
-        <div class="chip" onclick="send('Придумай идею')"><small>Идеи</small><span>Придумай идею</span></div>
-        <div class="chip" onclick="send('Расскажи шутку')"><small>Юмор</small><span>Расскажи шутку</span></div>
+        <div class="chip" onclick="send('Как дела?')"><small>💬 РАЗГОВОР</small><span>Как дела?</span></div>
+        <div class="chip" onclick="send('Чем займёмся?')"><small>📅 ПЛАН</small><span>Чем займёмся?</span></div>
+        <div class="chip" onclick="send('Придумай идею')"><small>💡 ИДЕИ</small><span>Придумай идею</span></div>
+        <div class="chip" onclick="send('Расскажи шутку')"><small>😄 ЮМОР</small><span>Расскажи шутку</span></div>
     </div>
 
     <main class="chat" id="chat"></main>
@@ -391,8 +551,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <div class="bar">
     <div class="bar-tools">
         <button class="tool call-tool" id="callBtn">📞 Позвонить</button>
-        <button class="tool" id="tDraw">Рисовать</button>
-        <button class="tool" id="tSpeak">Озвучка</button>
+        <button class="tool" id="tDraw">🎨 Рисовать</button>
+        <button class="tool" id="tSpeak">🔊 Озвучка</button>
     </div>
     <div class="row">
         <button class="cam" id="cam" type="button" aria-label="Камера">
@@ -413,7 +573,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <!-- ===== БОЛЬШОЙ ЭКРАН ЗВОНКА ===== -->
 <div class="call-overlay" id="callOverlay" role="dialog" aria-label="Голосовой звонок">
     <div class="call-topbar">
-        <div class="call-status" id="callStatus">Соединение…</div>
+        <div class="call-status" id="callStatus">❄️ Слушаю...</div>
         <div class="call-top-right">
             <input type="file" id="pickModelInput" accept=".vrm,.glb,.gltf" hidden>
             <button class="call-pick-btn" id="pickModelBtn" type="button" title="Выбрать файл модели с телефона">
@@ -430,6 +590,10 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
         <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="call-avatar-container">
             <div id="callBarBg"></div>
+            <div id="callXmasBack">
+                <div class="xmas-tree">🎄</div>
+                <div class="xmas-snowman">⛄</div>
+            </div>
             <canvas id="call3DCanvas"></canvas>
             <div id="callBarCounter">
                 <div class="bar-counter-top"></div>
@@ -763,7 +927,7 @@ $("#incogBtn").onclick = () => {
     $("#incogBtn").classList.toggle("active", isIncognito);
     sessionId = (isIncognito ? "incog-" : "sess-") + Date.now();
     localStorage.setItem('ink_session_id', sessionId);
-    $("#st").textContent = isIncognito ? "Инкогнито" : "Готов слушать";
+    $("#st").textContent = isIncognito ? "Инкогнито ❄️" : "Готов слушать ❄️";
 };
 
 $("#personaSelect").onchange = (e) => { currentPersona = e.target.value; };
@@ -860,7 +1024,6 @@ const VoiceCall = {
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-        // Камера смотрит на уровень груди/головы, чтобы модель стояла за стойкой
         camera.position.set(0, 0.35, 4.2);
         camera.lookAt(0, 0.15, 0);
 
@@ -890,11 +1053,11 @@ const VoiceCall = {
             head: getBone('head')
         };
         const b = this._bones;
-        // Опускаем руки из T-позы в естественное положение
-        if (b.leftUpperArm) b.leftUpperArm.rotation.set(0.05, -0.15, -1.15);
-        if (b.rightUpperArm) b.rightUpperArm.rotation.set(0.05, 0.15, 1.15);
-        if (b.leftLowerArm) b.leftLowerArm.rotation.set(0, -0.25, 0.18);
-        if (b.rightLowerArm) b.rightLowerArm.rotation.set(0, 0.25, -0.18);
+        // Опускаем руки из T-позы вниз вдоль тела (исправленные знаки)
+        if (b.leftUpperArm) b.leftUpperArm.rotation.set(0.05, 0, 1.20);
+        if (b.rightUpperArm) b.rightUpperArm.rotation.set(0.05, 0, -1.20);
+        if (b.leftLowerArm) b.leftLowerArm.rotation.set(-0.15, 0, 0.15);
+        if (b.rightLowerArm) b.rightLowerArm.rotation.set(-0.15, 0, -0.15);
     },
 
     preload() {
@@ -986,7 +1149,6 @@ const VoiceCall = {
 
                     this._scene.add(root);
 
-                    // Центрируем и масштабируем, ставим за барную стойку
                     const box = new THREE.Box3().setFromObject(root);
                     const size = box.getSize(new THREE.Vector3());
                     const center = box.getCenter(new THREE.Vector3());
@@ -1066,7 +1228,6 @@ const VoiceCall = {
         if (this._mixer) this._mixer.update(dt);
         if (this._vrm) this._vrm.update(dt);
 
-        // Живая процедурная анимация (дыхание, покачивание, поворот головы)
         if (this._bones) {
             const b = this._bones;
             const breathe = Math.sin(t * 1.8);
@@ -1076,15 +1237,14 @@ const VoiceCall = {
                 b.head.rotation.y = Math.sin(t * 0.6) * 0.10;
                 b.head.rotation.x = Math.sin(t * 1.1) * 0.03 + (this._isSpeaking ? Math.sin(t * 8) * 0.03 : 0);
             }
-            if (b.leftUpperArm) b.leftUpperArm.rotation.z = -1.15 + breathe * 0.03;
-            if (b.rightUpperArm) b.rightUpperArm.rotation.z = 1.15 - breathe * 0.03;
+            if (b.leftUpperArm) b.leftUpperArm.rotation.z = 1.20 + breathe * 0.025;
+            if (b.rightUpperArm) b.rightUpperArm.rotation.z = -1.20 - breathe * 0.025;
         }
 
         if (this._model) {
             this._model.position.y = this._modelBaseY + Math.sin(t * 1.5) * 0.015;
         }
 
-        // Моргание и липсинк
         if (this._vrm && this._vrm.expressionManager) {
             const blinkPhase = t % 4.2;
             const blink = (blinkPhase > 4.0) ? Math.sin((blinkPhase - 4.0) / 0.2 * Math.PI) : 0;
@@ -1137,7 +1297,7 @@ const VoiceCall = {
         this.state = state;
         if (!this.avatarWrapper) return;
         this.avatarWrapper.className = 'call-avatar-wrapper state-' + state;
-        const labels = { idle: 'Соединение…', listening: 'Слушаю…', thinking: 'Думаю…', speaking: 'Говорю…' };
+        const labels = { idle: 'Соединение…', listening: '❄️ Слушаю...', thinking: 'Думаю…', speaking: 'Говорю…' };
         if (this.statusEl) this.statusEl.textContent = labels[state] || '';
     },
 
