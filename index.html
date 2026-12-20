@@ -9,6 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
 
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.6/lib/three-vrm.module.min.js">
+
 <script type="importmap">
 {
   "imports": {
@@ -61,7 +65,7 @@ body::after { opacity: .4; background-size: 280px 250px; animation-duration: 21s
 #preloader {
     position: fixed; inset: 0; background: #0b0516; z-index: 99999;
     display: flex; justify-content: center; align-items: center;
-    transition: opacity 0.5s ease; cursor: pointer;
+    transition: opacity 0.25s ease; cursor: pointer;
 }
 #preloader.fade-out { opacity: 0; pointer-events: none; }
 .kitty-container { animation: float 3s ease-in-out infinite; width: 110px; height: 110px; }
@@ -686,14 +690,18 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 <script type="module">
 const $ = s => document.querySelector(s);
 
+/* ===== PRELOADER: держим до загрузки модели, но не дольше 2 секунд ===== */
+let preloaderHidden = false;
 function hidePreloader() {
+    if (preloaderHidden) return;
+    preloaderHidden = true;
     const preloader = document.getElementById('preloader');
     if (preloader && !preloader.classList.contains('fade-out')) {
         preloader.classList.add('fade-out');
-        setTimeout(() => preloader.remove(), 600);
+        setTimeout(() => preloader.remove(), 260);
     }
 }
-window.addEventListener('load', () => setTimeout(hidePreloader, 900));
+setTimeout(hidePreloader, 2000);
 
 const chat = $("#chat"), inp = $("#inp"), micBtn = $("#micBtn"), sendBtn = $("#sendBtn");
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -987,6 +995,8 @@ const VoiceCall = {
     _mouthOpen: 0,
     _mouthTarget: 0,
     _mouthTimer: 0,
+    _cachedSource: null,
+    _warmedUp: false,
 
     init() {
         this.overlay = document.getElementById('callOverlay');
@@ -1017,7 +1027,7 @@ const VoiceCall = {
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 100);
-        camera.position.set(0, 0.05, 4.8);
+        camera.position.set(0, 0.05, 2.55);
         camera.lookAt(0, 0.05, 0);
 
         scene.add(new THREE.HemisphereLight(0xfff6ff, 0x4b2a8a, 2.15));
@@ -1046,11 +1056,22 @@ const VoiceCall = {
                 await this._loadModules();
                 this._setupRendererAndScene();
 
+                if (this._cachedSource) {
+                    try {
+                        await this._loadFromBlobOrUrl(this._cachedSource);
+                        this._resizeCanvas();
+                        hidePreloader();
+                        return;
+                    } catch (_) {}
+                }
+
                 const savedBlob = await idbGet(IDB_KEY);
                 if (savedBlob) {
+                    this._cachedSource = savedBlob;
                     try {
                         await this._loadFromBlobOrUrl(savedBlob);
                         this._resizeCanvas();
+                        hidePreloader();
                         return;
                     } catch (_) {}
                 }
@@ -1058,16 +1079,20 @@ const VoiceCall = {
                 for (const url of MODEL_URLS) {
                     try {
                         await this._loadFromBlobOrUrl(url);
+                        this._cachedSource = url;
                         this._resizeCanvas();
+                        hidePreloader();
                         return;
                     } catch (_) {}
                 }
 
                 this._promptPickFile();
                 this._resizeCanvas();
+                hidePreloader();
             } catch (e) {
                 const el = document.getElementById('call3DError');
                 if (el) el.textContent = 'Ошибка 3D: ' + e.message;
+                hidePreloader();
             }
         })();
 
@@ -1081,7 +1106,6 @@ const VoiceCall = {
         if (btn) btn.classList.add('pulse');
     },
 
-    /* ===== РУКИ ВНИЗ: перебор осей + проверка Y ===== */
     _relaxArms(root) {
         const THREE = this._THREE;
 
@@ -1143,7 +1167,6 @@ const VoiceCall = {
 
                 tryPose(lUpper, rUpper, lLower, rLower, lHand, rHand, chosen[0], chosen[1], chosen[2]);
 
-                // Кисти чуть внутрь
                 if (lHand) lHand.rotation.z = 0.12;
                 if (rHand) rHand.rotation.z = -0.12;
 
@@ -1151,7 +1174,6 @@ const VoiceCall = {
             } catch (_) {}
         }
 
-        // Фолбэк для GLB
         if (!this._vrm) {
             const leftNames = [
                 'leftupperarm', 'upperarm_l', 'l_upperarm', 'leftarm',
@@ -1197,6 +1219,17 @@ const VoiceCall = {
         }
 
         root.updateMatrixWorld(true);
+    },
+
+    _warmup() {
+        if (this._warmedUp) return;
+        if (!this._renderer || !this._scene || !this._camera) return;
+        try {
+            this._renderer.compile(this._scene, this._camera);
+            this._renderer.render(this._scene, this._camera);
+            if (this._vrm) this._vrm.update(0);
+            this._warmedUp = true;
+        } catch (_) {}
     },
 
     async _loadFromBlobOrUrl(source) {
@@ -1249,7 +1282,6 @@ const VoiceCall = {
 
                     this._scene.add(root);
 
-                    // ===== РАЗВОРОТ ЛИЦОМ К КАМЕРЕ =====
                     root.position.set(0, 0, 0);
                     root.rotation.set(0, 0, 0);
                     root.scale.set(1, 1, 1);
@@ -1275,7 +1307,6 @@ const VoiceCall = {
 
                     this._modelBaseY = root.position.y;
 
-                    // Руки вниз + автоподбор
                     this._relaxArms(root);
                     root.updateMatrixWorld(true);
 
@@ -1286,6 +1317,8 @@ const VoiceCall = {
                     this._mouthOpen = 0;
                     this._mouthTarget = 0;
                     this._mouthTimer = 0;
+                    this._warmedUp = false;
+                    this._warmup();
 
                     const errEl = document.getElementById('call3DError');
                     if (errEl) errEl.textContent = '';
@@ -1313,13 +1346,16 @@ const VoiceCall = {
             await this._loadModules();
             this._setupRendererAndScene();
             await idbSave(IDB_KEY, file);
+            this._cachedSource = file;
             await this._loadFromBlobOrUrl(file);
             this._resizeCanvas();
+            hidePreloader();
             if (this._loaded && this._clock) this._clock.getDelta();
             if (this.active) this._animate();
         } catch (e) {
             const errEl = document.getElementById('call3DError');
             if (errEl) errEl.textContent = 'Ошибка файла: ' + e.message;
+            hidePreloader();
         }
     },
 
@@ -1333,7 +1369,6 @@ const VoiceCall = {
         this._camera.updateProjectionMatrix();
     },
 
-    /* ===== АНИМАЦИЯ РТА ===== */
     _updateMouth(dt) {
         if (!this._vrm || !this._vrm.expressionManager) return;
         const em = this._vrm.expressionManager;
@@ -1370,7 +1405,6 @@ const VoiceCall = {
         }
     },
 
-    /* ===== ПОКАЧИВАНИЕ + ДЫХАНИЕ ===== */
     _updateIdle(dt) {
         if (!this._model) return;
         this._idleTime += dt;
@@ -1422,11 +1456,17 @@ const VoiceCall = {
 
         this.overlay.classList.add('active');
 
-        this.preload().then(() => {
-            setTimeout(() => this._resizeCanvas(), 50);
-            if (this._loaded && this._clock) this._clock.getDelta();
+        if (this._loaded) {
+            this._resizeCanvas();
+            if (this._clock) this._clock.getDelta();
             this._animate();
-        });
+        } else {
+            this.preload().then(() => {
+                setTimeout(() => this._resizeCanvas(), 20);
+                if (this._loaded && this._clock) this._clock.getDelta();
+                this._animate();
+            });
+        }
 
         this.startListening();
     },
@@ -1537,6 +1577,13 @@ const VoiceCall = {
 
 VoiceCall.init();
 
+/* ===== ПРЕДЗАГРУЗКА 3D СРАЗУ ПОСЛЕ СТАРТА ===== */
+if ('requestIdleCallback' in window) {
+    requestIdleCallback(() => VoiceCall.preload(), { timeout: 300 });
+} else {
+    setTimeout(() => VoiceCall.preload(), 80);
+}
+
 $("#callBtn").onclick = () => VoiceCall.start();
 $("#callEndBtn").onclick = () => VoiceCall.stop();
 
@@ -1595,11 +1642,30 @@ $("#callMicBtn").onclick = () => {
     $("#callMicBtn").classList.toggle('active', VoiceCall.isRecognizing);
 };
 
+/* ===== КЛИК ПО КОТИКУ: ПОДПРЫГИВАЕТ И МИЛО ГОВОРИТ ===== */
+const CAT_PHRASES = [
+    "Ой, щекотно! 🐾",
+    "Мяу! Ещё разочек? 🐱",
+    "Хи-хи, ты меня защёкотал! ✨",
+    "Ой-ой, я же котик, а не игрушка! 🎄",
+    "Мур-мур, мне нравится! 💜",
+    "Погладь ещё, ну пожалуйста! 🐾",
+    "Ой! Чуть ёлку не уронила! 🎅",
+    "Мяу-мяу! С Рождеством! ❄️",
+    "Щекотно-щекотно! 😹",
+    "Ты самый лучший! Мур! 💖"
+];
+
 const heroWrapper = document.getElementById('heroWrapper');
 if (heroWrapper) {
     heroWrapper.addEventListener('click', () => {
         heroWrapper.classList.add('poked');
         setTimeout(() => heroWrapper.classList.remove('poked'), 500);
+
+        const phrase = CAT_PHRASES[Math.floor(Math.random() * CAT_PHRASES.length)];
+        add(phrase, "bot");
+        saveFavoriteCandidate(phrase);
+        if (speakOn) say(phrase);
     });
 }
 </script>
