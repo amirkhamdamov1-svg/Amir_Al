@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#110b1c">
+<meta name="theme-color" content="#0d061a">
 <title>Ink AI 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,358 +24,460 @@
     color-scheme: dark;
     --bg-main: #0c0616;
     --bg-card: #160f24;
-    --bg-glass: rgba(22, 15, 36, 0.7);
+    --bg-glass: rgba(28, 16, 46, 0.78);
     --text-main: #ffffff;
-    --text-muted: #9ca3af;
+    --text-muted: #c4b5d8;
     --acc-cyan: #00E5FF;
     --acc-purple: #B026FF;
-    --acc-pink: #FF7AD9;
-    --acc-gradient: linear-gradient(135deg, #00E5FF, #B026FF);
-    --line: rgba(255, 255, 255, 0.08);
-    --line-glow: rgba(0, 229, 255, 0.2);
+    --acc-pink: #FF5AD9;
+    --acc-gold: #ffd36a;
+    --acc-red: #ff315b;
+    --acc-gradient: linear-gradient(135deg, #00E5FF, #8A5CFF, #FF315B);
+    --line: rgba(255, 211, 106, 0.25);
+    --line-glow: rgba(176, 38, 255, 0.35);
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     box-sizing: border-box;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
-    margin: 0; height: 100dvh; background: var(--bg-main); color: var(--text-main);
+    margin: 0; height: 100dvh; background: #080411; color: var(--text-main);
     font: 15px/1.5 'Inter', -apple-system, sans-serif;
     display: flex; flex-direction: column; overflow: hidden;
 }
 
-#preloader { position: fixed; inset: 0; background: var(--bg-main); z-index: 99999; display: flex; justify-content: center; align-items: center; transition: opacity 0.6s ease; cursor: pointer; }
-#preloader.fade-out { opacity: 0; pointer-events: none; }
-.kitty-container { animation: float 3s ease-in-out infinite; width: 120px; height: 120px; }
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-
-.app { position: relative; z-index: 1; max-width: 480px; width: 100%; height: 100dvh; margin: 0 auto; flex: 1; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(circle at 50% 0%, #1a0f2e 0%, var(--bg-main) 60%); }
-
-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 52px 20px 0; position: relative; z-index: 10; }
-.header-left { display: flex; flex-direction: column; gap: 2px; }
-header b { font-size: 20px; font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 0.25em; color: #fff; }
-header span { font-size: 11px; color: var(--acc-cyan); font-weight: 500; letter-spacing: 0.05em; }
-.header-tools { display: flex; gap: 8px; align-items: center; }
-.icon-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 50%; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; color: var(--text-muted); transition: 0.2s; font-size: 16px; }
-.icon-btn:hover, .icon-btn.active { background: rgba(0, 229, 255, 0.1); border-color: var(--acc-cyan); color: var(--acc-cyan); box-shadow: 0 0 10px var(--line-glow); }
-.icon-btn.danger { color: #ff5555; border-color: rgba(255,85,85,0.3); }
-
-.dropdown-menu { position: absolute; top: 92px; right: 20px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 4px; z-index: 100; box-shadow: 0 8px 32px rgba(0,0,0,0.8); }
-.dropdown-menu.show { display: flex; }
-.dropdown-menu button, .dropdown-menu select { background: none; border: none; color: var(--text-main); font-size: 13px; text-align: left; padding: 10px 12px; border-radius: 8px; cursor: pointer; transition: 0.2s; font-family: 'Inter', sans-serif; }
-.dropdown-menu button:hover { background: rgba(255,255,255,0.05); }
-.dropdown-menu select { background: var(--bg-glass); border: 1px solid var(--line); margin-bottom: 4px; }
-
-.scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; padding-bottom: 10px; }
-
-.stage { position: relative; margin: 0 auto; max-width: 340px; width: 100%; flex-shrink: 0; padding: 14px 0 18px; display: flex; justify-content: center; }
-.hero-wrapper { position: relative; width: 290px; height: 300px; display: flex; justify-content: center; align-items: center; border-radius: 30px; background: radial-gradient(circle at 50% 50%, rgba(176, 38, 255, 0.24) 0%, rgba(0, 229, 255, 0.08) 45%, rgba(12, 6, 22, 0.9) 85%); border: 1px solid rgba(0, 229, 255, 0.25); box-shadow: inset 0 0 45px rgba(176, 38, 255, 0.2), 0 0 35px rgba(176, 38, 255, 0.2), 0 0 70px rgba(0, 229, 255, 0.1); overflow: hidden; cursor: pointer; perspective: 1000px; transition: transform 0.15s ease; }
-.hero-wrapper::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(0,229,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,0.06) 1px, transparent 1px); background-size: 26px 26px; mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 78%); -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 78%); pointer-events: none; }
-.neon-ring { position: absolute; width: 230px; height: 230px; border-radius: 50%; border: 1.5px dashed rgba(0, 229, 255, 0.35); box-shadow: 0 0 25px rgba(0, 229, 255, 0.18), inset 0 0 25px rgba(176, 38, 255, 0.15); animation: spinRing 18s linear infinite; pointer-events: none; }
-@keyframes spinRing { to { transform: rotate(360deg); } }
-.neon-cat { position: relative; z-index: 2; width: 240px; height: 250px; animation: catFloat 3.6s ease-in-out infinite; transform-style: preserve-3d; will-change: transform; filter: drop-shadow(0 0 10px rgba(0,229,255,0.55)) drop-shadow(0 0 24px rgba(176,38,255,0.45)); }
-@keyframes catFloat { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-9px) scale(1.015); } }
-.hero-wrapper.poked .neon-cat { animation: catJump 0.45s ease-out; }
-@keyframes catJump { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-22px) scale(1.06, 0.96); } 70% { transform: translateY(2px) scale(0.97, 1.03); } 100% { transform: translateY(0) scale(1); } }
-.cat-tail { transform-origin: 110px 215px; animation: tailWag 1.8s ease-in-out infinite alternate; }
-@keyframes tailWag { 0% { transform: rotate(-9deg); } 100% { transform: rotate(13deg); } }
-.cat-ear-l { transform-origin: 105px 90px; animation: earTwitch 4s ease-in-out infinite; }
-.cat-ear-r { transform-origin: 195px 90px; animation: earTwitch 4s ease-in-out infinite reverse; }
-@keyframes earTwitch { 0%, 88%, 100% { transform: rotate(0deg); } 93% { transform: rotate(-5deg); } }
-.cat-eyes-normal { animation: catBlink 4.2s infinite; transform-origin: 150px 140px; }
-@keyframes catBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
-.cat-eyes-happy { display: none; }
-.hero-wrapper.poked .cat-eyes-normal { display: none; }
-.hero-wrapper.poked .cat-eyes-happy { display: block; }
-.cat-glow-pulse { animation: auraPulse 3.2s ease-in-out infinite; }
-@keyframes auraPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.85; } }
-.sparkle { animation: sparkleTwinkle 2.6s ease-in-out infinite; }
-.sparkle:nth-child(2) { animation-delay: 0.8s; }
-.sparkle:nth-child(3) { animation-delay: 1.5s; }
-@keyframes sparkleTwinkle { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
-
-.grid { position: relative; z-index: 3; margin: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; }
-.chip { font: inherit; color: var(--text-main); text-align: left; background: var(--bg-glass); border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; gap: 4px; }
-.chip small { font-size: 9px; font-weight: 600; letter-spacing: 0.15em; color: var(--acc-cyan); text-transform: uppercase; }
-.chip span { font-size: 13px; font-weight: 500; }
-.chip:hover { border-color: var(--acc-purple); background: rgba(176, 38, 255, 0.1); box-shadow: 0 0 15px rgba(176, 38, 255, 0.15); }
-
-.chat { flex: 1; padding: 20px 18px 10px; display: flex; flex-direction: column; gap: 16px; min-height: 100px; }
-.msg { font-size: 15px; max-width: 88%; animation: pop 0.3s ease-out; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.4; }
-@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
-.bot { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--line); padding: 12px 16px; border-radius: 16px 16px 16px 4px; position: relative; }
-.bot::before { content: "INK"; display: block; font-family: 'Orbitron', sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; color: var(--acc-purple); margin-bottom: 6px; }
-.me { align-self: flex-end; background: var(--acc-gradient); padding: 12px 16px; border-radius: 16px 16px 4px 16px; color: #fff; box-shadow: 0 4px 15px rgba(176, 38, 255, 0.2); }
-.typing { display: flex; gap: 4px; padding-top: 6px; }
-.typing s { width: 6px; height: 6px; border-radius: 50%; background: var(--acc-cyan); animation: dd 1s infinite; }
-.typing s:nth-child(2) { animation-delay: 0.15s; }
-.typing s:nth-child(3) { animation-delay: 0.3s; }
-@keyframes dd { 50% { transform: translateY(-4px); opacity: 0.35; } }
-
-.bar { position: relative; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: transparent; z-index: 10; }
-.bar-tools { display: flex; gap: 10px; }
-.tool { flex: 1; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; color: var(--text-main); background: var(--bg-glass); border: 1px solid var(--line); border-radius: 12px; padding: 12px 0; cursor: pointer; transition: 0.2s; text-align: center; display: flex; justify-content: center; align-items: center; gap: 6px; }
-.tool.call-tool { background: var(--acc-gradient); border: none; box-shadow: 0 4px 15px rgba(176, 38, 255, 0.3); }
-.tool.on { border-color: var(--acc-cyan); color: var(--acc-cyan); box-shadow: 0 0 15px var(--line-glow); }
-.tool:hover { opacity: 0.9; }
-
-.row { display: flex; gap: 10px; align-items: center; background: var(--bg-card); border: 1px solid var(--line); border-radius: 24px; padding: 6px 6px 6px 16px; transition: border-color 0.2s; }
-.row:focus-within { border-color: var(--acc-cyan); box-shadow: 0 0 15px rgba(0, 229, 255, 0.1); }
-.cam { background: none; border: none; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; padding: 4px; }
-textarea { flex: 1; min-width: 0; background: none; border: 0; padding: 10px 0; font-family: 'Inter', sans-serif; font-size: 15px; color: #fff; outline: none; resize: none; max-height: 100px; line-height: 1.4; }
-.circle-btn { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; border: none; cursor: pointer; transition: 0.2s; }
-#micBtn { background: var(--acc-gradient); color: #fff; box-shadow: 0 0 15px rgba(176, 38, 255, 0.4); }
-#sendBtn { background: var(--acc-cyan); color: #000; box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); }
-#micBtn.rec { animation: rp 1.2s infinite; }
-@keyframes rp { 0% { box-shadow: 0 0 0 0 rgba(176, 38, 255, 0.75); } 100% { box-shadow: 0 0 0 18px rgba(176, 38, 255, 0); } }
-
-.gen { display: block; max-width: 100%; border-radius: 12px; margin-top: 8px; border: 1px solid var(--line); }
-.me .gen { margin: 0; }
-input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-
-/* ===== БОЛЬШОЙ ЭКРАН ЗВОНКА ===== */
-.call-overlay {
-    position: fixed; inset: 0; z-index: 10000;
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: space-between;
-    padding: max(10px, env(safe-area-inset-top, 10px)) 10px max(10px, env(safe-area-inset-bottom, 10px));
-    background: #0b0614;
-    color: var(--text-main);
-    overflow: hidden;
-    visibility: hidden; opacity: 0; pointer-events: none;
-    transition: opacity 0.35s ease, visibility 0.35s ease;
-}
-.call-overlay.active { visibility: visible; opacity: 1; pointer-events: auto; }
-
-.call-topbar { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px 6px; z-index: 5; }
-.call-status { position: static; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--acc-cyan); padding: 6px 12px; border-radius: 999px; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.25); backdrop-filter: blur(8px); }
-.call-top-right { display: flex; gap: 6px; align-items: center; }
-.call-capture-btn, .call-pick-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; padding: 8px 12px; border-radius: 999px; display: flex; align-items: center; gap: 6px; cursor: pointer; backdrop-filter: blur(8px); }
-.call-pick-btn { background: rgba(0,229,255,0.14); border-color: rgba(0,229,255,0.45); color: #a8f7ff; }
-.call-pick-btn.pulse { animation: pickPulse 1.2s infinite; }
-@keyframes pickPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.6); } 50% { box-shadow: 0 0 0 8px rgba(0,229,255,0); } }
-
-.call-avatar-wrapper {
-    position: relative; z-index: 2;
-    width: 100%;
-    max-width: 520px;
-    flex: 1 1 auto;
-    max-height: 76dvh;
-    min-height: 360px;
-    margin: 0 auto;
-    border-radius: 24px;
-    overflow: hidden;
-    border: 1px solid rgba(255,255,255,0.08);
-    box-shadow: 0 0 40px rgba(0,0,0,0.8);
-    background: #120a1c;
-}
-.call-thinking-dots { position: absolute; top: 10px; right: 10px; display: none; gap: 6px; z-index: 5; pointer-events: none; }
-.call-avatar-wrapper.state-thinking .call-thinking-dots { display: flex; }
-.call-thinking-dots span { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, var(--acc-cyan)); box-shadow: 0 0 10px rgba(0, 229, 255, 0.9); animation: call-dot 1.2s ease-in-out infinite; }
-.call-thinking-dots span:nth-child(2){ animation-delay: .15s; }
-.call-thinking-dots span:nth-child(3){ animation-delay: .3s; }
-@keyframes call-dot { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.65; } 50% { transform: translateY(-8px) scale(1.15); opacity: 1; } }
-
-.call-avatar-container { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 24px; display: flex; align-items: center; justify-content: center; background: transparent; }
-
-#callBarBg {
-    position: absolute; inset: 0; z-index: 0;
-    background:
-        radial-gradient(circle at 20% 40%, rgba(255, 49, 91, .25), transparent 45%),
-        radial-gradient(circle at 80% 35%, rgba(0, 217, 149, .18), transparent 45%),
-        url('/static/images/bar_bg.jpg') center/cover no-repeat,
-        linear-gradient(180deg, #1b0b2e 0%, #0b0614 100%);
-}
-#callBarBg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, transparent 0%, rgba(8,4,14,0.55) 85%); pointer-events: none; }
-
-/* Новогодние декорации внутри звонка */
-#callXmasBack {
-    position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
-    display: flex; justify-content: space-between; align-items: flex-end;
-    padding: 0 8px 18%;
-    font-size: 64px;
-    filter: drop-shadow(0 0 12px rgba(255, 211, 106, .45));
-}
-#callXmasBack .xmas-tree { transform: translateY(18px); }
-#callXmasBack .xmas-snowman { transform: translateY(8px); font-size: 46px; }
-
-#callBarCounter { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
-.bar-counter-top { position: absolute; left: 0; right: 0; bottom: 14%; height: 9%; background: linear-gradient(180deg, #2a1838 0%, #1a0f26 40%, #0d0616 100%); border-top: 2px solid rgba(255, 211, 106, 0.65); box-shadow: 0 0 25px rgba(255, 49, 91, 0.35), inset 0 8px 20px rgba(0,0,0,0.6); }
-.bar-shot-glass { position: absolute; bottom: 23%; width: 26px; height: 38px; background: linear-gradient(180deg, rgba(255, 122, 217, 0.85) 0%, rgba(255, 60, 180, 0.55) 60%, rgba(120, 20, 90, 0.7) 100%); border-radius: 4px 4px 12px 12px; border: 1px solid rgba(255, 211, 106, 0.75); box-shadow: 0 0 14px rgba(255, 49, 91, 0.85), 0 0 28px rgba(255, 211, 106, 0.45); transform: translateX(-50%); }
-.bar-shot-glass::before { content: ""; position: absolute; top: -6px; left: 2px; right: 2px; height: 8px; background: rgba(255, 240, 220, 0.95); border-radius: 50%; box-shadow: 0 0 10px rgba(255, 211, 106, 0.9); }
-
-#call3DCanvas { width: 100%; height: 100%; display: block; position: relative; z-index: 2; background: transparent; }
-#call3DError { position: absolute; bottom: 26px; left: 8px; right: 8px; color: #ff9e9e; font-size: 12px; text-align: center; z-index: 5; pointer-events: none; text-shadow: 0 1px 4px #000; }
-.model-credit { position: absolute; bottom: 4px; left: 8px; right: 8px; font-size: 8px; color: rgba(255,255,255,0.35); text-align: center; z-index: 5; pointer-events: none; }
-
-.call-soundwaves { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 5px; height: 30px; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 5; }
-.call-avatar-wrapper.state-speaking .call-soundwaves { opacity: 1; }
-.call-soundwaves span { display: block; width: 4px; height: 8px; border-radius: 4px; background: linear-gradient(to top, var(--acc-purple), var(--acc-cyan)); box-shadow: 0 0 10px rgba(0, 229, 255, 0.7); animation: call-eq 0.9s ease-in-out infinite; }
-.call-soundwaves span:nth-child(1){ animation-delay: 0s; }
-.call-soundwaves span:nth-child(2){ animation-delay: .12s; }
-.call-soundwaves span:nth-child(3){ animation-delay: .24s; }
-.call-soundwaves span:nth-child(4){ animation-delay: .36s; }
-.call-soundwaves span:nth-child(5){ animation-delay: .48s; }
-@keyframes call-eq { 0%, 100% { height: 8px; opacity: 0.7; } 50% { height: 26px; opacity: 1; } }
-
-.call-bottom { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 8px; padding: 8px 4px 2px; z-index: 6; }
-.call-controls-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.call-ctrl-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.06); color: #fff; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; backdrop-filter: blur(10px); transition: 0.2s; }
-.call-ctrl-btn.active { background: rgba(0, 229, 255, 0.14); border-color: var(--acc-cyan); color: var(--acc-cyan); }
-.call-ctrl-btn svg { width: 18px; height: 18px; }
-
-.call-ask-row { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); border-radius: 999px; padding: 6px 6px 6px 16px; backdrop-filter: blur(10px); }
-.call-ask-input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; padding: 8px 0; }
-.call-ask-input::placeholder { color: rgba(255,255,255,0.45); }
-.call-stop-btn { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; border: none; background: #ffffff; color: #0b0614; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
-.call-stop-btn .sq { width: 10px; height: 10px; border-radius: 2px; background: #0b0614; display: inline-block; }
-
-@media (max-width: 400px) {
-    .call-avatar-wrapper { width: 96vw; max-height: 72dvh; }
-    .hero-wrapper { width: 270px; height: 280px; }
-    .neon-cat { width: 215px; height: 225px; }
-}
-
-/* =====================================
-   🎄 INK AI — CHRISTMAS EDITION
-===================================== */
-:root {
-    --christmas-red: #ff315b;
-    --christmas-green: #00d995;
-    --christmas-gold: #ffd36a;
-    --christmas-white: #fff5fc;
-}
-
-.app {
-    background:
-        radial-gradient(circle at 50% 0%, rgba(176, 38, 255, .22), transparent 48%),
-        linear-gradient(180deg, #100719, #090511) !important;
-}
-
-/* Падающий снег */
-body::before,
-body::after {
+/* Падающий снег на фоне */
+body::before, body::after {
     content: "";
-    position: fixed;
-    inset: -100px 0 0;
-    pointer-events: none;
-    z-index: 9998;
+    position: fixed; inset: -100px 0 0;
+    pointer-events: none; z-index: 9998;
     background-image:
-        radial-gradient(3px 3px at 30px 40px, white 90%, transparent),
-        radial-gradient(2px 2px at 110px 160px, #bafaff 90%, transparent),
-        radial-gradient(3px 3px at 210px 90px, white 90%, transparent),
-        radial-gradient(2px 2px at 300px 230px, white 90%, transparent),
-        radial-gradient(3px 3px at 390px 120px, #ffd9f5 90%, transparent);
+        radial-gradient(2.5px 2.5px at 30px 40px, #fff 90%, transparent),
+        radial-gradient(2px 2px at 110px 160px, #9ef7ff 90%, transparent),
+        radial-gradient(2.5px 2.5px at 210px 90px, #fff 90%, transparent),
+        radial-gradient(2px 2px at 300px 230px, #ffd9f5 90%, transparent),
+        radial-gradient(2px 2px at 390px 120px, #fff 90%, transparent);
     background-size: 420px 320px;
-    animation: inkSnow 12s linear infinite;
+    animation: inkSnow 14s linear infinite;
 }
 body::after {
-    opacity: .45;
-    background-size: 280px 250px;
-    animation-duration: 19s;
-    animation-direction: reverse;
+    opacity: .4; background-size: 280px 250px;
+    animation-duration: 21s; animation-direction: reverse;
 }
 @keyframes inkSnow {
     from { transform: translateY(-30px); }
     to { transform: translateY(350px); }
 }
 
-/* Новогодняя гирлянда */
-.app::before {
-    content: "🎄  ✨  🔴  ✨  🎄  ✨  🔴  ✨  🎄";
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 42px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; letter-spacing: 4px;
-    pointer-events: none; z-index: 15;
-    background: linear-gradient(180deg, rgba(5, 3, 10, .65), transparent);
-    filter: drop-shadow(0 0 7px #ffbd4a);
+#preloader {
+    position: fixed; inset: 0; background: #0b0516; z-index: 99999;
+    display: flex; justify-content: center; align-items: center;
+    transition: opacity 0.5s ease; cursor: pointer;
 }
+#preloader.fade-out { opacity: 0; pointer-events: none; }
+.kitty-container { animation: float 3s ease-in-out infinite; width: 110px; height: 110px; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 
-header b { text-shadow: 0 0 12px #b026ff, 0 0 25px #00e5ff; }
-header b::after { content: " 🎅"; font-size: 17px; letter-spacing: 0; }
-header span { text-shadow: 0 0 9px #00e5ff; }
-
-/* Новогодняя шапка котика */
-.hero-wrapper::after {
-    content: "🎅";
-    position: absolute;
-    top: 17px; left: 50%;
-    transform: translateX(-50%) rotate(-17deg);
-    font-size: 43px; z-index: 5; pointer-events: none;
-    filter: drop-shadow(0 0 9px #ff315b);
-}
-.hero-wrapper {
-    border-color: rgba(255, 211, 106, .55) !important;
-    box-shadow:
-        inset 0 0 35px rgba(176, 38, 255, .23),
-        0 0 22px rgba(255, 49, 91, .18),
-        0 0 35px rgba(0, 229, 255, .16) !important;
-}
-
-.chip {
-    border-color: rgba(255, 211, 106, .25) !important;
-    background: linear-gradient(145deg, rgba(32, 16, 43, .95), rgba(17, 10, 28, .95)) !important;
-    box-shadow: 0 0 12px rgba(176, 38, 255, .08);
-}
-.chip small { color: var(--christmas-gold) !important; }
-.chip:hover {
-    border-color: var(--christmas-gold) !important;
-    box-shadow: 0 0 17px rgba(255, 211, 106, .22) !important;
-}
-
-.tool {
-    border-color: rgba(255, 211, 106, .3) !important;
-    box-shadow: 0 0 10px rgba(176, 38, 255, .12);
-}
-.tool.call-tool {
-    background: linear-gradient(120deg, #00bfff, #8b35ff, #ff315b) !important;
-    box-shadow: 0 0 20px rgba(176, 38, 255, .35);
-}
-
-.row {
-    border-color: rgba(255, 211, 106, .35) !important;
-    box-shadow: 0 0 12px rgba(176, 38, 255, .12);
-}
-.row:focus-within {
-    border-color: var(--christmas-gold) !important;
-    box-shadow: 0 0 17px rgba(255, 211, 106, .2);
-}
-
-#micBtn {
-    background: linear-gradient(135deg, #00c8ff, #9b35ff, #ff315b) !important;
-}
-
-.dropdown-menu {
-    border-color: rgba(255, 211, 106, .4) !important;
-    box-shadow: 0 0 20px rgba(176, 38, 255, .25);
-}
-
-.bot { border-color: rgba(255, 211, 106, .25) !important; }
-.bot::before { color: var(--christmas-gold) !important; }
-
-.call-overlay {
+.app {
+    position: relative; z-index: 1; max-width: 480px; width: 100%; height: 100dvh;
+    margin: 0 auto; flex: 1; display: flex; flex-direction: column; overflow: hidden;
     background:
-        radial-gradient(circle at 50% 20%, rgba(176, 38, 255, .18), transparent 55%),
-        #0b0614 !important;
+        radial-gradient(circle at 50% 12%, rgba(176, 38, 255, 0.28), transparent 55%),
+        radial-gradient(circle at 85% 75%, rgba(255, 49, 91, 0.14), transparent 45%),
+        linear-gradient(180deg, #140826 0%, #090412 100%);
 }
-.call-avatar-wrapper {
-    border-color: rgba(255, 211, 106, .45) !important;
-    box-shadow:
-        0 0 25px rgba(176, 38, 255, .25),
-        0 0 35px rgba(255, 49, 91, .12) !important;
-}
-.call-ctrl-btn { border-color: rgba(255, 211, 106, .3) !important; }
-.call-stop-btn { background: linear-gradient(135deg, #fff, #ffe2ef) !important; }
 
+/* Верхняя гирлянда */
+.xmas-garland {
+    position: absolute; top: 0; left: 0; right: 0; height: 34px; z-index: 20;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(15, 7, 28, 0.95), transparent);
+}
+.xmas-garland svg { width: 100%; height: 100%; display: block; }
+
+header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 38px 16px 6px; position: relative; z-index: 10;
+}
+.header-left { display: flex; flex-direction: column; gap: 2px; }
+header b {
+    font-size: 22px; font-family: 'Orbitron', sans-serif; font-weight: 700;
+    letter-spacing: 0.2em; color: #fff;
+    text-shadow: 0 0 12px #b026ff, 0 0 24px #00e5ff;
+    animation: christmasGlow 3s infinite;
+}
 @keyframes christmasGlow {
-    0%, 100% { filter: drop-shadow(0 0 3px #ff315b); }
+    0%, 100% { filter: drop-shadow(0 0 2px #ff315b); }
     50% { filter: drop-shadow(0 0 10px #ffd36a); }
 }
-header b { animation: christmasGlow 3s infinite; }
+header span { font-size: 11px; color: var(--acc-cyan); font-weight: 600; letter-spacing: 0.05em; }
+.header-tools { display: flex; gap: 6px; align-items: center; }
+.icon-btn {
+    background: rgba(34, 18, 58, 0.85); border: 1px solid rgba(176, 38, 255, 0.45);
+    border-radius: 50%; width: 34px; height: 34px; display: grid; place-items: center;
+    cursor: pointer; color: #fff; transition: 0.2s; font-size: 15px;
+    box-shadow: 0 0 10px rgba(176, 38, 255, 0.25);
+}
+.icon-btn:hover, .icon-btn.active {
+    background: rgba(0, 229, 255, 0.16); border-color: var(--acc-cyan);
+    color: var(--acc-cyan); box-shadow: 0 0 12px var(--acc-cyan);
+}
+.icon-btn.danger { color: #ff7a7a; border-color: rgba(255, 49, 91, 0.45); }
 
+.dropdown-menu {
+    position: absolute; top: 78px; right: 16px; background: #1a0e2e;
+    border: 1px solid rgba(255, 211, 106, 0.4); border-radius: 14px; padding: 8px;
+    display: none; flex-direction: column; gap: 4px; z-index: 100;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.85), 0 0 18px rgba(176,38,255,0.3);
+}
+.dropdown-menu.show { display: flex; }
+.dropdown-menu button, .dropdown-menu select {
+    background: none; border: none; color: var(--text-main); font-size: 13px;
+    text-align: left; padding: 9px 12px; border-radius: 8px; cursor: pointer;
+    font-family: 'Inter', sans-serif;
+}
+.dropdown-menu button:hover { background: rgba(255,255,255,0.07); }
+.dropdown-menu select { background: rgba(12,6,22,0.8); border: 1px solid var(--line); margin-bottom: 4px; }
+
+.scroll-area {
+    flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column; padding-bottom: 8px;
+}
+
+/* Сцена с новогодним котом */
+.stage {
+    position: relative; margin: 0 auto; max-width: 360px; width: 100%;
+    flex-shrink: 0; padding: 6px 0 12px; display: flex; justify-content: center;
+}
+.hero-wrapper {
+    position: relative; width: 310px; height: 325px;
+    display: flex; justify-content: center; align-items: center;
+    border-radius: 28px;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(110, 50, 255, 0.45) 0%, rgba(45, 20, 95, 0.65) 45%, rgba(12, 6, 24, 0.96) 88%);
+    border: 2px solid rgba(160, 120, 255, 0.65);
+    box-shadow:
+        inset 0 0 38px rgba(0, 229, 255, 0.25),
+        0 0 25px rgba(176, 38, 255, 0.45),
+        0 0 50px rgba(0, 229, 255, 0.2);
+    overflow: hidden; cursor: pointer; perspective: 1000px;
+    transition: transform 0.15s ease;
+}
+.hero-wrapper.poked .neon-cat { animation: catJump 0.45s ease-out; }
+@keyframes catJump {
+    0% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-18px) scale(1.05, 0.96); }
+    70% { transform: translateY(2px) scale(0.98, 1.02); }
+    100% { transform: translateY(0) scale(1); }
+}
+.neon-cat {
+    position: relative; z-index: 2; width: 290px; height: 305px;
+    animation: catFloat 3.6s ease-in-out infinite;
+    transform-style: preserve-3d; will-change: transform;
+}
+@keyframes catFloat {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-7px) scale(1.012); }
+}
+.cat-eyes-normal { animation: catBlink 4.2s infinite; transform-origin: 150px 136px; }
+@keyframes catBlink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.08); }
+}
+.hero-wrapper.poked .cat-eyes-normal { display: none; }
+.cat-eyes-happy { display: none; }
+.hero-wrapper.poked .cat-eyes-happy { display: block; }
+
+/* Карточки подсказок */
+.grid {
+    position: relative; z-index: 3; margin: 0 16px; display: grid;
+    grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0;
+}
+.chip {
+    font: inherit; color: var(--text-main); text-align: left;
+    background: linear-gradient(145deg, rgba(38, 20, 64, 0.92), rgba(19, 10, 34, 0.95));
+    border: 1px solid rgba(255, 211, 106, 0.28);
+    border-radius: 14px; padding: 11px 12px; cursor: pointer; transition: 0.2s;
+    display: flex; flex-direction: column; gap: 3px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(176, 38, 255, 0.12);
+}
+.chip small {
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em;
+    color: var(--acc-gold); text-transform: uppercase;
+    display: flex; align-items: center; gap: 5px;
+}
+.chip span { font-size: 13.5px; font-weight: 500; color: #f5f0ff; }
+.chip:hover { border-color: var(--acc-gold); box-shadow: 0 0 16px rgba(255, 211, 106, 0.25); }
+
+.chat { flex: 1; padding: 14px 16px 8px; display: flex; flex-direction: column; gap: 14px; min-height: 80px; }
+.msg { font-size: 15px; max-width: 88%; animation: pop 0.3s ease-out; word-wrap: break-word; line-height: 1.42; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+.bot {
+    align-self: flex-start; background: rgba(26, 14, 46, 0.92);
+    border: 1px solid rgba(255, 211, 106, 0.26);
+    padding: 11px 15px; border-radius: 16px 16px 16px 4px; position: relative;
+}
+.bot::before {
+    content: "INK 🎄"; display: block; font-family: 'Orbitron', sans-serif;
+    font-size: 8.5px; font-weight: 700; letter-spacing: 0.2em;
+    color: var(--acc-gold); margin-bottom: 5px;
+}
+.me {
+    align-self: flex-end; background: linear-gradient(135deg, #00bfff, #8b35ff, #ff315b);
+    padding: 11px 15px; border-radius: 16px 16px 4px 16px; color: #fff;
+    box-shadow: 0 4px 15px rgba(176, 38, 255, 0.35);
+}
+.typing { display: flex; gap: 4px; padding-top: 5px; }
+.typing s { width: 6px; height: 6px; border-radius: 50%; background: var(--acc-cyan); animation: dd 1s infinite; }
+.typing s:nth-child(2) { animation-delay: 0.15s; }
+.typing s:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dd { 50% { transform: translateY(-4px); opacity: 0.35; } }
+
+/* Нижняя панель */
+.bar {
+    position: relative; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px;
+    padding: 8px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(180deg, transparent, rgba(10, 5, 18, 0.85));
+    z-index: 10;
+}
+.bar-tools { display: flex; gap: 8px; }
+.tool {
+    flex: 1; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+    color: #fff; background: rgba(30, 16, 52, 0.88);
+    border: 1px solid rgba(255, 211, 106, 0.32);
+    border-radius: 14px; padding: 11px 0; cursor: pointer; transition: 0.2s;
+    text-align: center; display: flex; justify-content: center; align-items: center; gap: 5px;
+    box-shadow: 0 0 12px rgba(176, 38, 255, 0.16);
+}
+.tool.call-tool {
+    background: linear-gradient(120deg, #00c8ff, #8a3bff, #ff315b);
+    border: none; box-shadow: 0 4px 18px rgba(255, 49, 91, 0.35);
+}
+.tool.on { border-color: var(--acc-cyan); color: var(--acc-cyan); box-shadow: 0 0 15px rgba(0,229,255,0.3); }
+
+.row {
+    display: flex; gap: 8px; align-items: center;
+    background: rgba(24, 13, 42, 0.92);
+    border: 1px solid rgba(255, 211, 106, 0.35);
+    border-radius: 26px; padding: 5px 6px 5px 14px;
+    box-shadow: 0 0 14px rgba(176, 38, 255, 0.18);
+}
+.row:focus-within { border-color: var(--acc-gold); box-shadow: 0 0 18px rgba(255,211,106,0.25); }
+.cam { background: none; border: none; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; padding: 4px; }
+textarea {
+    flex: 1; min-width: 0; background: none; border: 0; padding: 9px 0;
+    font-family: 'Inter', sans-serif; font-size: 15px; color: #fff;
+    outline: none; resize: none; max-height: 90px; line-height: 1.35;
+}
+textarea::placeholder { color: rgba(255,255,255,0.45); }
+.circle-btn {
+    width: 42px; height: 42px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; border: none; cursor: pointer; transition: 0.2s;
+}
+#micBtn { background: linear-gradient(135deg, #00c8ff, #9b35ff, #ff315b); color: #fff; box-shadow: 0 0 14px rgba(255, 49, 91, 0.45); }
+#sendBtn { background: var(--acc-cyan); color: #000; box-shadow: 0 0 14px rgba(0, 229, 255, 0.45); }
+#micBtn.rec { animation: rp 1.2s infinite; }
+@keyframes rp {
+    0% { box-shadow: 0 0 0 0 rgba(255, 49, 91, 0.75); }
+    100% { box-shadow: 0 0 0 16px rgba(255, 49, 91, 0); }
+}
+
+.gen { display: block; max-width: 100%; border-radius: 12px; margin-top: 8px; border: 1px solid var(--line); }
+.me .gen { margin: 0; }
+input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* =====================================
+   ЭКРАН ЗВОНКА — НОВОГОДНЯЯ КОМНАТА
+===================================== */
+.call-overlay {
+    position: fixed; inset: 0; z-index: 10000;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between;
+    padding: max(8px, env(safe-area-inset-top, 8px)) 8px max(8px, env(safe-area-inset-bottom, 8px));
+    background: radial-gradient(circle at 50% 25%, #1d0d38 0%, #090312 85%);
+    color: var(--text-main);
+    overflow: hidden;
+    visibility: hidden; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.call-overlay.active { visibility: visible; opacity: 1; pointer-events: auto; }
+
+.call-topbar {
+    width: 100%; max-width: 480px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 2px 4px 4px; z-index: 15;
+}
+.call-status {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--acc-cyan); padding: 6px 12px; border-radius: 999px;
+    background: rgba(18, 9, 36, 0.85); border: 1px solid rgba(0, 229, 255, 0.45);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+}
+.call-top-right { display: flex; gap: 6px; align-items: center; }
+.call-capture-btn, .call-pick-btn {
+    background: rgba(26, 14, 46, 0.85); border: 1px solid rgba(255, 211, 106, 0.35);
+    color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600;
+    padding: 7px 12px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
+    cursor: pointer; backdrop-filter: blur(8px);
+}
+.call-pick-btn {
+    background: rgba(0, 229, 255, 0.15); border-color: rgba(0, 229, 255, 0.55); color: #b8f9ff;
+}
+.call-pick-btn.pulse { animation: pickPulse 1.2s infinite; }
+@keyframes pickPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.65); }
+    50% { box-shadow: 0 0 0 8px rgba(0,229,255,0); }
+}
+
+/* Большая рамка звонка */
+.call-avatar-wrapper {
+    position: relative; z-index: 5;
+    width: 100%; max-width: 480px; flex: 1 1 auto;
+    max-height: 76dvh; min-height: 360px;
+    margin: 0 auto; border-radius: 24px; overflow: hidden;
+    border: 2px solid rgba(255, 211, 106, 0.55);
+    box-shadow: 0 0 26px rgba(176, 38, 255, 0.45), 0 0 45px rgba(255, 49, 91, 0.2);
+    background: #110824;
+}
+
+/* Фон зимней комнаты с неоновыми окнами */
+#callBarBg {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+        radial-gradient(circle at 50% 22%, rgba(190, 90, 255, 0.38) 0%, transparent 55%),
+        radial-gradient(circle at 22% 45%, rgba(255, 49, 91, 0.25) 0%, transparent 45%),
+        radial-gradient(circle at 78% 45%, rgba(0, 229, 255, 0.22) 0%, transparent 45%),
+        linear-gradient(180deg, #1d0d36 0%, #120722 58%, #080312 100%);
+}
+/* Снежинки и окна внутри звонка */
+#callXmasScene {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    width: 100%; height: 100%;
+}
+
+/* 3D-модель поверх задника, но за передними подарками/стойкой */
+#call3DCanvas {
+    width: 100%; height: 100%; display: block;
+    position: relative; z-index: 2; background: transparent;
+}
+
+/* Передний план: снежная сцена + 3 подарка с золотым свечением */
+#callBarCounter {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden;
+}
+.bar-counter-top {
+    position: absolute; left: 0; right: 0; bottom: 13%; height: 9%;
+    background: linear-gradient(180deg, rgba(186, 230, 255, 0.9) 0%, rgba(110, 65, 190, 0.95) 45%, rgba(22, 10, 42, 0.98) 100%);
+    border-top: 2px solid rgba(255, 211, 106, 0.85);
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.4), 0 0 35px rgba(255, 49, 91, 0.35), inset 0 8px 18px rgba(255,255,255,0.35);
+}
+.bar-shot-glass {
+    position: absolute; bottom: 21.5%; width: 34px; height: 34px;
+    background: linear-gradient(180deg, #ff496f 0%, #c8143c 65%, #7a0622 100%);
+    border-radius: 6px;
+    border: 2px solid #ffd36a;
+    box-shadow: 0 0 16px rgba(255, 211, 106, 0.85), 0 0 30px rgba(255, 49, 91, 0.75);
+    transform: translateX(-50%);
+}
+.bar-shot-glass::before {
+    content: "";
+    position: absolute; top: 50%; left: -3px; right: -3px; height: 4px;
+    background: #ffd36a; box-shadow: 0 0 8px #ffd36a;
+}
+.bar-shot-glass::after {
+    content: "";
+    position: absolute; top: -3px; bottom: -3px; left: 50%; width: 4px;
+    transform: translateX(-50%);
+    background: #ffd36a; box-shadow: 0 0 8px #ffd36a;
+}
+
+#call3DError {
+    position: absolute; bottom: 30px; left: 10px; right: 10px;
+    color: #ff9e9e; font-size: 12px; text-align: center; z-index: 6;
+    pointer-events: none; text-shadow: 0 1px 5px #000;
+}
+.model-credit {
+    position: absolute; bottom: 5px; left: 8px; right: 8px;
+    font-size: 8px; color: rgba(255,255,255,0.42); text-align: center;
+    z-index: 6; pointer-events: none;
+}
+
+.call-thinking-dots { position: absolute; top: 10px; right: 10px; display: none; gap: 6px; z-index: 6; }
+.call-avatar-wrapper.state-thinking .call-thinking-dots { display: flex; }
+.call-thinking-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff, var(--acc-cyan));
+    box-shadow: 0 0 10px var(--acc-cyan); animation: call-dot 1.2s infinite;
+}
+.call-thinking-dots span:nth-child(2){ animation-delay: .15s; }
+.call-thinking-dots span:nth-child(3){ animation-delay: .3s; }
+@keyframes call-dot { 0%, 100% { transform: translateY(0); opacity: 0.65; } 50% { transform: translateY(-7px); opacity: 1; } }
+
+.call-soundwaves {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    display: flex; align-items: flex-end; gap: 5px; height: 28px;
+    opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 6;
+}
+.call-avatar-wrapper.state-speaking .call-soundwaves { opacity: 1; }
+.call-soundwaves span {
+    display: block; width: 4px; height: 8px; border-radius: 4px;
+    background: linear-gradient(to top, var(--acc-red), var(--acc-gold), var(--acc-cyan));
+    box-shadow: 0 0 10px rgba(255, 211, 106, 0.8);
+    animation: call-eq 0.9s ease-in-out infinite;
+}
+.call-soundwaves span:nth-child(1){ animation-delay: 0s; }
+.call-soundwaves span:nth-child(2){ animation-delay: .12s; }
+.call-soundwaves span:nth-child(3){ animation-delay: .24s; }
+.call-soundwaves span:nth-child(4){ animation-delay: .36s; }
+.call-soundwaves span:nth-child(5){ animation-delay: .48s; }
+@keyframes call-eq { 0%, 100% { height: 8px; opacity: 0.7; } 50% { height: 25px; opacity: 1; } }
+
+/* Нижние кнопки звонка */
+.call-bottom {
+    width: 100%; max-width: 480px; display: flex; flex-direction: column;
+    gap: 8px; padding: 8px 4px 2px; z-index: 15;
+}
+.call-controls-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.call-ctrl-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 8px; border-radius: 999px;
+    border: 1px solid rgba(255, 211, 106, 0.35);
+    background: rgba(24, 12, 44, 0.88);
+    color: #fff; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px); transition: 0.2s;
+    box-shadow: 0 0 12px rgba(176, 38, 255, 0.2);
+}
+.call-ctrl-btn.active { background: rgba(0, 229, 255, 0.16); border-color: var(--acc-cyan); color: var(--acc-cyan); }
+.call-ctrl-btn svg { width: 17px; height: 17px; }
+
+.call-ask-row {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(24, 12, 44, 0.92);
+    border: 1px solid rgba(255, 211, 106, 0.38);
+    border-radius: 999px; padding: 5px 6px 5px 16px;
+    box-shadow: 0 0 16px rgba(176, 38, 255, 0.22);
+}
+.call-ask-input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none;
+    color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; padding: 8px 0;
+}
+.call-ask-input::placeholder { color: rgba(255,255,255,0.45); }
+.call-stop-btn {
+    display: flex; align-items: center; gap: 6px; padding: 10px 16px;
+    border-radius: 999px; border: none;
+    background: linear-gradient(135deg, #fff, #ffe2ef);
+    color: #0b0614; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700;
+    cursor: pointer;
+}
+.call-stop-btn .sq { width: 10px; height: 10px; border-radius: 2px; background: #0b0614; display: inline-block; }
+
+@media (max-width: 400px) {
+    .hero-wrapper { width: 290px; height: 305px; }
+    .neon-cat { width: 270px; height: 285px; }
+    .call-avatar-wrapper { width: 96vw; max-height: 72dvh; }
+}
 @media (prefers-reduced-motion: reduce) {
-    body::before, body::after, header b { animation: none !important; }
+    body::before, body::after, header b, .neon-cat { animation: none !important; }
 }
 </style>
 </head>
@@ -383,32 +485,43 @@ header b { animation: christmasGlow 3s infinite; }
 
 <div id="preloader">
     <div class="kitty-container">
-        <svg viewBox="0 0 200 200">
-            <path d="M 40 80 L 20 15 L 80 50 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M 160 80 L 180 15 L 120 50 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M 45 70 L 30 30 L 72 50 Z" fill="#ff99bb"/>
-            <path d="M 155 70 L 170 30 L 128 50 Z" fill="#ff99bb"/>
-            <ellipse cx="100" cy="110" rx="75" ry="65" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
-            <ellipse cx="65" cy="105" rx="14" ry="20" fill="#B026FF"/>
-            <ellipse cx="135" cy="105" rx="14" ry="20" fill="#B026FF"/>
-            <ellipse cx="65" cy="105" rx="6" ry="10" fill="#0a0a0f"/>
-            <ellipse cx="135" cy="105" rx="6" ry="10" fill="#0a0a0f"/>
-            <circle cx="60" cy="98" r="5" fill="#ffffff"/>
-            <circle cx="68" cy="112" r="2" fill="#ffffff"/>
-            <circle cx="130" cy="98" r="5" fill="#ffffff"/>
-            <circle cx="138" cy="112" r="2" fill="#ffffff"/>
-            <ellipse cx="40" cy="130" rx="12" ry="7" fill="#ff99bb" opacity="0.6"/>
-            <ellipse cx="160" cy="130" rx="12" ry="7" fill="#ff99bb" opacity="0.6"/>
-            <polygon points="96,122 104,122 100,127" fill="#ff99bb"/>
-            <path d="M 90 132 Q 95 138 100 130 Q 105 138 110 132" fill="none" stroke="#a0aec0" stroke-width="2.5" stroke-linecap="round"/>
+        <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="64" r="38" fill="#140b28" stroke="#00E5FF" stroke-width="3"/>
+            <polygon points="28,40 18,14 48,28" fill="#140b28" stroke="#00E5FF" stroke-width="3" stroke-linejoin="round"/>
+            <polygon points="92,40 102,14 72,28" fill="#140b28" stroke="#00E5FF" stroke-width="3" stroke-linejoin="round"/>
+            <ellipse cx="46" cy="60" rx="7" ry="9" fill="#00E5FF"/>
+            <ellipse cx="74" cy="60" rx="7" ry="9" fill="#00E5FF"/>
+            <circle cx="46" cy="60" r="3" fill="#090412"/>
+            <circle cx="74" cy="60" r="3" fill="#090412"/>
+            <polygon points="56,70 64,70 60,75" fill="#ff7ad9"/>
+            <path d="M60 14 C45 14 38 26 42 32 L78 32 C82 26 75 14 60 14Z" fill="#ff315b"/>
+            <rect x="39" y="30" width="42" height="7" rx="3.5" fill="#fff"/>
+            <circle cx="60" cy="14" r="4.5" fill="#fff"/>
         </svg>
     </div>
 </div>
 
 <div class="app">
+    <!-- Верхняя новогодняя гирлянда -->
+    <div class="xmas-garland" aria-hidden="true">
+        <svg viewBox="0 0 480 34" preserveAspectRatio="none">
+            <path d="M0 10 Q60 26 120 12 Q180 26 240 12 Q300 26 360 12 Q420 26 480 10" fill="none" stroke="#00d995" stroke-width="4" opacity="0.65"/>
+            <circle cx="40" cy="17" r="4" fill="#ff315b"/><circle cx="40" cy="17" r="8" fill="#ff315b" opacity="0.3"/>
+            <circle cx="100" cy="16" r="4" fill="#ffd36a"/><circle cx="100" cy="16" r="8" fill="#ffd36a" opacity="0.3"/>
+            <circle cx="165" cy="18" r="4" fill="#00e5ff"/><circle cx="165" cy="18" r="8" fill="#00e5ff" opacity="0.3"/>
+            <circle cx="240" cy="12" r="4.5" fill="#ff315b"/><circle cx="240" cy="12" r="9" fill="#ff315b" opacity="0.3"/>
+            <circle cx="315" cy="18" r="4" fill="#00e5ff"/><circle cx="315" cy="18" r="8" fill="#00e5ff" opacity="0.3"/>
+            <circle cx="380" cy="16" r="4" fill="#ffd36a"/><circle cx="380" cy="16" r="8" fill="#ffd36a" opacity="0.3"/>
+            <circle cx="440" cy="17" r="4" fill="#ff315b"/><circle cx="440" cy="17" r="8" fill="#ff315b" opacity="0.3"/>
+            <circle cx="70" cy="12" r="2.5" fill="#fff"/><circle cx="135" cy="11" r="2.5" fill="#fff"/>
+            <circle cx="205" cy="16" r="2.5" fill="#fff"/><circle cx="278" cy="16" r="2.5" fill="#fff"/>
+            <circle cx="350" cy="11" r="2.5" fill="#fff"/><circle cx="415" cy="13" r="2.5" fill="#fff"/>
+        </svg>
+    </div>
+
 <header>
     <div class="header-left">
-        <b>INK</b>
+        <b>INK 🎅</b>
         <span id="st">Готов слушать ❄️</span>
     </div>
     <div class="header-tools">
@@ -431,26 +544,27 @@ header b { animation: christmasGlow 3s infinite; }
 <div class="scroll-area" id="scrollArea">
     <div class="stage">
         <div class="hero-wrapper" id="heroWrapper" title="Потрогай котика">
-            <div class="neon-ring"></div>
-
-            <svg class="neon-cat" id="neonCat" viewBox="0 0 300 320" aria-label="Neon Cat">
+            <!-- Новогодний чёрный котик в шапке и шарфе, как на макете -->
+            <svg class="neon-cat" id="neonCat" viewBox="0 0 300 320" aria-label="Christmas Cat">
                 <defs>
-                    <linearGradient id="neonStroke" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#00E5FF"/>
-                        <stop offset="50%" stop-color="#8A6BFF"/>
-                        <stop offset="100%" stop-color="#FF5AD9"/>
+                    <radialGradient id="cardAura" cx="50%" cy="46%" r="55%">
+                        <stop offset="0%" stop-color="#8f4bff" stop-opacity="0.65"/>
+                        <stop offset="55%" stop-color="#3b187c" stop-opacity="0.35"/>
+                        <stop offset="100%" stop-color="#0d061c" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#dff6ff"/>
+                        <stop offset="100%" stop-color="#7c6ee6"/>
                     </linearGradient>
-                    <linearGradient id="catBody" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#24143c"/>
-                        <stop offset="100%" stop-color="#120a20"/>
-                    </linearGradient>
-                    <linearGradient id="eyeGlow" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#A8FFFF"/>
-                        <stop offset="55%" stop-color="#00E5FF"/>
-                        <stop offset="100%" stop-color="#7A5CFF"/>
-                    </linearGradient>
-                    <filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">
-                        <feGaussianBlur stdDeviation="4" result="blur"/>
+                    <filter id="cyanGlow" x="-40%" y="-40%" width="180%" height="180%">
+                        <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                        <feMerge>
+                            <feMergeNode in="blur"/>
+                            <feMergeNode in="SourceGraphic"/>
+                        </feMerge>
+                    </filter>
+                    <filter id="goldGlow" x="-40%" y="-40%" width="180%" height="180%">
+                        <feGaussianBlur stdDeviation="3" result="blur"/>
                         <feMerge>
                             <feMergeNode in="blur"/>
                             <feMergeNode in="SourceGraphic"/>
@@ -458,81 +572,124 @@ header b { animation: christmasGlow 3s infinite; }
                     </filter>
                 </defs>
 
-                <circle class="cat-glow-pulse" cx="150" cy="165" r="105" fill="#B026FF" opacity="0.22" filter="url(#neonGlow)"/>
+                <!-- Сияние на фоне -->
+                <circle cx="150" cy="150" r="135" fill="url(#cardAura)"/>
+                <circle cx="150" cy="155" r="102" fill="none" stroke="#00E5FF" stroke-width="1.2" stroke-dasharray="4 7" opacity="0.45"/>
 
-                <g class="cat-tail">
-                    <path d="M 112 212 C 62 205, 38 168, 52 128 C 58 112, 78 108, 86 122"
-                          fill="none" stroke="url(#neonStroke)" stroke-width="10" stroke-linecap="round" filter="url(#neonGlow)"/>
-                    <path d="M 112 212 C 62 205, 38 168, 52 128 C 58 112, 78 108, 86 122"
-                          fill="none" stroke="#E8FFFF" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+                <!-- Маленькие ёлочки и подарки по бокам -->
+                <g transform="translate(36, 198)">
+                    <polygon points="22,0 42,34 2,34" fill="#0c6b4c" stroke="#00e5ff" stroke-width="1.5"/>
+                    <polygon points="22,16 45,56 -1,56" fill="#0a553e" stroke="#00e5ff" stroke-width="1.5"/>
+                    <rect x="18" y="56" width="8" height="9" fill="#5e351c"/>
+                    <polygon points="22,-4 25,3 32,3 26,8 28,15 22,10 16,15 18,8 12,3 19,3" fill="#ffd36a" filter="url(#goldGlow)"/>
+                    <circle cx="14" cy="26" r="2.2" fill="#ff315b"/>
+                    <circle cx="30" cy="38" r="2.2" fill="#00e5ff"/>
+                </g>
+                <g transform="translate(218, 206)">
+                    <polygon points="22,0 40,32 4,32" fill="#0c6b4c" stroke="#00e5ff" stroke-width="1.5"/>
+                    <polygon points="22,15 42,52 2,52" fill="#0a553e" stroke="#00e5ff" stroke-width="1.5"/>
+                    <rect x="18" y="52" width="8" height="8" fill="#5e351c"/>
+                    <polygon points="22,-4 25,2 31,2 26,6 28,12 22,8 16,12 18,6 13,2 19,2" fill="#ffd36a" filter="url(#goldGlow)"/>
                 </g>
 
-                <ellipse cx="150" cy="218" rx="62" ry="58" fill="url(#catBody)" stroke="url(#neonStroke)" stroke-width="3.5" filter="url(#neonGlow)"/>
-                <ellipse cx="150" cy="226" rx="36" ry="38" fill="#00E5FF" opacity="0.12"/>
+                <!-- Снежный сугроб внизу -->
+                <path d="M20 272 Q80 242 150 252 Q220 242 280 272 L280 305 L20 305 Z" fill="url(#snowGrad)" opacity="0.9"/>
+                <path d="M14 282 Q90 262 150 268 Q215 262 286 282 L286 308 L14 308 Z" fill="#e9f9ff" opacity="0.92"/>
 
-                <ellipse cx="118" cy="268" rx="18" ry="11" fill="#1b1030" stroke="url(#neonStroke)" stroke-width="3" filter="url(#neonGlow)"/>
-                <ellipse cx="182" cy="268" rx="18" ry="11" fill="#1b1030" stroke="url(#neonStroke)" stroke-width="3" filter="url(#neonGlow)"/>
-                <path d="M 112 268 v 6 M 118 270 v 6 M 124 268 v 6" stroke="#00E5FF" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
-                <path d="M 176 268 v 6 M 182 270 v 6 M 188 268 v 6" stroke="#00E5FF" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
-
-                <g class="cat-ear-l">
-                    <path d="M 88 96 L 76 34 L 128 68 Z" fill="url(#catBody)" stroke="url(#neonStroke)" stroke-width="3.5" stroke-linejoin="round" filter="url(#neonGlow)"/>
-                    <path d="M 94 86 L 84 50 L 116 70 Z" fill="#FF5AD9" opacity="0.5"/>
+                <!-- Подарки вокруг кота -->
+                <g transform="translate(44, 244)">
+                    <rect x="0" y="10" width="34" height="28" rx="4" fill="#ff315b" stroke="#ffd36a" stroke-width="1.5"/>
+                    <rect x="14" y="10" width="6" height="28" fill="#ffd36a"/>
+                    <rect x="0" y="20" width="34" height="5" fill="#ffd36a"/>
+                    <path d="M17 10 C8 0, 24 0, 17 10 C26 0, 34 8, 17 10" fill="none" stroke="#ffd36a" stroke-width="2"/>
                 </g>
-                <g class="cat-ear-r">
-                    <path d="M 212 96 L 224 34 L 172 68 Z" fill="url(#catBody)" stroke="url(#neonStroke)" stroke-width="3.5" stroke-linejoin="round" filter="url(#neonGlow)"/>
-                    <path d="M 206 86 L 216 50 L 184 70 Z" fill="#FF5AD9" opacity="0.5"/>
+                <g transform="translate(222, 248)">
+                    <rect x="0" y="10" width="36" height="28" rx="4" fill="#00a878" stroke="#ffd36a" stroke-width="1.5"/>
+                    <rect x="15" y="10" width="6" height="28" fill="#ff315b"/>
+                    <rect x="0" y="20" width="36" height="5" fill="#ff315b"/>
                 </g>
 
-                <ellipse cx="150" cy="132" rx="76" ry="64" fill="url(#catBody)" stroke="url(#neonStroke)" stroke-width="3.5" filter="url(#neonGlow)"/>
-                <path d="M 138 84 L 142 104 M 150 80 L 150 104 M 162 84 L 158 104" stroke="#00E5FF" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+                <!-- Хвост кота -->
+                <path d="M 96 224 C 60 224, 44 188, 54 152" fill="none" stroke="#00E5FF" stroke-width="10" stroke-linecap="round" filter="url(#cyanGlow)" opacity="0.8"/>
+                <path d="M 96 224 C 60 224, 44 188, 54 152" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
 
+                <!-- Тело кота -->
+                <ellipse cx="150" cy="224" rx="54" ry="48" fill="#130a26" stroke="#00E5FF" stroke-width="3.2" filter="url(#cyanGlow)"/>
+                <!-- Лапки -->
+                <ellipse cx="118" cy="262" rx="18" ry="12" fill="#180d30" stroke="#00E5FF" stroke-width="2.5"/>
+                <ellipse cx="182" cy="262" rx="18" ry="12" fill="#180d30" stroke="#00E5FF" stroke-width="2.5"/>
+                <circle cx="112" cy="262" r="2.5" fill="#00E5FF"/><circle cx="118" cy="265" r="2.5" fill="#00E5FF"/><circle cx="124" cy="262" r="2.5" fill="#00E5FF"/>
+                <circle cx="176" cy="262" r="2.5" fill="#00E5FF"/><circle cx="182" cy="265" r="2.5" fill="#00E5FF"/><circle cx="188" cy="262" r="2.5" fill="#00E5FF"/>
+                <!-- Передние лапки -->
+                <ellipse cx="108" cy="212" rx="12" ry="9" fill="#1a0e34" stroke="#00E5FF" stroke-width="2.2"/>
+                <ellipse cx="192" cy="212" rx="12" ry="9" fill="#1a0e34" stroke="#00E5FF" stroke-width="2.2"/>
+
+                <!-- Красный шарф с голубой снежинкой -->
+                <path d="M 102 168 Q 150 190 198 168 L 204 188 Q 150 212 96 188 Z" fill="#e61c45" stroke="#ffd36a" stroke-width="2"/>
+                <path d="M 170 190 L 184 238 L 166 242 L 154 194 Z" fill="#c41438" stroke="#ffd36a" stroke-width="1.5"/>
+                <g transform="translate(150, 188)" filter="url(#cyanGlow)">
+                    <line x1="-11" y1="0" x2="11" y2="0" stroke="#00E5FF" stroke-width="2.5"/>
+                    <line x1="0" y1="-11" x2="0" y2="11" stroke="#00E5FF" stroke-width="2.5"/>
+                    <line x1="-8" y1="-8" x2="8" y2="8" stroke="#00E5FF" stroke-width="2"/>
+                    <line x1="-8" y1="8" x2="8" y2="-8" stroke="#00E5FF" stroke-width="2"/>
+                    <circle cx="0" cy="0" r="3" fill="#fff"/>
+                </g>
+
+                <!-- Ушки -->
+                <polygon points="88,90 68,34 124,64" fill="#140a28" stroke="#00E5FF" stroke-width="3.2" stroke-linejoin="round" filter="url(#cyanGlow)"/>
+                <polygon points="96,82 82,48 114,66" fill="#ff5ad9" opacity="0.55"/>
+                <polygon points="212,90 232,34 176,64" fill="#140a28" stroke="#00E5FF" stroke-width="3.2" stroke-linejoin="round" filter="url(#cyanGlow)"/>
+                <polygon points="204,82 218,48 186,66" fill="#ff5ad9" opacity="0.55"/>
+
+                <!-- Голова -->
+                <ellipse cx="150" cy="128" rx="74" ry="62" fill="#140a28" stroke="#00E5FF" stroke-width="3.4" filter="url(#cyanGlow)"/>
+                <!-- Полоски на лбу -->
+                <path d="M138 82 L140 100 M150 78 L150 100 M162 82 L160 100" stroke="#00E5FF" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+
+                <!-- Большие милые глаза (как на макете) -->
                 <g class="cat-eyes-normal">
-                    <ellipse cx="116" cy="136" rx="17" ry="22" fill="#0a0614" stroke="#00E5FF" stroke-width="2.5"/>
-                    <ellipse cx="184" cy="136" rx="17" ry="22" fill="#0a0614" stroke="#00E5FF" stroke-width="2.5"/>
-                    <ellipse cx="116" cy="138" rx="11" ry="16" fill="url(#eyeGlow)" filter="url(#neonGlow)"/>
-                    <ellipse cx="184" cy="138" rx="11" ry="16" fill="url(#eyeGlow)" filter="url(#neonGlow)"/>
-                    <ellipse cx="116" cy="138" rx="4.5" ry="9" fill="#0c0616"/>
-                    <ellipse cx="184" cy="138" rx="4.5" ry="9" fill="#0c0616"/>
-                    <circle cx="111" cy="128" r="5" fill="#fff"/>
-                    <circle cx="179" cy="128" r="5" fill="#fff"/>
-                    <circle cx="121" cy="146" r="2.2" fill="#fff" opacity="0.85"/>
-                    <circle cx="189" cy="146" r="2.2" fill="#fff" opacity="0.85"/>
+                    <ellipse cx="116" cy="134" rx="19" ry="22" fill="#09152b" stroke="#00E5FF" stroke-width="3"/>
+                    <ellipse cx="184" cy="134" rx="19" ry="22" fill="#09152b" stroke="#00E5FF" stroke-width="3"/>
+                    <ellipse cx="116" cy="134" rx="13" ry="16" fill="#00E5FF" filter="url(#cyanGlow)"/>
+                    <ellipse cx="184" cy="134" rx="13" ry="16" fill="#00E5FF" filter="url(#cyanGlow)"/>
+                    <ellipse cx="116" cy="134" rx="6" ry="10" fill="#08101e"/>
+                    <ellipse cx="184" cy="134" rx="6" ry="10" fill="#08101e"/>
+                    <circle cx="110" cy="124" r="5" fill="#fff"/>
+                    <circle cx="178" cy="124" r="5" fill="#fff"/>
+                    <circle cx="122" cy="144" r="2.5" fill="#fff" opacity="0.9"/>
+                    <circle cx="190" cy="144" r="2.5" fill="#fff" opacity="0.9"/>
                 </g>
-
+                <!-- Довольные глаза при клике -->
                 <g class="cat-eyes-happy">
-                    <path d="M 100 138 Q 116 118 132 138" fill="none" stroke="#00E5FF" stroke-width="5" stroke-linecap="round" filter="url(#neonGlow)"/>
-                    <path d="M 168 138 Q 184 118 200 138" fill="none" stroke="#00E5FF" stroke-width="5" stroke-linecap="round" filter="url(#neonGlow)"/>
+                    <path d="M 98 136 Q 116 114 134 136" fill="none" stroke="#00E5FF" stroke-width="5.5" stroke-linecap="round" filter="url(#cyanGlow)"/>
+                    <path d="M 166 136 Q 184 114 202 136" fill="none" stroke="#00E5FF" stroke-width="5.5" stroke-linecap="round" filter="url(#cyanGlow)"/>
                 </g>
 
-                <ellipse cx="88" cy="158" rx="13" ry="7" fill="#FF5AD9" opacity="0.55" filter="url(#neonGlow)"/>
-                <ellipse cx="212" cy="158" rx="13" ry="7" fill="#FF5AD9" opacity="0.55" filter="url(#neonGlow)"/>
-                <polygon points="144,154 156,154 150,161" fill="#FF7AD9" filter="url(#neonGlow)"/>
-                <path d="M 136 168 Q 143 177 150 166 Q 157 177 164 168" fill="none" stroke="url(#neonStroke)" stroke-width="3" stroke-linecap="round" filter="url(#neonGlow)"/>
+                <!-- Розовые щёчки, носик, улыбка -->
+                <ellipse cx="84" cy="156" rx="13" ry="7" fill="#ff5ad9" opacity="0.55"/>
+                <ellipse cx="216" cy="156" rx="13" ry="7" fill="#ff5ad9" opacity="0.55"/>
+                <polygon points="143,151 157,151 150,159" fill="#ff7ad9"/>
+                <path d="M 135 166 Q 142 176 150 164 Q 158 176 165 166" fill="none" stroke="#00E5FF" stroke-width="3" stroke-linecap="round"/>
 
-                <g stroke="#00E5FF" stroke-width="2" stroke-linecap="round" opacity="0.8">
-                    <path d="M 72 146 L 40 138"/>
-                    <path d="M 72 154 L 38 156"/>
-                    <path d="M 228 146 L 260 138"/>
-                    <path d="M 228 154 L 262 156"/>
+                <!-- Усы -->
+                <g stroke="#00E5FF" stroke-width="2.2" stroke-linecap="round" opacity="0.85">
+                    <path d="M 68 144 L 36 136"/>
+                    <path d="M 68 154 L 34 156"/>
+                    <path d="M 232 144 L 264 136"/>
+                    <path d="M 232 154 L 266 156"/>
                 </g>
 
-                <path d="M 108 194 Q 150 210 192 194" fill="none" stroke="url(#neonStroke)" stroke-width="6" stroke-linecap="round" filter="url(#neonGlow)"/>
-                <circle cx="150" cy="208" r="10" fill="#160f24" stroke="#00E5FF" stroke-width="2.5" filter="url(#neonGlow)"/>
-                <circle cx="150" cy="208" r="3.5" fill="#FF7AD9" filter="url(#neonGlow)"/>
+                <!-- Красная шапка Санты -->
+                <path d="M 88 80 C 82 40, 132 22, 166 32 C 190 39, 204 62, 212 80 Z" fill="#e61940" stroke="#ffd36a" stroke-width="2"/>
+                <path d="M 84 78 Q 150 66 216 78 L 214 92 Q 150 80 86 92 Z" fill="#ffffff" stroke="#d9e8ff" stroke-width="1.5"/>
+                <circle cx="206" cy="72" r="13" fill="#ffffff" stroke="#d9e8ff" stroke-width="1.5"/>
 
-                <ellipse cx="102" cy="216" rx="14" ry="10" fill="#1b1030" stroke="url(#neonStroke)" stroke-width="2.8" filter="url(#neonGlow)"/>
-                <ellipse cx="198" cy="216" rx="14" ry="10" fill="#1b1030" stroke="url(#neonStroke)" stroke-width="2.8" filter="url(#neonGlow)"/>
-
-                <g class="sparkle" fill="#00E5FF" filter="url(#neonGlow)">
-                    <path d="M 52 74 L 55 82 L 63 85 L 55 88 L 52 96 L 49 88 L 41 85 L 49 82 Z"/>
-                </g>
-                <g class="sparkle" fill="#FF7AD9" filter="url(#neonGlow)">
-                    <path d="M 246 88 L 248.5 94 L 255 96.5 L 248.5 99 L 246 105 L 243.5 99 L 237 96.5 L 243.5 94 Z"/>
-                </g>
-                <g class="sparkle" fill="#B026FF" filter="url(#neonGlow)">
-                    <circle cx="242" cy="42" r="4"/>
-                    <circle cx="58" cy="40" r="3"/>
+                <!-- Снежинки вокруг -->
+                <g fill="#fff" opacity="0.85">
+                    <circle cx="52" cy="60" r="2.5"/><circle cx="248" cy="54" r="2.5"/>
+                    <circle cx="38" cy="112" r="2"/><circle cx="266" cy="108" r="2"/>
+                    <circle cx="76" cy="28" r="2"/><circle cx="228" cy="26" r="2"/>
+                    <circle cx="150" cy="20" r="2.2"/>
                 </g>
             </svg>
         </div>
@@ -590,17 +747,98 @@ header b { animation: christmasGlow 3s infinite; }
         <div class="call-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="call-avatar-container">
             <div id="callBarBg"></div>
-            <div id="callXmasBack">
-                <div class="xmas-tree">🎄</div>
-                <div class="xmas-snowman">⛄</div>
-            </div>
+
+            <!-- Новогодняя комната: ёлка слева, снеговик справа, снежинки, гирлянда -->
+            <svg id="callXmasScene" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                    <filter id="glowG" x="-40%" y="-40%" width="180%" height="180%">
+                        <feGaussianBlur stdDeviation="4" result="b"/>
+                        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                </defs>
+
+                <!-- Неоновые окна на задней стене -->
+                <g opacity="0.45">
+                    <rect x="32" y="65" width="52" height="125" rx="26" fill="#2e1464" stroke="#00e5ff" stroke-width="2"/>
+                    <rect x="316" y="65" width="52" height="125" rx="26" fill="#2e1464" stroke="#ff5ad9" stroke-width="2"/>
+                    <rect x="148" y="42" width="104" height="96" rx="45" fill="#35166e" stroke="#ffd36a" stroke-width="2"/>
+                </g>
+
+                <!-- Гирлянда вверху комнаты -->
+                <path d="M0 22 Q100 52 200 24 Q300 52 400 22" fill="none" stroke="#00d995" stroke-width="5" opacity="0.75"/>
+                <circle cx="50" cy="35" r="4.5" fill="#ff315b" filter="url(#glowG)"/>
+                <circle cx="105" cy="42" r="4.5" fill="#ffd36a" filter="url(#glowG)"/>
+                <circle cx="160" cy="34" r="4.5" fill="#00e5ff" filter="url(#glowG)"/>
+                <circle cx="215" cy="30" r="4.5" fill="#ff315b" filter="url(#glowG)"/>
+                <circle cx="270" cy="38" r="4.5" fill="#ffd36a" filter="url(#glowG)"/>
+                <circle cx="325" cy="42" r="4.5" fill="#00e5ff" filter="url(#glowG)"/>
+                <circle cx="375" cy="30" r="4.5" fill="#ff315b" filter="url(#glowG)"/>
+
+                <!-- Большая ёлка слева -->
+                <g transform="translate(16, 175)">
+                    <!-- Звезда -->
+                    <polygon points="44,-8 49,6 64,6 52,16 57,32 44,22 31,32 36,16 24,6 39,6" fill="#ffd36a" filter="url(#glowG)"/>
+                    <!-- Ярусы ёлки -->
+                    <polygon points="44,24 82,92 6,92" fill="#0b6647" stroke="#00e5ff" stroke-width="1.5"/>
+                    <polygon points="44,68 92,148 -4,148" fill="#09543a" stroke="#00e5ff" stroke-width="1.5"/>
+                    <polygon points="44,116 102,206 -14,206" fill="#07452f" stroke="#00e5ff" stroke-width="1.5"/>
+                    <!-- Ствол -->
+                    <rect x="36" y="204" width="16" height="22" fill="#5c3218"/>
+                    <!-- Игрушки и огни -->
+                    <circle cx="32" cy="76" r="4" fill="#ff315b" filter="url(#glowG)"/>
+                    <circle cx="56" cy="84" r="4" fill="#ffd36a" filter="url(#glowG)"/>
+                    <circle cx="22" cy="126" r="4.5" fill="#00e5ff" filter="url(#glowG)"/>
+                    <circle cx="64" cy="118" r="4.5" fill="#ff315b" filter="url(#glowG)"/>
+                    <circle cx="42" cy="148" r="4" fill="#ffd36a" filter="url(#glowG)"/>
+                    <circle cx="18" cy="184" r="5" fill="#ff5ad9" filter="url(#glowG)"/>
+                    <circle cx="72" cy="176" r="5" fill="#00e5ff" filter="url(#glowG)"/>
+                    <circle cx="46" cy="192" r="4.5" fill="#ffd36a" filter="url(#glowG)"/>
+                </g>
+
+                <!-- Снеговик справа -->
+                <g transform="translate(292, 265)">
+                    <!-- Цилиндр -->
+                    <rect x="20" y="-8" width="34" height="22" rx="3" fill="#140b24" stroke="#00e5ff" stroke-width="1.5"/>
+                    <rect x="12" y="12" width="50" height="6" rx="3" fill="#140b24"/>
+                    <!-- Голова и тело -->
+                    <circle cx="37" cy="38" r="24" fill="#eef9ff" stroke="#9ed8ff" stroke-width="1.5"/>
+                    <circle cx="37" cy="84" r="32" fill="#eef9ff" stroke="#9ed8ff" stroke-width="1.5"/>
+                    <!-- Глаза, нос, улыбка -->
+                    <circle cx="29" cy="34" r="3" fill="#140b24"/>
+                    <circle cx="45" cy="34" r="3" fill="#140b24"/>
+                    <polygon points="37,39 48,43 37,46" fill="#ff7a00"/>
+                    <path d="M28 48 Q37 55 46 48" fill="none" stroke="#140b24" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Красный шарф -->
+                    <path d="M13 56 Q37 68 61 56 L63 66 Q37 78 11 66 Z" fill="#e61c45"/>
+                    <path d="M48 64 L56 92 L46 94 L40 66 Z" fill="#c41438"/>
+                    <!-- Пуговицы -->
+                    <circle cx="37" cy="76" r="3.5" fill="#140b24"/>
+                    <circle cx="37" cy="92" r="3.5" fill="#140b24"/>
+                </g>
+
+                <!-- Снегопад в комнате -->
+                <g fill="#ffffff" opacity="0.85">
+                    <circle cx="95" cy="70" r="2.5"/><circle cx="140" cy="110" r="2"/>
+                    <circle cx="270" cy="85" r="2.5"/><circle cx="320" cy="130" r="2"/>
+                    <circle cx="185" cy="65" r="2"/><circle cx="230" cy="115" r="2.5"/>
+                    <circle cx="70" cy="150" r="2"/><circle cx="340" cy="190" r="2.2"/>
+                    <circle cx="120" cy="200" r="2"/><circle cx="285" cy="220" r="2"/>
+                </g>
+
+                <!-- Сугробы внизу -->
+                <path d="M0 365 Q90 342 200 352 Q310 342 400 365 L400 520 L0 520 Z" fill="#b8d8ff" opacity="0.25"/>
+            </svg>
+
             <canvas id="call3DCanvas"></canvas>
+
+            <!-- Передний план: светящаяся праздничная стойка и 3 подарка -->
             <div id="callBarCounter">
                 <div class="bar-counter-top"></div>
                 <div class="bar-shot-glass" style="left: 24%;"></div>
                 <div class="bar-shot-glass" style="left: 50%;"></div>
                 <div class="bar-shot-glass" style="left: 76%;"></div>
             </div>
+
             <div id="call3DError"></div>
             <div class="model-credit" id="modelCredit">3D model by Niko (VRoid Hub)</div>
         </div>
@@ -624,7 +862,7 @@ header b { animation: christmasGlow 3s infinite; }
         </div>
 
         <div class="call-ask-row">
-            <input class="call-ask-input" id="callAskInput" type="text" placeholder="Ask Anything" autocomplete="off">
+            <input class="call-ask-input" id="callAskInput" type="text" placeholder="❄️ Ask Anything" autocomplete="off">
             <button class="call-stop-btn" id="callEndBtn" type="button">
                 <span class="sq"></span>
                 Stop
@@ -643,7 +881,7 @@ function hidePreloader() {
         setTimeout(() => preloader.remove(), 600);
     }
 }
-window.addEventListener('load', () => setTimeout(hidePreloader, 1200));
+window.addEventListener('load', () => setTimeout(hidePreloader, 900));
 
 const chat = $("#chat"), inp = $("#inp"), micBtn = $("#micBtn"), sendBtn = $("#sendBtn");
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -937,7 +1175,7 @@ $("#clrBtn").onclick = () => {
     localStorage.setItem('ink_session_id', sessionId);
 };
 
-/* ===== IndexedDB для сохранения выбранного файла модели ===== */
+/* ===== IndexedDB ===== */
 const IDB_NAME = 'ink_avatar_db';
 const IDB_STORE = 'files';
 const IDB_KEY = 'avatar_vrm';
@@ -947,15 +1185,12 @@ function idbOpen() {
         const req = indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = () => {
             const db = req.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) {
-                db.createObjectStore(IDB_STORE);
-            }
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
     });
 }
-
 async function idbSave(key, blob) {
     try {
         const db = await idbOpen();
@@ -967,7 +1202,6 @@ async function idbSave(key, blob) {
         });
     } catch (_) {}
 }
-
 async function idbGet(key) {
     try {
         const db = await idbOpen();
@@ -977,12 +1211,10 @@ async function idbGet(key) {
             req.onsuccess = () => res(req.result || null);
             req.onerror = () => rej(req.error);
         });
-    } catch (_) {
-        return null;
-    }
+    } catch (_) { return null; }
 }
 
-/* ===== ЗВОНОК: МОДЕЛЬ + ЖИВАЯ ПОЗА + АНИМАЦИЯ ===== */
+/* ===== ЗВОНОК ===== */
 const MODEL_URL = '/static/images/avatar.vrm';
 
 const VoiceCall = {
@@ -1027,11 +1259,13 @@ const VoiceCall = {
         camera.position.set(0, 0.35, 4.2);
         camera.lookAt(0, 0.15, 0);
 
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.4));
-        const dir = new THREE.DirectionalLight(0xffffff, 2.2);
+        scene.add(new THREE.HemisphereLight(0xfff5ff, 0x2a184a, 2.6));
+        const dir = new THREE.DirectionalLight(0xfff2d6, 2.4);
         dir.position.set(2, 4, 3); scene.add(dir);
-        const rim = new THREE.DirectionalLight(0xff7ad9, 1.5);
-        rim.position.set(-3, 2, -2); scene.add(rim);
+        const rimL = new THREE.DirectionalLight(0x00e5ff, 1.8);
+        rimL.position.set(-3, 2, -2); scene.add(rimL);
+        const rimR = new THREE.DirectionalLight(0xff5ad9, 1.8);
+        rimR.position.set(3, 2, -2); scene.add(rimR);
 
         this._renderer = renderer;
         this._scene = scene;
@@ -1053,7 +1287,6 @@ const VoiceCall = {
             head: getBone('head')
         };
         const b = this._bones;
-        // Опускаем руки из T-позы вниз вдоль тела (исправленные знаки)
         if (b.leftUpperArm) b.leftUpperArm.rotation.set(0.05, 0, 1.20);
         if (b.rightUpperArm) b.rightUpperArm.rotation.set(0.05, 0, -1.20);
         if (b.leftLowerArm) b.leftLowerArm.rotation.set(-0.15, 0, 0.15);
@@ -1155,8 +1388,8 @@ const VoiceCall = {
                     root.position.sub(center);
 
                     const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                    root.scale.setScalar(2.0 / maxDim);
-                    root.position.y += 0.15;
+                    root.scale.setScalar(2.05 / maxDim);
+                    root.position.y += 0.16;
                     this._modelBaseY = root.position.y;
 
                     if (gltf.animations && gltf.animations.length) {
