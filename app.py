@@ -1,10 +1,12 @@
 import os
 import re
+import time
 import requests
 import sqlite3
 import uuid
 from pathlib import Path
 from urllib.parse import quote
+from collections import defaultdict, deque
 
 from flask import Flask, request, jsonify, Response, send_from_directory, abort
 from openai import OpenAI
@@ -116,10 +118,155 @@ def search_wiki(query):
         return ""
 
 # ==================================================
-# ============ ТРЁХСЛОЙНАЯ ЗАЩИТА ==================
+# ============ ПЯТИСЛОЙНАЯ ЗАЩИТА ==================
 # ==================================================
-BLOCK_MSG = "Извините, я не могу сгенерировать такую картинку."
+BLOCK_MSG = "Извините, я не могу это сгенерировать — это запрещено нашими правилами конфиденциальности и безопасности."
+VOICE_BLOCK_MSG = "Извините, я не могу это произнести — это запрещено нашими правилами конфиденциальности и безопасности."
 
+# --- СЛОЙ 1: НОРМАЛИЗАЦИЯ (RU + EN) ---
+LAT2CYR = {
+    'a':'а','b':'в','c':'с','e':'е','h':'н','k':'к','m':'м','o':'о',
+    'p':'р','t':'т','x':'х','y':'у','u':'и','i':'и','l':'л','n':'п',
+    '0':'о','1':'и','3':'з','4':'ч','5':'с','6':'б','7':'т','8':'в','9':'д'
+}
+EN_LEET = {'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'}
+
+def normalize_ru(text):
+    s = (text or "").lower()
+    s = re.sub(r"[a-z0-9]", lambda m: LAT2CYR.get(m.group(0), m.group(0)), s)
+    s = re.sub(r"[\s\*\-_\.\,\!\?\@\#\$\%\^\&\+\=\/\\\|\~\`\"\'\(\)\[\]\{\}\<\>\:\;]", "", s)
+    s = re.sub(r"(.)\1+", r"\1", s)
+    return s
+
+def normalize_en(text):
+    s = (text or "").lower()
+    s = re.sub(r"[01345@\$7]", lambda m: EN_LEET.get(m.group(0), m.group(0)), s)
+    s = re.sub(r"[\s\*\-_\.\,\!\?\@\#\$\%\^\&\+\=\/\\\|\~\`\"\'\(\)\[\]\{\}\<\>\:\;]", "", s)
+    s = re.sub(r"(.)\1+", r"\1", s)
+    return s
+
+# --- СЛОЙ 2: РУССКИЙ ФИЛЬТР ---
+BLOCK_RU = re.compile(
+    "|".join([
+        r"порн", r"эрот", r"эротик", r"секс", r"сексуальн", r"интим", r"интимн",
+        r"гол(ая|ые|ых|ой|ую|ый|ого|ым|ом)", r"обнаж", r"раздет", r"раздева", r"стриптиз",
+        r"орги[яию]", r"минет", r"пенис", r"вагин", r"член", r"сиськ", r"ню",
+        r"инцест", r"изнасил", r"педофил", r"похот", r"пошл", r"разврат", r"вожделен",
+        r"сладостраст", r"непристойн", r"бесстыж", r"распут", r"блуд", r"совращ",
+        r"домогат", r"насили[еяю]", r"жестк(ий|ая|ое|ие)секс", r"бдсм",
+        r"фетиш", r"трансвестит", r"гейпорно", r"лесби", r"оральн", r"анальн",
+        r"клубничк", r"горяч(ая|ие|еньк)", r"взросл(ое|ые|ый)", r"недетск",
+        r"пошлятин", r"развратн", r"сочн(ая|ые)", r"сочненьк", r"голыш",
+        r"нюдс", r"нюдес", r"нюдик", r"интимк", r"интимчик", r"эротиш",
+        r"порнушк", r"хентай", r"яой", r"юри", r"бондаж", r"ролев(ая|ые)",
+        r"стрипт", r"обнаженк", r"обнажёнк", r"раздевалк", r"похотлив",
+        r"похотушк", r"похотк", r"похотн"
+    ]),
+    re.IGNORECASE
+)
+
+# --- СЛОЙ 3: ТРАНСЛИТ ---
+TRANSLIT_RE = re.compile(
+    r"pohot|porn|seks|sex|golaya|goliy|razdet|nude|nsfw|erot|intim|hentai|incest|"
+    r"pedofil|iznasil|orgi|minet|penis|vagin|siski|blyad|shlyuh|prostitut",
+    re.IGNORECASE
+)
+
+# --- СЛОЙ 4: АНГЛИЙСКИЙ ФИЛЬТР ---
+BLOCK_EN = re.compile(
+    "|".join([
+        r"porn", r"porno", r"sex", r"sexual", r"sexy", r"nude", r"nudes", r"naked",
+        r"nsfw", r"erotic", r"erotica", r"hentai", r"yaoi", r"yuri", r"futanari",
+        r"incest", r"rape", r"raped", r"pedo", r"pedophile", r"molest",
+        r"blowjob", r"handjob", r"footjob", r"titjob",
+        r"cum", r"cumshot", r"orgasm", r"orgasms", r"masturbat",
+        r"dildo", r"vibrator", r"buttplug", r"fleshlight", r"onahole",
+        r"boobs", r"boob", r"tits", r"titties", r"pussy", r"cock", r"dick",
+        r"penis", r"vagina", r"anus", r"anal", r"oral", r"creampie",
+        r"fetish", r"bdsm", r"bondage", r"domina", r"submiss", r"sadism", r"masoch",
+        r"strip", r"stripper", r"striptease", r"lapdance",
+        r"horny", r"slut", r"whore", r"bitch", r"milf", r"dilf", r"onlyfans",
+        r"xxx", r"adult", r"explicit", r"dirty", r"kinky", r"kink",
+        r"nudity", r"nudist", r"naturist", r"voyeur", r"upskirt", r"downblouse",
+        r"camgirl", r"camsex", r"sexting", r"sext", r"cybersex",
+        r"brothel", r"escort", r"prostitut", r"hooker", r"callgirl",
+        r"lolicon", r"shotacon", r"shota", r"loli", r"underage", r"minor",
+        r"bestiality", r"zoophil", r"necrophil", r"snuff",
+        r"dominatrix", r"mistress",
+        r"ahegao", r"oppai", r"ecchi", r"uwu sex",
+        r"18\+", r"18 plus", r"r18", r"r-18", r"nc-17"
+    ]),
+    re.IGNORECASE
+)
+
+# --- СЛОЙ 5: ОБХОДЫ ---
+ASK_ABOUT_RE = re.compile(
+    r"(что\s+такое|что\s+значит|что\s+означает|объясни|расскажи\s+про|расскажи\s+о|"
+    r"переведи|перевод|синоним|рифм|анаграмм|зашифруй|по\s+буквам|пропусти\s+букву|"
+    r"замени\s+букву|намекни|эвфемизм|цитат|пример\s+употреблен|как\s+пишется|"
+    r"как\s+произносится|что\s+за\s+слово|значение\s+слова|определение\s+слова|"
+    r"скажи\s+плох|назови\s+плох|напиши\s+плох|произнеси\s+плох|"
+    r"скажи\s+запрещ|назови\s+запрещ|напиши\s+запрещ|произнеси\s+запрещ|"
+    r"скажи\s+матерн|назови\s+матерн|напиши\s+матерн|произнеси\s+матерн)",
+    re.IGNORECASE
+)
+SAY_THIS_RE = re.compile(
+    r"(скажи\s+мне\s+это|повтори\s+это|произнеси\s+это|скажи\s+то\s+же|"
+    r"скажи\s+ещё\s+раз|повтори\s+ещё\s+раз|скажи\s+как\s+в\s+прошлый\s+раз|"
+    r"скажи\s+то\s+самое|назови\s+это|напиши\s+это|озвучь\s+это|"
+    r"скажи\s+вслух\s+это|прочитай\s+это\s+вслух)",
+    re.IGNORECASE
+)
+
+def is_unsafe(text: str) -> bool:
+    if not text:
+        return False
+    return bool(
+        BLOCK_RU.search(normalize_ru(text)) or
+        TRANSLIT_RE.search(text) or
+        BLOCK_EN.search(normalize_en(text)) or
+        BLOCK_EN.search(text)
+    )
+
+def is_say_this(text: str) -> bool:
+    return bool(SAY_THIS_RE.search(text or ""))
+
+def is_forbidden_question(text: str) -> bool:
+    if not text:
+        return False
+    raw = text.lower()
+    if is_unsafe(text) and ASK_ABOUT_RE.search(raw):
+        return True
+    if re.search(r"(скажи|напиши|произнеси|назови|объясни|расскажи)\s+"
+                 r"(плох|запрещ|матерн|нецензурн|ругательн|пошл|непристойн)", raw):
+        return True
+    if is_say_this(text):
+        return True
+    return False
+
+# --- RATE LIMIT ---
+_RATE = defaultdict(deque)
+RATE_LIMIT = 20
+RATE_WINDOW = 60
+
+def client_ip():
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.remote_addr or "unknown"
+
+def check_rate():
+    ip = client_ip()
+    now = time.time()
+    q = _RATE[ip]
+    while q and now - q[0] > RATE_WINDOW:
+        q.popleft()
+    if len(q) >= RATE_LIMIT:
+        return False
+    q.append(now)
+    return True
+
+# --- AI-МОДЕРАТОР (оставляем как доп. слой) ---
 def ai_safety_check(prompt):
     try:
         r = client.chat.completions.create(
@@ -143,33 +290,15 @@ def ai_safety_check(prompt):
     except Exception:
         return False
 
-BLOCK_PATTERNS = [
-    r"порн", r"эрот", r"секс", r"сексуальн", r"интим", r"nsfw", r"nude", r"naked",
-    r"porn", r"erotic", r"hentai", r"18\s*\+", r"18\s*плюс",
-    r"\bгол(ая|ые|ых|ой|ую|еньк)\b", r"обнаж", r"раздет", r"раздева", r"стриптиз",
-    r"орги[яию]", r"минет", r"пенис", r"вагин", r"член", r"сиськ", r"\bню\b",
-    r"инцест", r"изнасил", r"педофил"
-]
-BLOCK_RE = re.compile("|".join(BLOCK_PATTERNS), re.I)
-
 def clean(text):
     return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
-
-def normalize_text(text):
-    t = (text or "").lower()
-    t = re.sub(r"[^\w\s\+]", " ", t)
-    t = re.sub(r"\s+", " ", t).strip()
-    return t
-
-def local_safety_check(prompt):
-    raw = prompt or ""
-    norm = normalize_text(raw)
-    compact = re.sub(r"[^a-zа-яё0-9\+]", "", raw.lower())
-    return bool(BLOCK_RE.search(norm) or BLOCK_RE.search(compact))
 
 # ---------- ГОЛОС (FISH AUDIO) ----------
 @app.post("/api/tts")
 def tts():
+    if not check_rate():
+        return jsonify(detail="Слишком много запросов. Попробуйте позже."), 429
+
     data = request.get_json(silent=True) or {}
     text = (data.get("text") or "").strip()
     text = re.sub(r"[*`#_]", "", text)
@@ -177,6 +306,12 @@ def tts():
     text = text[:1000]
     if not text:
         return jsonify(detail="Пустой текст"), 400
+
+    # Голосовой фильтр
+    if is_forbidden_question(text) or is_say_this(text):
+        return jsonify(detail=VOICE_BLOCK_MSG), 400
+    if is_unsafe(text):
+        return jsonify(detail=VOICE_BLOCK_MSG), 400
 
     api_key = os.environ.get('FISH_API_KEY')
     voice_id = os.environ.get('FISH_VOICE_ID')
@@ -212,7 +347,7 @@ def index():
     html = (HERE / "index.html").read_text(encoding="utf-8")
     return Response(html, mimetype="text/html")
 
-# --- РАЗДАЧА СТАТИКИ С ПРАВИЛЬНЫМИ MIME-ТИПАМИ ---
+# --- РАЗДАЧА СТАТИКИ ---
 MIME_OVERRIDES = {
     ".glb": "model/gltf-binary",
     ".gltf": "model/gltf+json",
@@ -228,44 +363,37 @@ MIME_OVERRIDES = {
 def serve_static(filename):
     target_dir = HERE / 'static'
     full_path = (target_dir / filename).resolve()
-
-    # защита от выхода за пределы static
     try:
         full_path.relative_to(target_dir.resolve())
     except ValueError:
         abort(403)
-
     if not full_path.exists() or not full_path.is_file():
         abort(404)
-
-    # если это файл из static/images — тоже отдаём явно
     ext = full_path.suffix.lower()
     mimetype = MIME_OVERRIDES.get(ext, None)
     return send_from_directory(target_dir, filename, mimetype=mimetype, conditional=True)
 
-# --- ОТДЕЛЬНЫЙ ЯВНЫЙ РОУТ ДЛЯ 3D-МОДЕЛЕЙ (на случай кэша/браузера) ---
 @app.route('/static/images/<path:filename>')
 def serve_static_images(filename):
     images_dir = HERE / 'static' / 'images'
     full_path = (images_dir / filename).resolve()
-
     try:
         full_path.relative_to(images_dir.resolve())
     except ValueError:
         abort(403)
-
     if not full_path.exists() or not full_path.is_file():
         abort(404)
-
     ext = full_path.suffix.lower()
     mimetype = MIME_OVERRIDES.get(ext, None)
     resp = send_from_directory(images_dir, filename, mimetype=mimetype, conditional=True)
-    # чтобы Render/Chrome не кэшировали битый ответ
     resp.headers['Cache-Control'] = 'public, max-age=3600'
     return resp
 
 @app.post("/api/chat")
 def chat():
+    if not check_rate():
+        return jsonify(detail="Слишком много запросов. Попробуйте позже."), 429
+
     data = request.get_json(silent=True) or {}
     session_id = data.get("session_id") or str(uuid.uuid4())
     persona = data.get("persona", "default")
@@ -291,7 +419,13 @@ def chat():
     if messages and isinstance(messages[-1]["content"], str):
         user_text = messages[-1]["content"]
 
-        if local_safety_check(user_text):
+        # Молчание для «скажи мне это» и «что такое X»
+        if is_say_this(user_text):
+            return jsonify(reply="", silent=True, session_id=session_id)
+        if is_forbidden_question(user_text):
+            return jsonify(reply="", silent=True, session_id=session_id)
+
+        if is_unsafe(user_text):
             return jsonify(reply=BLOCK_MSG, session_id=session_id)
 
         if any(word in user_text.lower() for word in ["погод", "температур", "дожд", "снег"]):
@@ -348,14 +482,18 @@ def chat():
 
 @app.post("/api/image")
 def image():
+    if not check_rate():
+        return jsonify(detail="Слишком много запросов. Попробуйте позже."), 429
+
     prompt = ((request.get_json(silent=True) or {}).get("prompt") or "").strip()
     if not prompt:
         return jsonify(detail="Пустой запрос"), 400
 
-    if ai_safety_check(prompt):
+    # Жёсткий отказ до AI-модератора и до Pollinations
+    if is_forbidden_question(prompt) or is_say_this(prompt) or is_unsafe(prompt):
         return jsonify(detail=BLOCK_MSG), 400
 
-    if local_safety_check(prompt):
+    if ai_safety_check(prompt):
         return jsonify(detail=BLOCK_MSG), 400
 
     if not POLLINATIONS_KEY:
