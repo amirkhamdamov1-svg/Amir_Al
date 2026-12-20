@@ -23,8 +23,6 @@
 :root {
     color-scheme: dark;
     --bg-main: #0c0616;
-    --bg-card: #160f24;
-    --bg-glass: rgba(28, 16, 46, 0.78);
     --text-main: #ffffff;
     --text-muted: #c4b5d8;
     --acc-cyan: #00E5FF;
@@ -32,9 +30,7 @@
     --acc-pink: #FF5AD9;
     --acc-gold: #ffd36a;
     --acc-red: #ff315b;
-    --acc-gradient: linear-gradient(135deg, #00E5FF, #8A5CFF, #FF315B);
     --line: rgba(255, 211, 106, 0.25);
-    --line-glow: rgba(176, 38, 255, 0.35);
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     box-sizing: border-box;
@@ -59,14 +55,8 @@ body::before, body::after {
     background-size: 420px 320px;
     animation: inkSnow 14s linear infinite;
 }
-body::after {
-    opacity: .4; background-size: 280px 250px;
-    animation-duration: 21s; animation-direction: reverse;
-}
-@keyframes inkSnow {
-    from { transform: translateY(-30px); }
-    to { transform: translateY(350px); }
-}
+body::after { opacity: .4; background-size: 280px 250px; animation-duration: 21s; animation-direction: reverse; }
+@keyframes inkSnow { from { transform: translateY(-30px); } to { transform: translateY(350px); } }
 
 #preloader {
     position: fixed; inset: 0; background: #0b0516; z-index: 99999;
@@ -116,10 +106,7 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 600; letter-
     cursor: pointer; color: #fff; transition: 0.2s; font-size: 15px;
     box-shadow: 0 0 10px rgba(176, 38, 255, 0.25);
 }
-.icon-btn:hover, .icon-btn.active {
-    background: rgba(0, 229, 255, 0.16); border-color: var(--acc-cyan);
-    color: var(--acc-cyan); box-shadow: 0 0 12px var(--acc-cyan);
-}
+.icon-btn.active { background: rgba(0, 229, 255, 0.16); border-color: var(--acc-cyan); color: var(--acc-cyan); }
 .icon-btn.danger { color: #ff7a7a; border-color: rgba(255, 49, 91, 0.45); }
 
 .dropdown-menu {
@@ -134,7 +121,6 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 600; letter-
     text-align: left; padding: 9px 12px; border-radius: 8px; cursor: pointer;
     font-family: 'Inter', sans-serif;
 }
-.dropdown-menu button:hover { background: rgba(255,255,255,0.07); }
 .dropdown-menu select { background: rgba(12,6,22,0.8); border: 1px solid var(--line); margin-bottom: 4px; }
 
 .scroll-area {
@@ -150,15 +136,10 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 600; letter-
     position: relative; width: 310px; height: 325px;
     display: flex; justify-content: center; align-items: center;
     border-radius: 28px;
-    background:
-        radial-gradient(circle at 50% 42%, rgba(110, 50, 255, 0.45) 0%, rgba(45, 20, 95, 0.65) 45%, rgba(12, 6, 24, 0.96) 88%);
+    background: radial-gradient(circle at 50% 42%, rgba(110, 50, 255, 0.45) 0%, rgba(45, 20, 95, 0.65) 45%, rgba(12, 6, 24, 0.96) 88%);
     border: 2px solid rgba(160, 120, 255, 0.65);
-    box-shadow:
-        inset 0 0 38px rgba(0, 229, 255, 0.25),
-        0 0 25px rgba(176, 38, 255, 0.45),
-        0 0 50px rgba(0, 229, 255, 0.2);
+    box-shadow: inset 0 0 38px rgba(0, 229, 255, 0.25), 0 0 25px rgba(176, 38, 255, 0.45), 0 0 50px rgba(0, 229, 255, 0.2);
     overflow: hidden; cursor: pointer; perspective: 1000px;
-    transition: transform 0.15s ease;
 }
 .hero-wrapper.poked .neon-cat { animation: catJump 0.45s ease-out; }
 @keyframes catJump {
@@ -177,10 +158,7 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 600; letter-
     50% { transform: translateY(-7px) scale(1.012); }
 }
 .cat-eyes-normal { animation: catBlink 4.2s infinite; transform-origin: 150px 136px; }
-@keyframes catBlink {
-    0%, 92%, 100% { transform: scaleY(1); }
-    95% { transform: scaleY(0.08); }
-}
+@keyframes catBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
 .hero-wrapper.poked .cat-eyes-normal { display: none; }
 .cat-eyes-happy { display: none; }
 .hero-wrapper.poked .cat-eyes-happy { display: block; }
@@ -197,32 +175,15 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 600; letter-
     display: flex; flex-direction: column; gap: 3px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(176, 38, 255, 0.12);
 }
-.chip small {
-    font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em;
-    color: var(--acc-gold); text-transform: uppercase;
-    display: flex; align-items: center; gap: 5px;
-}
+.chip small { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; color: var(--acc-gold); text-transform: uppercase; }
 .chip span { font-size: 13.5px; font-weight: 500; color: #f5f0ff; }
-.chip:hover { border-color: var(--acc-gold); box-shadow: 0 0 16px rgba(255, 211, 106, 0.25); }
 
 .chat { flex: 1; padding: 14px 16px 8px; display: flex; flex-direction: column; gap: 14px; min-height: 80px; }
 .msg { font-size: 15px; max-width: 88%; animation: pop 0.3s ease-out; word-wrap: break-word; line-height: 1.42; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
-.bot {
-    align-self: flex-start; background: rgba(26, 14, 46, 0.92);
-    border: 1px solid rgba(255, 211, 106, 0.26);
-    padding: 11px 15px; border-radius: 16px 16px 16px 4px; position: relative;
-}
-.bot::before {
-    content: "INK 🎄"; display: block; font-family: 'Orbitron', sans-serif;
-    font-size: 8.5px; font-weight: 700; letter-spacing: 0.2em;
-    color: var(--acc-gold); margin-bottom: 5px;
-}
-.me {
-    align-self: flex-end; background: linear-gradient(135deg, #00bfff, #8b35ff, #ff315b);
-    padding: 11px 15px; border-radius: 16px 16px 4px 16px; color: #fff;
-    box-shadow: 0 4px 15px rgba(176, 38, 255, 0.35);
-}
+.bot { align-self: flex-start; background: rgba(26, 14, 46, 0.92); border: 1px solid rgba(255, 211, 106, 0.26); padding: 11px 15px; border-radius: 16px 16px 16px 4px; }
+.bot::before { content: "INK 🎄"; display: block; font-family: 'Orbitron', sans-serif; font-size: 8.5px; font-weight: 700; letter-spacing: 0.2em; color: var(--acc-gold); margin-bottom: 5px; }
+.me { align-self: flex-end; background: linear-gradient(135deg, #00bfff, #8b35ff, #ff315b); padding: 11px 15px; border-radius: 16px 16px 4px 16px; color: #fff; box-shadow: 0 4px 15px rgba(176, 38, 255, 0.35); }
 .typing { display: flex; gap: 4px; padding-top: 5px; }
 .typing s { width: 6px; height: 6px; border-radius: 50%; background: var(--acc-cyan); animation: dd 1s infinite; }
 .typing s:nth-child(2) { animation-delay: 0.15s; }
@@ -244,10 +205,7 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 600; letter-
     text-align: center; display: flex; justify-content: center; align-items: center; gap: 5px;
     box-shadow: 0 0 12px rgba(176, 38, 255, 0.16);
 }
-.tool.call-tool {
-    background: linear-gradient(120deg, #00c8ff, #8a3bff, #ff315b);
-    border: none; box-shadow: 0 4px 18px rgba(255, 49, 91, 0.35);
-}
+.tool.call-tool { background: linear-gradient(120deg, #00c8ff, #8a3bff, #ff315b); border: none; box-shadow: 0 4px 18px rgba(255, 49, 91, 0.35); }
 .tool.on { border-color: var(--acc-cyan); color: var(--acc-cyan); box-shadow: 0 0 15px rgba(0,229,255,0.3); }
 
 .row {
@@ -257,7 +215,6 @@ header span { font-size: 11px; color: var(--acc-cyan); font-weight: 600; letter-
     border-radius: 26px; padding: 5px 6px 5px 14px;
     box-shadow: 0 0 14px rgba(176, 38, 255, 0.18);
 }
-.row:focus-within { border-color: var(--acc-gold); box-shadow: 0 0 18px rgba(255,211,106,0.25); }
 .cam { background: none; border: none; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; padding: 4px; }
 textarea {
     flex: 1; min-width: 0; background: none; border: 0; padding: 9px 0;
@@ -265,17 +222,11 @@ textarea {
     outline: none; resize: none; max-height: 90px; line-height: 1.35;
 }
 textarea::placeholder { color: rgba(255,255,255,0.45); }
-.circle-btn {
-    width: 42px; height: 42px; border-radius: 50%; flex: none;
-    display: grid; place-items: center; border: none; cursor: pointer; transition: 0.2s;
-}
+.circle-btn { width: 42px; height: 42px; border-radius: 50%; flex: none; display: grid; place-items: center; border: none; cursor: pointer; transition: 0.2s; }
 #micBtn { background: linear-gradient(135deg, #00c8ff, #9b35ff, #ff315b); color: #fff; box-shadow: 0 0 14px rgba(255, 49, 91, 0.45); }
 #sendBtn { background: var(--acc-cyan); color: #000; box-shadow: 0 0 14px rgba(0, 229, 255, 0.45); }
 #micBtn.rec { animation: rp 1.2s infinite; }
-@keyframes rp {
-    0% { box-shadow: 0 0 0 0 rgba(255, 49, 91, 0.75); }
-    100% { box-shadow: 0 0 0 16px rgba(255, 49, 91, 0); }
-}
+@keyframes rp { 0% { box-shadow: 0 0 0 0 rgba(255, 49, 91, 0.75); } 100% { box-shadow: 0 0 0 16px rgba(255, 49, 91, 0); } }
 
 .gen { display: block; max-width: 100%; border-radius: 12px; margin-top: 8px; border: 1px solid var(--line); }
 .me .gen { margin: 0; }
@@ -283,12 +234,10 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 
 .call-overlay {
     position: fixed; inset: 0; z-index: 10000;
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: space-between;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     padding: max(8px, env(safe-area-inset-top, 8px)) 8px max(8px, env(safe-area-inset-bottom, 8px));
     background: radial-gradient(circle at 50% 25%, #1d0d38 0%, #090312 85%);
-    color: var(--text-main);
-    overflow: hidden;
+    color: var(--text-main); overflow: hidden;
     visibility: hidden; opacity: 0; pointer-events: none;
     transition: opacity 0.3s ease, visibility 0.3s ease;
 }
@@ -310,16 +259,11 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     background: rgba(26, 14, 46, 0.85); border: 1px solid rgba(255, 211, 106, 0.35);
     color: #fff; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600;
     padding: 7px 12px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
-    cursor: pointer; backdrop-filter: blur(8px);
+    cursor: pointer;
 }
-.call-pick-btn {
-    background: rgba(0, 229, 255, 0.15); border-color: rgba(0, 229, 255, 0.55); color: #b8f9ff;
-}
+.call-pick-btn { background: rgba(0, 229, 255, 0.15); border-color: rgba(0, 229, 255, 0.55); color: #b8f9ff; }
 .call-pick-btn.pulse { animation: pickPulse 1.2s infinite; }
-@keyframes pickPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.65); }
-    50% { box-shadow: 0 0 0 8px rgba(0,229,255,0); }
-}
+@keyframes pickPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.65); } 50% { box-shadow: 0 0 0 8px rgba(0,229,255,0); } }
 
 .call-avatar-wrapper {
     position: relative; z-index: 5;
@@ -339,17 +283,9 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
         radial-gradient(circle at 78% 45%, rgba(0, 229, 255, 0.22) 0%, transparent 45%),
         linear-gradient(180deg, #1d0d36 0%, #120722 58%, #080312 100%);
 }
-#callXmasScene {
-    position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    width: 100%; height: 100%;
-}
-#call3DCanvas {
-    width: 100%; height: 100%; display: block;
-    position: absolute; inset: 0; z-index: 2; background: transparent;
-}
-#callBarCounter {
-    position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden;
-}
+#callXmasScene { position: absolute; inset: 0; z-index: 1; pointer-events: none; width: 100%; height: 100%; }
+#call3DCanvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0; z-index: 2; background: transparent; }
+#callBarCounter { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
 .bar-counter-top {
     position: absolute; left: 0; right: 0; bottom: 13%; height: 9%;
     background: linear-gradient(180deg, rgba(186, 230, 255, 0.9) 0%, rgba(110, 65, 190, 0.95) 45%, rgba(22, 10, 42, 0.98) 100%);
@@ -359,57 +295,26 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .bar-shot-glass {
     position: absolute; bottom: 21.5%; width: 34px; height: 34px;
     background: linear-gradient(180deg, #ff496f 0%, #c8143c 65%, #7a0622 100%);
-    border-radius: 6px;
-    border: 2px solid #ffd36a;
+    border-radius: 6px; border: 2px solid #ffd36a;
     box-shadow: 0 0 16px rgba(255, 211, 106, 0.85), 0 0 30px rgba(255, 49, 91, 0.75);
     transform: translateX(-50%);
 }
-.bar-shot-glass::before {
-    content: "";
-    position: absolute; top: 50%; left: -3px; right: -3px; height: 4px;
-    background: #ffd36a; box-shadow: 0 0 8px #ffd36a;
-}
-.bar-shot-glass::after {
-    content: "";
-    position: absolute; top: -3px; bottom: -3px; left: 50%; width: 4px;
-    transform: translateX(-50%);
-    background: #ffd36a; box-shadow: 0 0 8px #ffd36a;
-}
+.bar-shot-glass::before { content: ""; position: absolute; top: 50%; left: -3px; right: -3px; height: 4px; background: #ffd36a; box-shadow: 0 0 8px #ffd36a; }
+.bar-shot-glass::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 50%; width: 4px; transform: translateX(-50%); background: #ffd36a; box-shadow: 0 0 8px #ffd36a; }
 
-#call3DError {
-    position: absolute; bottom: 30px; left: 10px; right: 10px;
-    color: #ff9e9e; font-size: 12px; text-align: center; z-index: 6;
-    pointer-events: none; text-shadow: 0 1px 5px #000;
-}
-.model-credit {
-    position: absolute; bottom: 5px; left: 8px; right: 8px;
-    font-size: 8px; color: rgba(255,255,255,0.42); text-align: center;
-    z-index: 6; pointer-events: none;
-}
+#call3DError { position: absolute; bottom: 30px; left: 10px; right: 10px; color: #ff9e9e; font-size: 12px; text-align: center; z-index: 6; pointer-events: none; text-shadow: 0 1px 5px #000; }
+.model-credit { position: absolute; bottom: 5px; left: 8px; right: 8px; font-size: 8px; color: rgba(255,255,255,0.42); text-align: center; z-index: 6; pointer-events: none; }
 
 .call-thinking-dots { position: absolute; top: 10px; right: 10px; display: none; gap: 6px; z-index: 6; }
 .call-avatar-wrapper.state-thinking .call-thinking-dots { display: flex; }
-.call-thinking-dots span {
-    width: 10px; height: 10px; border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, #fff, var(--acc-cyan));
-    box-shadow: 0 0 10px var(--acc-cyan); animation: call-dot 1.2s infinite;
-}
+.call-thinking-dots span { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, var(--acc-cyan)); box-shadow: 0 0 10px var(--acc-cyan); animation: call-dot 1.2s infinite; }
 .call-thinking-dots span:nth-child(2){ animation-delay: .15s; }
 .call-thinking-dots span:nth-child(3){ animation-delay: .3s; }
 @keyframes call-dot { 0%, 100% { transform: translateY(0); opacity: 0.65; } 50% { transform: translateY(-7px); opacity: 1; } }
 
-.call-soundwaves {
-    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
-    display: flex; align-items: flex-end; gap: 5px; height: 28px;
-    opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 6;
-}
+.call-soundwaves { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 5px; height: 28px; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 6; }
 .call-avatar-wrapper.state-speaking .call-soundwaves { opacity: 1; }
-.call-soundwaves span {
-    display: block; width: 4px; height: 8px; border-radius: 4px;
-    background: linear-gradient(to top, var(--acc-red), var(--acc-gold), var(--acc-cyan));
-    box-shadow: 0 0 10px rgba(255, 211, 106, 0.8);
-    animation: call-eq 0.9s ease-in-out infinite;
-}
+.call-soundwaves span { display: block; width: 4px; height: 8px; border-radius: 4px; background: linear-gradient(to top, var(--acc-red), var(--acc-gold), var(--acc-cyan)); box-shadow: 0 0 10px rgba(255, 211, 106, 0.8); animation: call-eq 0.9s ease-in-out infinite; }
 .call-soundwaves span:nth-child(1){ animation-delay: 0s; }
 .call-soundwaves span:nth-child(2){ animation-delay: .12s; }
 .call-soundwaves span:nth-child(3){ animation-delay: .24s; }
@@ -417,10 +322,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
 .call-soundwaves span:nth-child(5){ animation-delay: .48s; }
 @keyframes call-eq { 0%, 100% { height: 8px; opacity: 0.7; } 50% { height: 25px; opacity: 1; } }
 
-.call-bottom {
-    width: 100%; max-width: 480px; display: flex; flex-direction: column;
-    gap: 8px; padding: 8px 4px 2px; z-index: 15;
-}
+.call-bottom { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 8px; padding: 8px 4px 2px; z-index: 15; }
 .call-controls-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .call-ctrl-btn {
     display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -428,7 +330,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     border: 1px solid rgba(255, 211, 106, 0.35);
     background: rgba(24, 12, 44, 0.88);
     color: #fff; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
-    cursor: pointer; backdrop-filter: blur(10px); transition: 0.2s;
+    cursor: pointer; transition: 0.2s;
     box-shadow: 0 0 12px rgba(176, 38, 255, 0.2);
 }
 .call-ctrl-btn.active { background: rgba(0, 229, 255, 0.16); border-color: var(--acc-cyan); color: var(--acc-cyan); }
@@ -441,10 +343,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
     border-radius: 999px; padding: 5px 6px 5px 16px;
     box-shadow: 0 0 16px rgba(176, 38, 255, 0.22);
 }
-.call-ask-input {
-    flex: 1; min-width: 0; background: none; border: 0; outline: none;
-    color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; padding: 8px 0;
-}
+.call-ask-input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; padding: 8px 0; }
 .call-ask-input::placeholder { color: rgba(255,255,255,0.45); }
 .call-stop-btn {
     display: flex; align-items: center; gap: 6px; padding: 10px 16px;
@@ -539,23 +438,15 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                     </linearGradient>
                     <filter id="cyanGlow" x="-40%" y="-40%" width="180%" height="180%">
                         <feGaussianBlur stdDeviation="3.5" result="blur"/>
-                        <feMerge>
-                            <feMergeNode in="blur"/>
-                            <feMergeNode in="SourceGraphic"/>
-                        </feMerge>
+                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
                     </filter>
                     <filter id="goldGlow" x="-40%" y="-40%" width="180%" height="180%">
                         <feGaussianBlur stdDeviation="3" result="blur"/>
-                        <feMerge>
-                            <feMergeNode in="blur"/>
-                            <feMergeNode in="SourceGraphic"/>
-                        </feMerge>
+                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
                     </filter>
                 </defs>
-
                 <circle cx="150" cy="150" r="135" fill="url(#cardAura)"/>
                 <circle cx="150" cy="155" r="102" fill="none" stroke="#00E5FF" stroke-width="1.2" stroke-dasharray="4 7" opacity="0.45"/>
-
                 <g transform="translate(36, 198)">
                     <polygon points="22,0 42,34 2,34" fill="#0c6b4c" stroke="#00e5ff" stroke-width="1.5"/>
                     <polygon points="22,16 45,56 -1,56" fill="#0a553e" stroke="#00e5ff" stroke-width="1.5"/>
@@ -570,10 +461,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                     <rect x="18" y="52" width="8" height="8" fill="#5e351c"/>
                     <polygon points="22,-4 25,2 31,2 26,6 28,12 22,8 16,12 18,6 13,2 19,2" fill="#ffd36a" filter="url(#goldGlow)"/>
                 </g>
-
                 <path d="M20 272 Q80 242 150 252 Q220 242 280 272 L280 305 L20 305 Z" fill="url(#snowGrad)" opacity="0.9"/>
                 <path d="M14 282 Q90 262 150 268 Q215 262 286 282 L286 308 L14 308 Z" fill="#e9f9ff" opacity="0.92"/>
-
                 <g transform="translate(44, 244)">
                     <rect x="0" y="10" width="34" height="28" rx="4" fill="#ff315b" stroke="#ffd36a" stroke-width="1.5"/>
                     <rect x="14" y="10" width="6" height="28" fill="#ffd36a"/>
@@ -585,10 +474,8 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                     <rect x="15" y="10" width="6" height="28" fill="#ff315b"/>
                     <rect x="0" y="20" width="36" height="5" fill="#ff315b"/>
                 </g>
-
                 <path d="M 96 224 C 60 224, 44 188, 54 152" fill="none" stroke="#00E5FF" stroke-width="10" stroke-linecap="round" filter="url(#cyanGlow)" opacity="0.8"/>
                 <path d="M 96 224 C 60 224, 44 188, 54 152" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-
                 <ellipse cx="150" cy="224" rx="54" ry="48" fill="#130a26" stroke="#00E5FF" stroke-width="3.2" filter="url(#cyanGlow)"/>
                 <ellipse cx="118" cy="262" rx="18" ry="12" fill="#180d30" stroke="#00E5FF" stroke-width="2.5"/>
                 <ellipse cx="182" cy="262" rx="18" ry="12" fill="#180d30" stroke="#00E5FF" stroke-width="2.5"/>
@@ -596,7 +483,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                 <circle cx="176" cy="262" r="2.5" fill="#00E5FF"/><circle cx="182" cy="265" r="2.5" fill="#00E5FF"/><circle cx="188" cy="262" r="2.5" fill="#00E5FF"/>
                 <ellipse cx="108" cy="212" rx="12" ry="9" fill="#1a0e34" stroke="#00E5FF" stroke-width="2.2"/>
                 <ellipse cx="192" cy="212" rx="12" ry="9" fill="#1a0e34" stroke="#00E5FF" stroke-width="2.2"/>
-
                 <path d="M 102 168 Q 150 190 198 168 L 204 188 Q 150 212 96 188 Z" fill="#e61c45" stroke="#ffd36a" stroke-width="2"/>
                 <path d="M 170 190 L 184 238 L 166 242 L 154 194 Z" fill="#c41438" stroke="#ffd36a" stroke-width="1.5"/>
                 <g transform="translate(150, 188)" filter="url(#cyanGlow)">
@@ -606,15 +492,12 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                     <line x1="-8" y1="8" x2="8" y2="-8" stroke="#00E5FF" stroke-width="2"/>
                     <circle cx="0" cy="0" r="3" fill="#fff"/>
                 </g>
-
                 <polygon points="88,90 68,34 124,64" fill="#140a28" stroke="#00E5FF" stroke-width="3.2" stroke-linejoin="round" filter="url(#cyanGlow)"/>
                 <polygon points="96,82 82,48 114,66" fill="#ff5ad9" opacity="0.55"/>
                 <polygon points="212,90 232,34 176,64" fill="#140a28" stroke="#00E5FF" stroke-width="3.2" stroke-linejoin="round" filter="url(#cyanGlow)"/>
                 <polygon points="204,82 218,48 186,66" fill="#ff5ad9" opacity="0.55"/>
-
                 <ellipse cx="150" cy="128" rx="74" ry="62" fill="#140a28" stroke="#00E5FF" stroke-width="3.4" filter="url(#cyanGlow)"/>
                 <path d="M138 82 L140 100 M150 78 L150 100 M162 82 L160 100" stroke="#00E5FF" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
-
                 <g class="cat-eyes-normal">
                     <ellipse cx="116" cy="134" rx="19" ry="22" fill="#09152b" stroke="#00E5FF" stroke-width="3"/>
                     <ellipse cx="184" cy="134" rx="19" ry="22" fill="#09152b" stroke="#00E5FF" stroke-width="3"/>
@@ -631,23 +514,19 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                     <path d="M 98 136 Q 116 114 134 136" fill="none" stroke="#00E5FF" stroke-width="5.5" stroke-linecap="round" filter="url(#cyanGlow)"/>
                     <path d="M 166 136 Q 184 114 202 136" fill="none" stroke="#00E5FF" stroke-width="5.5" stroke-linecap="round" filter="url(#cyanGlow)"/>
                 </g>
-
                 <ellipse cx="84" cy="156" rx="13" ry="7" fill="#ff5ad9" opacity="0.55"/>
                 <ellipse cx="216" cy="156" rx="13" ry="7" fill="#ff5ad9" opacity="0.55"/>
                 <polygon points="143,151 157,151 150,159" fill="#ff7ad9"/>
                 <path d="M 135 166 Q 142 176 150 164 Q 158 176 165 166" fill="none" stroke="#00E5FF" stroke-width="3" stroke-linecap="round"/>
-
                 <g stroke="#00E5FF" stroke-width="2.2" stroke-linecap="round" opacity="0.85">
                     <path d="M 68 144 L 36 136"/>
                     <path d="M 68 154 L 34 156"/>
                     <path d="M 232 144 L 264 136"/>
                     <path d="M 232 154 L 266 156"/>
                 </g>
-
                 <path d="M 88 80 C 82 40, 132 22, 166 32 C 190 39, 204 62, 212 80 Z" fill="#e61940" stroke="#ffd36a" stroke-width="2"/>
                 <path d="M 84 78 Q 150 66 216 78 L 214 92 Q 150 80 86 92 Z" fill="#ffffff" stroke="#d9e8ff" stroke-width="1.5"/>
                 <circle cx="206" cy="72" r="13" fill="#ffffff" stroke="#d9e8ff" stroke-width="1.5"/>
-
                 <g fill="#fff" opacity="0.85">
                     <circle cx="52" cy="60" r="2.5"/><circle cx="248" cy="54" r="2.5"/>
                     <circle cx="38" cy="112" r="2"/><circle cx="266" cy="108" r="2"/>
@@ -695,9 +574,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
         <div class="call-status" id="callStatus">❄️ Слушаю...</div>
         <div class="call-top-right">
             <input type="file" id="pickModelInput" accept=".vrm,.glb,.gltf" hidden>
-            <button class="call-pick-btn" id="pickModelBtn" type="button" title="Выбрать файл модели с телефона">
-                📁 Модель
-            </button>
+            <button class="call-pick-btn" id="pickModelBtn" type="button" title="Выбрать файл модели с телефона">📁 Модель</button>
             <button class="call-capture-btn" id="captureBtn" type="button">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
                 Capture
@@ -717,13 +594,11 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                         <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
                     </filter>
                 </defs>
-
                 <g opacity="0.45">
                     <rect x="32" y="65" width="52" height="125" rx="26" fill="#2e1464" stroke="#00e5ff" stroke-width="2"/>
                     <rect x="316" y="65" width="52" height="125" rx="26" fill="#2e1464" stroke="#ff5ad9" stroke-width="2"/>
                     <rect x="148" y="42" width="104" height="96" rx="45" fill="#35166e" stroke="#ffd36a" stroke-width="2"/>
                 </g>
-
                 <path d="M0 22 Q100 52 200 24 Q300 52 400 22" fill="none" stroke="#00d995" stroke-width="5" opacity="0.75"/>
                 <circle cx="50" cy="35" r="4.5" fill="#ff315b" filter="url(#glowG)"/>
                 <circle cx="105" cy="42" r="4.5" fill="#ffd36a" filter="url(#glowG)"/>
@@ -732,7 +607,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                 <circle cx="270" cy="38" r="4.5" fill="#ffd36a" filter="url(#glowG)"/>
                 <circle cx="325" cy="42" r="4.5" fill="#00e5ff" filter="url(#glowG)"/>
                 <circle cx="375" cy="30" r="4.5" fill="#ff315b" filter="url(#glowG)"/>
-
                 <g transform="translate(16, 175)">
                     <polygon points="44,-8 49,6 64,6 52,16 57,32 44,22 31,32 36,16 24,6 39,6" fill="#ffd36a" filter="url(#glowG)"/>
                     <polygon points="44,24 82,92 6,92" fill="#0b6647" stroke="#00e5ff" stroke-width="1.5"/>
@@ -748,7 +622,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                     <circle cx="72" cy="176" r="5" fill="#00e5ff" filter="url(#glowG)"/>
                     <circle cx="46" cy="192" r="4.5" fill="#ffd36a" filter="url(#glowG)"/>
                 </g>
-
                 <g transform="translate(292, 265)">
                     <rect x="20" y="-8" width="34" height="22" rx="3" fill="#140b24" stroke="#00e5ff" stroke-width="1.5"/>
                     <rect x="12" y="12" width="50" height="6" rx="3" fill="#140b24"/>
@@ -763,7 +636,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                     <circle cx="37" cy="76" r="3.5" fill="#140b24"/>
                     <circle cx="37" cy="92" r="3.5" fill="#140b24"/>
                 </g>
-
                 <g fill="#ffffff" opacity="0.85">
                     <circle cx="95" cy="70" r="2.5"/><circle cx="140" cy="110" r="2"/>
                     <circle cx="270" cy="85" r="2.5"/><circle cx="320" cy="130" r="2"/>
@@ -771,7 +643,6 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                     <circle cx="70" cy="150" r="2"/><circle cx="340" cy="190" r="2.2"/>
                     <circle cx="120" cy="200" r="2"/><circle cx="285" cy="220" r="2"/>
                 </g>
-
                 <path d="M0 365 Q90 342 200 352 Q310 342 400 365 L400 520 L0 520 Z" fill="#b8d8ff" opacity="0.25"/>
             </svg>
 
@@ -805,13 +676,9 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
                 Микрофон
             </button>
         </div>
-
         <div class="call-ask-row">
             <input class="call-ask-input" id="callAskInput" type="text" placeholder="❄️ Ask Anything" autocomplete="off">
-            <button class="call-stop-btn" id="callEndBtn" type="button">
-                <span class="sq"></span>
-                Stop
-            </button>
+            <button class="call-stop-btn" id="callEndBtn" type="button"><span class="sq"></span>Stop</button>
         </div>
     </div>
 </div>
@@ -1100,11 +967,9 @@ async function idbGet(key) {
 /* ===== ЗВОНОК ===== */
 const MODEL_URLS = [
     '/static/images/fan2.glb',
-    '/static/images/fan2.glb?t=' + Date.now(),
     'static/images/fan2.glb',
     '/fan2.glb',
-    'fan2.glb',
-    '/static/images/avatar.vrm'
+    'fan2.glb'
 ];
 
 const VoiceCall = {
@@ -1117,7 +982,7 @@ const VoiceCall = {
     _renderer: null, _scene: null, _camera: null, _model: null,
     _vrm: null, _mixer: null, _clock: null, _rafId: null,
     _loaded: false, _loadingPromise: null, _isSpeaking: false,
-    _bones: null, _modelBaseY: 0,
+    _modelBaseY: 0,
 
     init() {
         this.overlay = document.getElementById('callOverlay');
@@ -1140,9 +1005,7 @@ const VoiceCall = {
         if (this._renderer) return;
         const THREE = this._THREE;
         const canvas = document.getElementById('call3DCanvas');
-        const renderer = new THREE.WebGLRenderer({
-            canvas, antialias: true, alpha: true, preserveDrawingBuffer: true
-        });
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1209,9 +1072,59 @@ const VoiceCall = {
 
     _promptPickFile() {
         const el = document.getElementById('call3DError');
-        if (el) el.textContent = 'Нажми «📁 Модель» сверху и выбери fan2.glb с телефона (один раз).';
+        if (el) el.textContent = 'Нажми «📁 Модель» сверху и выбери fan2.glb с телефона.';
         const btn = document.getElementById('pickModelBtn');
         if (btn) btn.classList.add('pulse');
+    },
+
+    /* ===== ОПУСКАЕМ РУКИ ВНИЗ ===== */
+    _relaxArms(root) {
+        const THREE = this._THREE;
+
+        // 1) VRM humanoid (самый надёжный способ)
+        if (this._vrm && this._vrm.humanoid) {
+            try {
+                const h = this._vrm.humanoid;
+                const lUpper = h.getNormalizedBoneNode('leftUpperArm');
+                const rUpper = h.getNormalizedBoneNode('rightUpperArm');
+                const lLower = h.getNormalizedBoneNode('leftLowerArm');
+                const rLower = h.getNormalizedBoneNode('rightLowerArm');
+
+                if (lUpper) lUpper.rotation.z = -1.15;
+                if (rUpper) rUpper.rotation.z =  1.15;
+                if (lLower) lLower.rotation.z = -0.25;
+                if (rLower) rLower.rotation.z =  0.25;
+            } catch (_) {}
+        }
+
+        // 2) Фолбэк по именам костей (GLB / Mixamo / Blender / VRM raw)
+        const leftNames = [
+            'leftupperarm', 'upperarm_l', 'l_upperarm', 'leftarm',
+            'j_bip_l_upperarm', 'upper_arm.l', 'arm_l', 'larm'
+        ];
+        const rightNames = [
+            'rightupperarm', 'upperarm_r', 'r_upperarm', 'rightarm',
+            'j_bip_r_upperarm', 'upper_arm.r', 'arm_r', 'rarm'
+        ];
+
+        root.traverse((obj) => {
+            if (!obj.isBone) return;
+            const n = (obj.name || '').toLowerCase();
+
+            const isLeft = leftNames.some(k => n.includes(k));
+            const isRight = rightNames.some(k => n.includes(k));
+
+            if (isLeft && !n.includes('lower')) {
+                if (this._vrm && obj === this._vrm.humanoid?.getNormalizedBoneNode('leftUpperArm')) return;
+                obj.rotation.z = -1.15;
+            }
+            if (isRight && !n.includes('lower')) {
+                if (this._vrm && obj === this._vrm.humanoid?.getNormalizedBoneNode('rightUpperArm')) return;
+                obj.rotation.z = 1.15;
+            }
+        });
+
+        root.updateMatrixWorld(true);
     },
 
     async _loadFromBlobOrUrl(source) {
@@ -1221,31 +1134,19 @@ const VoiceCall = {
 
         let url;
         let isBlob = false;
-        if (typeof source === 'string') {
-            url = source;
-        } else {
-            url = URL.createObjectURL(source);
-            isBlob = true;
-        }
+        if (typeof source === 'string') url = source;
+        else { url = URL.createObjectURL(source); isBlob = true; }
 
         return new Promise((resolve, reject) => {
             const loader = new GLTFLoader();
-            if (VRM && VRM.VRMLoaderPlugin) {
-                loader.register((parser) => new VRM.VRMLoaderPlugin(parser));
-            }
+            if (VRM && VRM.VRMLoaderPlugin) loader.register((parser) => new VRM.VRMLoaderPlugin(parser));
 
             loader.load(url, (gltf) => {
                 try {
                     if (isBlob) URL.revokeObjectURL(url);
 
-                    if (this._model) {
-                        this._scene.remove(this._model);
-                        this._model = null;
-                    }
-                    if (this._mixer) {
-                        this._mixer.stopAllAction();
-                        this._mixer = null;
-                    }
+                    if (this._model) { this._scene.remove(this._model); this._model = null; }
+                    if (this._mixer) { this._mixer.stopAllAction(); this._mixer = null; }
 
                     let root = gltf.scene;
                     if (gltf.userData && gltf.userData.vrm) {
@@ -1259,10 +1160,7 @@ const VoiceCall = {
                     }
 
                     root.traverse((child) => {
-                        if (child.isPoints || child.isLine) {
-                            child.visible = false;
-                            return;
-                        }
+                        if (child.isPoints || child.isLine) { child.visible = false; return; }
                         if (!child.isMesh && !child.isSkinnedMesh) return;
                         child.frustumCulled = false;
                         child.visible = true;
@@ -1284,6 +1182,9 @@ const VoiceCall = {
 
                     this._scene.add(root);
 
+                    // Лицом к камере.
+                    // ВАЖНО: НЕ поворачиваем на Math.PI — модель уже смотрит вперёд.
+                    // Для VRM 0.x поворот уже сделан через rotateVRM0 выше.
                     root.position.set(0, 0, 0);
                     root.rotation.set(0, 0, 0);
                     root.scale.set(1, 1, 1);
@@ -1294,7 +1195,7 @@ const VoiceCall = {
                     let rawHeight = size.y || 1.8;
                     if (!isFinite(rawHeight) || rawHeight < 0.001) rawHeight = 1.8;
 
-                    const targetHeight = 2.35;
+                    const targetHeight = 1.55;
                     root.scale.setScalar(targetHeight / rawHeight);
                     root.updateMatrixWorld(true);
 
@@ -1304,15 +1205,17 @@ const VoiceCall = {
 
                     root.position.x -= center2.x;
                     root.position.z -= center2.z;
-                    root.position.y += (-1.05 - min2.y);
+                    root.position.y += (-0.78 - min2.y);
 
                     this._modelBaseY = root.position.y;
 
+                    // Опускаем руки ПОСЛЕ масштаба и позиции
+                    this._relaxArms(root);
+                    root.updateMatrixWorld(true);
+
                     if (gltf.animations && gltf.animations.length) {
                         this._mixer = new THREE.AnimationMixer(root);
-                        const clip =
-                            gltf.animations.find((a) => /idle|stand|loop/i.test(a.name)) ||
-                            gltf.animations[0];
+                        const clip = gltf.animations.find((a) => /idle|stand|loop/i.test(a.name)) || gltf.animations[0];
                         this._mixer.clipAction(clip).play();
                     }
 
@@ -1370,13 +1273,12 @@ const VoiceCall = {
         if (!this.active) return;
         this._rafId = requestAnimationFrame(() => this._animate());
         const dt = this._clock ? this._clock.getDelta() : 0;
-        const t = performance.now() * 0.001;
 
         if (this._mixer) this._mixer.update(dt);
         if (this._vrm) this._vrm.update(dt);
 
         if (this._model) {
-            this._model.position.y = this._modelBaseY + Math.sin(t * 1.5) * 0.015;
+            this._model.position.y = this._modelBaseY;
         }
 
         if (this._renderer && this._scene && this._camera) {
@@ -1408,257 +1310,156 @@ const VoiceCall = {
     stop() {
         this.active = false;
         this._stopRequested = true;
-        this._isSpeaking = false;
-        clearTimeout(this._restartTimer);
-        this.stopListening();
-        if (this._rafId) cancelAnimationFrame(this._rafId);
-        this._rafId = null;
-        this.overlay.classList.remove('active');
-        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-    },
-
-    setState(state) {
-        this.state = state;
-        if (!this.avatarWrapper) return;
-        this.avatarWrapper.className = 'call-avatar-wrapper state-' + state;
-        const labels = { idle: 'Соединение…', listening: '❄️ Слушаю...', thinking: 'Думаю…', speaking: 'Говорю…' };
-        if (this.statusEl) this.statusEl.textContent = labels[state] || '';
+        if (this._restartTimer) { clearTimeout(this._restartTimer); this._restartTimer = null; }
+        if (this.recognition) {
+            try { this.recognition.onend = null; this.recognition.stop(); } catch (_) {}
+            this.recognition = null;
+        }
+        this.isRecognizing = false;
+        if (this._rafId) { cancelAnimationFrame(this._rafId); this._rafId = null; }
+        if (this.overlay) this.overlay.classList.remove('active');
     },
 
     startListening() {
-        if (!this.active || this._stopRequested || this.isRecognizing || this.state === 'thinking' || this.state === 'speaking') return;
-        this.setState('listening');
+        if (!SR) return;
+        if (this.isRecognizing) return;
         try {
-            const recog = new SR();
-            recog.lang = 'ru-RU';
-            recog.interimResults = false;
-            recog.continuous = false;
-            this.recognition = recog;
-            recog.onstart = () => { this.isRecognizing = true; };
-            recog.onresult = (e) => {
-                this.isRecognizing = false;
-                const text = (e.results[0] && e.results[0][0] && e.results[0][0].transcript || '').trim();
-                if (text && this.active && !this._stopRequested) {
-                    this._noSpeechCount = 0;
-                    this.handleUserMessage(text);
-                }
+            this.recognition = new SR();
+            this.recognition.lang = "ru-RU";
+            this.recognition.continuous = true;
+            this.recognition.interimResults = false;
+
+            this.recognition.onstart = () => {
+                this.isRecognizing = true;
+                this._noSpeechCount = 0;
+                this.statusEl.textContent = "❄️ Слушаю...";
             };
-            recog.onerror = () => {
-                this.isRecognizing = false;
-                if (this.active && !this._stopRequested && this.state === 'listening') {
+            this.recognition.onresult = (e) => {
+                const last = e.results[e.results.length - 1];
+                const text = (last[0].transcript || "").trim();
+                if (!text) return;
+                this._noSpeechCount = 0;
+                this._handleUserSpeech(text);
+            };
+            this.recognition.onerror = (e) => {
+                if (e.error === 'no-speech') {
                     this._noSpeechCount++;
-                    this.setState('idle');
+                    if (this._noSpeechCount >= 3) {
+                        try { this.recognition.stop(); } catch (_) {}
+                    }
                 }
             };
-            recog.onend = () => {
+            this.recognition.onend = () => {
                 this.isRecognizing = false;
-                if (!this.active || this._stopRequested) return;
-                if (this.state !== 'listening') return;
-                clearTimeout(this._restartTimer);
-                if (this._noSpeechCount < 4) {
-                    this._restartTimer = setTimeout(() => {
-                        if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening();
-                    }, 350);
-                }
-            };
-            recog.start();
-        } catch (err) {
-            if (this.active) {
-                setTimeout(() => {
-                    if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening();
-                }, 500);
-            }
-        }
-    },
-
-    stopListening() {
-        this.isRecognizing = false;
-        if (this.recognition) {
-            try { this.recognition.abort(); } catch (e) {}
-            this.recognition = null;
-        }
-    },
-
-    async handleUserMessage(text) {
-        this.stopListening();
-        this.setState('thinking');
-
-        try {
-            const response = await fetch('/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    messages: [{ role: 'user', content: text }],
-                    session_id: this.callSessionId,
-                    persona: currentPersona
-                })
-            });
-            if (!response.ok) throw new Error('Chat failed');
-            const data = await response.json();
-            if (!this.active || this._stopRequested) return;
-            const reply = data.reply || '…';
-            await this.speak(reply);
-        } catch (err) {
-            if (this.active && !this._stopRequested) {
-                this.setState('listening');
-                this.startListening();
-            }
-        }
-    },
-
-    speak(text) {
-        if (!this.active || this._stopRequested) return Promise.resolve();
-        this.stopListening();
-        this.setState('speaking');
-        this._isSpeaking = true;
-        return new Promise((resolve) => {
-            let finished = false;
-            const finish = () => {
-                if (finished) return;
-                finished = true;
-                this._isSpeaking = false;
                 if (this.active && !this._stopRequested) {
-                    this.setState('listening');
-                    setTimeout(() => {
-                        if (this.active && this.state === 'listening' && !this.isRecognizing) this.startListening();
-                    }, 250);
+                    this._restartTimer = setTimeout(() => this.startListening(), 500);
                 }
-                resolve();
             };
-            fetch('/api/tts', {
+
+            this.recognition.start();
+        } catch (_) {}
+    },
+
+    async _handleUserSpeech(text) {
+        this.statusEl.textContent = "⏳ Думаю...";
+        this.avatarWrapper.classList.add('state-thinking');
+        const reply = await askModel(text, null);
+        this.avatarWrapper.classList.remove('state-thinking');
+        add(reply, "bot");
+        await this._speakReply(reply);
+    },
+
+    async _speakReply(text) {
+        try {
+            this.avatarWrapper.classList.add('state-speaking');
+            this.statusEl.textContent = "🔊 Говорю...";
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+            const res = await fetch('/api/tts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text })
-            })
-            .then(r => r.blob())
-            .then(blob => {
-                if (!this.active || this._stopRequested) { finish(); return; }
-                const url = URL.createObjectURL(blob);
-                currentAudio = new Audio(url);
-                currentAudio.onended = () => {
-                    URL.revokeObjectURL(url);
-                    currentAudio = null;
-                    finish();
-                };
-                currentAudio.play().catch(finish);
-            })
-            .catch(() => finish());
-        });
+            });
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            currentAudio = new Audio(url);
+            await new Promise((resolve) => {
+                currentAudio.onended = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
+                currentAudio.onerror = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
+                currentAudio.play().catch(resolve);
+            });
+        } catch (_) {}
+        this.avatarWrapper.classList.remove('state-speaking');
+        if (this.active) this.statusEl.textContent = "❄️ Слушаю...";
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-    VoiceCall.init();
-    setTimeout(() => { VoiceCall.preload(); }, 50);
+VoiceCall.init();
 
-    document.getElementById('callBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.start(); });
-    document.getElementById('callEndBtn').addEventListener('click', (e) => { e.preventDefault(); VoiceCall.stop(); });
+$("#callBtn").onclick = () => VoiceCall.start();
+$("#callEndBtn").onclick = () => VoiceCall.stop();
 
-    const pickBtn = document.getElementById('pickModelBtn');
-    const pickInput = document.getElementById('pickModelInput');
-    if (pickBtn && pickInput) {
-        pickBtn.addEventListener('click', () => pickInput.click());
-        pickInput.addEventListener('change', (e) => {
-            const f = e.target.files && e.target.files[0];
-            if (f) {
-                VoiceCall._handlePickedFile(f);
-                pickInput.value = '';
-            }
-        });
+$("#pickModelBtn").onclick = () => $("#pickModelInput").click();
+$("#pickModelInput").onchange = (e) => {
+    const f = e.target.files[0];
+    if (f) VoiceCall._handlePickedFile(f);
+    e.target.value = "";
+};
+
+$("#captureBtn").onclick = () => {
+    try {
+        const canvas = document.getElementById('call3DCanvas');
+        const url = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ink_avatar.png';
+        a.click();
+    } catch (_) {}
+};
+
+$("#callAskInput").addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') {
+        const text = e.target.value.trim();
+        if (!text) return;
+        e.target.value = '';
+        await VoiceCall._handleUserSpeech(text);
     }
+});
 
-    const callAsk = document.getElementById('callAskInput');
-    if (callAsk) {
-        callAsk.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const val = callAsk.value.trim();
-                if (val) {
-                    callAsk.value = '';
-                    VoiceCall.handleUserMessage(val);
-                }
-            }
-        });
+$("#callCamBtn").onclick = () => {
+    try {
+        const canvas = document.getElementById('call3DCanvas');
+        const url = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ink_avatar.png';
+        a.click();
+    } catch (_) {}
+};
+
+$("#callSpeakBtn").onclick = () => {
+    speakOn = !speakOn;
+    $("#callSpeakBtn").classList.toggle('active', speakOn);
+};
+
+$("#callMicBtn").onclick = () => {
+    if (!VoiceCall.active) return;
+    if (VoiceCall.isRecognizing) {
+        VoiceCall._stopRequested = true;
+        try { VoiceCall.recognition.stop(); } catch (_) {}
+    } else {
+        VoiceCall._stopRequested = false;
+        VoiceCall.startListening();
     }
+    $("#callMicBtn").classList.toggle('active', VoiceCall.isRecognizing);
+};
 
-    window.addEventListener('resize', () => {
-        if (VoiceCall.active) VoiceCall._resizeCanvas();
+const heroWrapper = document.getElementById('heroWrapper');
+if (heroWrapper) {
+    heroWrapper.addEventListener('click', () => {
+        heroWrapper.classList.add('poked');
+        setTimeout(() => heroWrapper.classList.remove('poked'), 500);
     });
-});
-
-/* РЕАКЦИЯ КОТА */
-document.addEventListener("DOMContentLoaded", () => {
-    const wrapper = document.getElementById("heroWrapper");
-    const cat = document.getElementById("neonCat");
-    if (!wrapper || !cat) return;
-
-    let targetRotY = 0, targetRotX = 0;
-    let curRotY = 0, curRotX = 0;
-    let poked = false;
-
-    function animateTilt() {
-        curRotY += (targetRotY - curRotY) * 0.12;
-        curRotX += (targetRotX - curRotX) * 0.12;
-        if (!wrapper.classList.contains('poked')) {
-            cat.style.transform = `perspective(900px) rotateY(${curRotY}deg) rotateX(${curRotX}deg)`;
-        }
-        requestAnimationFrame(animateTilt);
-    }
-    animateTilt();
-
-    function updatePointer(x, y) {
-        const rect = wrapper.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const nx = Math.max(-1, Math.min(1, (x - cx) / (rect.width / 2)));
-        const ny = Math.max(-1, Math.min(1, (y - cy) / (rect.height / 2)));
-        targetRotY = nx * 14;
-        targetRotX = -ny * 10;
-    }
-
-    window.addEventListener("mousemove", (e) => updatePointer(e.clientX, e.clientY));
-    window.addEventListener("touchmove", (e) => {
-        if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-    window.addEventListener("mouseleave", () => { targetRotX = 0; targetRotY = 0; });
-    window.addEventListener("touchend", () => { targetRotX = 0; targetRotY = 0; });
-
-    function playPurrBlip() {
-        try {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!window._purrCtx) window._purrCtx = new AC();
-            const ctx = window._purrCtx;
-            if (ctx.state === 'suspended') ctx.resume();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            const now = ctx.currentTime;
-            osc.frequency.setValueAtTime(620, now);
-            osc.frequency.exponentialRampToValueAtTime(920, now + 0.12);
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(0.08, now + 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.24);
-        } catch (e) {}
-    }
-
-    function pokeCat() {
-        if (poked) return;
-        poked = true;
-        wrapper.classList.add('poked');
-        playPurrBlip();
-        setTimeout(() => {
-            wrapper.classList.remove('poked');
-            poked = false;
-        }, 620);
-    }
-
-    wrapper.addEventListener("click", pokeCat);
-    wrapper.addEventListener("touchstart", pokeCat, { passive: true });
-});
+}
 </script>
 </body>
 </html>
