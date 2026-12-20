@@ -1081,12 +1081,16 @@ const VoiceCall = {
         if (btn) btn.classList.add('pulse');
     },
 
-    /* ===== РУКИ ВНИЗ + СГИБ В ЛОКТЯХ ===== */
+    /* ===== РУКИ ВНИЗ (исправлено для Skirk / VRM) ===== */
     _relaxArms(root) {
-        // VRM humanoid
         if (this._vrm && this._vrm.humanoid) {
             try {
                 const h = this._vrm.humanoid;
+
+                // Сбрасываем в исходную (T-позу)
+                h.resetNormalizedPose();
+
+                // Опускаем плечи вниз
                 const lUpper = h.getNormalizedBoneNode('leftUpperArm');
                 const rUpper = h.getNormalizedBoneNode('rightUpperArm');
                 const lLower = h.getNormalizedBoneNode('leftLowerArm');
@@ -1094,46 +1098,48 @@ const VoiceCall = {
                 const lHand  = h.getNormalizedBoneNode('leftHand');
                 const rHand  = h.getNormalizedBoneNode('rightHand');
 
-                // Опускаем плечи вниз (A-поза)
-                if (lUpper) { lUpper.rotation.z = -1.25; lUpper.rotation.x = 0.08; }
-                if (rUpper) { rUpper.rotation.z =  1.25; rUpper.rotation.x = 0.08; }
+                if (lUpper) { lUpper.rotation.z = -1.35; lUpper.rotation.x = 0.05; }
+                if (rUpper) { rUpper.rotation.z =  1.35; rUpper.rotation.x = 0.05; }
 
-                // Слегка сгибаем локти, чтобы руки не были палками
-                if (lLower) { lLower.rotation.z = -0.18; lLower.rotation.x = 0.10; }
-                if (rLower) { rLower.rotation.z =  0.18; rLower.rotation.x = 0.10; }
+                if (lLower) { lLower.rotation.z = -0.22; }
+                if (rLower) { rLower.rotation.z =  0.22; }
 
-                // Кисти чуть внутрь
-                if (lHand) lHand.rotation.y = 0.25;
-                if (rHand) rHand.rotation.y = -0.25;
+                if (lHand) { lHand.rotation.z =  0.12; }
+                if (rHand) { rHand.rotation.z = -0.12; }
+
+                // Применяем позу
+                if (typeof h.update === 'function') h.update();
+                else this._vrm.update(0);
             } catch (_) {}
         }
 
-        const leftNames = [
-            'leftupperarm', 'upperarm_l', 'l_upperarm', 'leftarm',
-            'j_bip_l_upperarm', 'upper_arm.l', 'arm_l', 'larm'
-        ];
-        const rightNames = [
-            'rightupperarm', 'upperarm_r', 'r_upperarm', 'rightarm',
-            'j_bip_r_upperarm', 'upper_arm.r', 'arm_r', 'rarm'
-        ];
+        // Фолбэк для обычных GLB (не VRM)
+        if (!this._vrm) {
+            const leftNames = [
+                'leftupperarm', 'upperarm_l', 'l_upperarm', 'leftarm',
+                'j_bip_l_upperarm', 'upper_arm.l', 'arm_l', 'larm'
+            ];
+            const rightNames = [
+                'rightupperarm', 'upperarm_r', 'r_upperarm', 'rightarm',
+                'j_bip_r_upperarm', 'upper_arm.r', 'arm_r', 'rarm'
+            ];
 
-        root.traverse((obj) => {
-            if (!obj.isBone) return;
-            const n = (obj.name || '').toLowerCase();
-            const isLeft = leftNames.some(k => n.includes(k));
-            const isRight = rightNames.some(k => n.includes(k));
+            root.traverse((obj) => {
+                if (!obj.isBone) return;
+                const n = (obj.name || '').toLowerCase();
+                const isLeft = leftNames.some(k => n.includes(k));
+                const isRight = rightNames.some(k => n.includes(k));
 
-            if (isLeft && !n.includes('lower')) {
-                if (this._vrm && obj === this._vrm.humanoid?.getNormalizedBoneNode('leftUpperArm')) return;
-                obj.rotation.z = -1.25;
-                obj.rotation.x = 0.08;
-            }
-            if (isRight && !n.includes('lower')) {
-                if (this._vrm && obj === this._vrm.humanoid?.getNormalizedBoneNode('rightUpperArm')) return;
-                obj.rotation.z = 1.25;
-                obj.rotation.x = 0.08;
-            }
-        });
+                if (isLeft && !n.includes('lower')) {
+                    obj.rotation.z = -1.35;
+                    obj.rotation.x = 0.05;
+                }
+                if (isRight && !n.includes('lower')) {
+                    obj.rotation.z = 1.35;
+                    obj.rotation.x = 0.05;
+                }
+            });
+        }
 
         root.updateMatrixWorld(true);
     },
@@ -1218,11 +1224,8 @@ const VoiceCall = {
                     this._relaxArms(root);
                     root.updateMatrixWorld(true);
 
-                    if (gltf.animations && gltf.animations.length) {
-                        this._mixer = new THREE.AnimationMixer(root);
-                        const clip = gltf.animations.find((a) => /idle|stand|loop/i.test(a.name)) || gltf.animations[0];
-                        this._mixer.clipAction(clip).play();
-                    }
+                    // _mixer отключён, чтобы GLB-анимации не задирали руки
+                    // if (gltf.animations && gltf.animations.length) { ... }
 
                     this._model = root;
                     this._clock = new THREE.Clock();
@@ -1284,7 +1287,6 @@ const VoiceCall = {
         const em = this._vrm.expressionManager;
 
         if (this._isSpeaking) {
-            // Активное открытие/закрытие рта
             this._mouthTimer -= dt;
             if (this._mouthTimer <= 0) {
                 this._mouthTimer = 0.08 + Math.random() * 0.12;
@@ -1301,7 +1303,6 @@ const VoiceCall = {
             em.setValue('a', v);  // VRM 0.x
         } catch (_) {}
 
-        // Фолбэк для GLB с morph targets (без VRM)
         if (!this._isSpeaking) return;
         if (this._model) {
             this._model.traverse((o) => {
@@ -1322,19 +1323,15 @@ const VoiceCall = {
         if (!this._model) return;
         this._idleTime += dt;
 
-        // Плавное покачивание корпуса вокруг Y + лёгкий наклон по X
         const swayY = Math.sin(this._idleTime * 0.9) * 0.06;
         const swayX = Math.sin(this._idleTime * 1.4) * 0.018;
 
-        // Накладываем к базовому повороту (Math.PI)
         this._model.rotation.y = Math.PI + swayY;
         this._model.rotation.x = swayX;
 
-        // Дыхание: микро-подъём
         const breathe = Math.sin(this._idleTime * 1.6) * 0.008;
         this._model.position.y = this._modelBaseY + breathe;
 
-        // Лёгкое покачивание головы (если есть humanoid)
         if (this._vrm && this._vrm.humanoid) {
             try {
                 const head = this._vrm.humanoid.getNormalizedBoneNode('head');
@@ -1354,7 +1351,8 @@ const VoiceCall = {
         this._updateIdle(dt);
         this._updateMouth(dt);
 
-        if (this._mixer) this._mixer.update(dt);
+        // _mixer отключён
+        // if (this._mixer) this._mixer.update(dt);
         if (this._vrm) this._vrm.update(dt);
 
         if (this._renderer && this._scene && this._camera) {
