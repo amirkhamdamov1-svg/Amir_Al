@@ -418,7 +418,7 @@ input, button, textarea { touch-action: manipulation; -webkit-tap-highlight-colo
             <img id="callFallbackImg" src="/static/images/ink_3d.png" alt="Ink" />
             <canvas id="call3DCanvas"></canvas>
             <div id="call3DError"></div>
-            <div class="model-credit">3D model by pixiv (three-vrm sample)</div>
+            <div class="model-credit" id="modelCredit">3D model by Niko (VRoid Hub)</div>
         </div>
         <div class="call-soundwaves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
     </div>
@@ -753,9 +753,13 @@ $("#clrBtn").onclick = () => {
     localStorage.setItem('ink_session_id', sessionId);
 };
 
-/* ===== ЗВОНОК С ГАРАНТИРОВАННОЙ VRM-МОДЕЛЬЮ ===== */
-// Прямая рабочая ссылка на официальную VRM-модель (не даёт 404 и не битая)
-const MODEL_URL = 'https://pixiv.github.io/three-vrm/examples/models/three-vrm-girl.vrm';
+/* ===== ЗВОНОК С АВТО-ЗАПАСНЫМ ВАРИАНТОМ МОДЕЛИ ===== */
+// Порядок: сначала твоя VRM, если битая — рабочий ink_model.glb, потом fan2.glb
+const MODEL_CANDIDATES = [
+    { url: '/static/images/avatar.vrm', type: 'vrm', credit: '3D model by Niko (VRoid Hub)' },
+    { url: '/static/images/ink_model.glb', type: 'glb', credit: '3D model: ink_model' },
+    { url: '/static/images/fan2.glb', type: 'glb', credit: '3D model: fan2' }
+];
 
 const VoiceCall = {
     active: false, state: 'idle', recognition: null, isRecognizing: false,
@@ -774,10 +778,10 @@ const VoiceCall = {
     },
 
     _loadScripts() {
-        if (window.THREE && window.THREE.GLTFLoader && window.THREE.VRM) return Promise.resolve();
+        if (window.THREE && window.THREE.GLTFLoader) return Promise.resolve();
 
         return new Promise((resolve) => {
-            const load = (src, timeout = 12000) => new Promise((res, rej) => {
+            const loadOne = (src, timeout = 10000) => new Promise((res, rej) => {
                 const s = document.createElement('script');
                 s.src = src;
                 s.async = true;
@@ -787,19 +791,25 @@ const VoiceCall = {
                 document.head.appendChild(s);
             });
 
-            // Грузим с надёжного CDN (three 0.147 + three-vrm 2)
-            load('https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js')
-                .then(() => load('https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js'))
-                .then(() => load('https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2/lib/three-vrm.min.js'))
-                .then(resolve)
-                .catch(() => {
-                    // fallback на unpkg
-                    load('https://unpkg.com/three@0.147.0/build/three.min.js')
-                        .then(() => load('https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js'))
-                        .then(() => load('https://unpkg.com/@pixiv/three-vrm@2/lib/three-vrm.min.js'))
-                        .then(resolve)
-                        .catch(resolve);
-                });
+            const loadLocalOrCdn = (localSrc, cdnSrc) => {
+                return loadOne(localSrc, 5000).catch(() => loadOne(cdnSrc, 10000));
+            };
+
+            loadLocalOrCdn(
+                '/static/images/three.min.js',
+                'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js'
+            ).then(() => {
+                return loadLocalOrCdn(
+                    '/static/images/GLTFLoader.js',
+                    'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js'
+                );
+            }).then(() => {
+                // VRM-плагин (не критично, если не загрузится — GLB всё равно покажется)
+                return loadLocalOrCdn(
+                    '/static/images/three-vrm.min.js',
+                    'https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2/lib/three-vrm.min.js'
+                ).catch(() => null);
+            }).then(resolve).catch(resolve);
         });
     },
 
@@ -815,66 +825,25 @@ const VoiceCall = {
                 try {
                     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
                     renderer.setPixelRatio(1);
-                    renderer.outputEncoding = THREE.sRGBEncoding;
+                    if ('outputEncoding' in renderer) renderer.outputEncoding = THREE.sRGBEncoding;
 
                     const scene = new THREE.Scene();
                     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-                    camera.position.set(0, 0.55, 4.2);
-                    camera.lookAt(0, 0.35, 0);
+                    camera.position.set(0, 1.1, 4.6);
+                    camera.lookAt(0, 1.0, 0);
 
-                    scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.2));
-                    const dir = new THREE.DirectionalLight(0xffffff, 2.0);
+                    scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 2.4));
+                    const dir = new THREE.DirectionalLight(0xffffff, 2.2);
                     dir.position.set(2, 4, 3); scene.add(dir);
-                    const rim = new THREE.DirectionalLight(0xff7ad9, 1.2);
+                    const rim = new THREE.DirectionalLight(0xff7ad9, 1.4);
                     rim.position.set(-3, 2, -2); scene.add(rim);
 
                     this._renderer = renderer;
                     this._scene = scene;
                     this._camera = camera;
 
-                    const loader = new THREE.GLTFLoader();
-                    if (window.THREE.VRM && THREE.VRM.VRMLoaderPlugin) {
-                        loader.register((parser) => new THREE.VRM.VRMLoaderPlugin(parser));
-                    }
-
-                    loader.load(MODEL_URL, (gltf) => {
-                        const model = gltf.scene;
-                        scene.add(model);
-
-                        if (gltf.userData && gltf.userData.vrm) {
-                            this._vrm = gltf.userData.vrm;
-                        }
-
-                        const box = new THREE.Box3().setFromObject(model);
-                        const size = box.getSize(new THREE.Vector3());
-                        const center = box.getCenter(new THREE.Vector3());
-                        model.position.sub(center);
-                        const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                        model.scale.setScalar(2.4 / maxDim);
-
-                        if (gltf.animations && gltf.animations.length) {
-                            this._mixer = new THREE.AnimationMixer(model);
-                            gltf.animations.forEach((clip) => {
-                                const action = this._mixer.clipAction(clip);
-                                action.reset();
-                                action.setLoop(THREE.LoopRepeat, Infinity);
-                                action.play();
-                            });
-                            this._mixer.timeScale = 1;
-                        }
-
-                        this._model = model;
-                        this._clock = new THREE.Clock();
-                        this._loaded = true;
-
-                        const fb = document.getElementById('callFallbackImg');
-                        if (fb) fb.style.display = 'none';
-
+                    this._tryLoadModel(0).then(() => {
                         this._resizeCanvas();
-                        resolve();
-                    }, undefined, (err) => {
-                        const el = document.getElementById('call3DError');
-                        if (el) el.textContent = 'VRM не загрузилось: ' + (err?.message || 'ошибка');
                         resolve();
                     });
                 } catch (e) {
@@ -886,6 +855,85 @@ const VoiceCall = {
         });
 
         return this._loadingPromise;
+    },
+
+    _tryLoadModel(index) {
+        if (index >= MODEL_CANDIDATES.length) {
+            const el = document.getElementById('call3DError');
+            if (el) el.textContent = 'Не удалось загрузить ни одну 3D-модель';
+            return Promise.resolve();
+        }
+
+        const item = MODEL_CANDIDATES[index];
+        // добавляем ?v=..., чтобы браузер не взял старый битый кэш
+        const urlWithBust = item.url + (item.url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+
+        return new Promise((resolve) => {
+            const loader = new THREE.GLTFLoader();
+            if (window.THREE && THREE.VRM && THREE.VRM.VRMLoaderPlugin) {
+                try {
+                    loader.register((parser) => new THREE.VRM.VRMLoaderPlugin(parser));
+                } catch (_) {}
+            }
+
+            loader.load(urlWithBust, (gltf) => {
+                try {
+                    if (this._model) {
+                        this._scene.remove(this._model);
+                        this._model = null;
+                    }
+                    this._vrm = null;
+                    this._mixer = null;
+
+                    const model = gltf.scene;
+                    this._scene.add(model);
+
+                    if (gltf.userData && gltf.userData.vrm) {
+                        this._vrm = gltf.userData.vrm;
+                    }
+
+                    // Центрируем и масштабируем модель
+                    const box = new THREE.Box3().setFromObject(model);
+                    const size = box.getSize(new THREE.Vector3());
+                    const center = box.getCenter(new THREE.Vector3());
+                    model.position.sub(center);
+                    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+                    model.scale.setScalar(2.4 / maxDim);
+                    // Чуть опускаем, чтобы стояла за стойкой
+                    model.position.y -= 0.15;
+
+                    if (gltf.animations && gltf.animations.length) {
+                        this._mixer = new THREE.AnimationMixer(model);
+                        gltf.animations.forEach((clip) => {
+                            const action = this._mixer.clipAction(clip);
+                            action.reset();
+                            action.setLoop(THREE.LoopRepeat, Infinity);
+                            action.play();
+                        });
+                    }
+
+                    this._model = model;
+                    this._clock = new THREE.Clock();
+                    this._loaded = true;
+
+                    const credit = document.getElementById('modelCredit');
+                    if (credit) credit.textContent = item.credit;
+
+                    const el = document.getElementById('call3DError');
+                    if (el) el.textContent = '';
+
+                    const fb = document.getElementById('callFallbackImg');
+                    if (fb) fb.style.display = 'none';
+
+                    resolve();
+                } catch (err) {
+                    this._tryLoadModel(index + 1).then(resolve);
+                }
+            }, undefined, () => {
+                // Если ошибка загрузки (404, битый файл, Invalid typed array) — пробуем следующую модель
+                this._tryLoadModel(index + 1).then(resolve);
+            });
+        });
     },
 
     _resizeCanvas() {
@@ -904,16 +952,20 @@ const VoiceCall = {
         const dt = this._clock ? this._clock.getDelta() : 0;
         if (this._mixer) this._mixer.update(dt);
         if (this._vrm) this._vrm.update(dt);
+
+        // Липсинк для VRM
         if (this._vrm && this._vrm.expressionManager) {
             const t = performance.now() * 0.001;
             const open = this._isSpeaking ? (0.5 + 0.5 * Math.sin(t * 14)) : 0;
             try { this._vrm.expressionManager.setValue('aa', open); } catch (_) {}
         }
-        // Лёгкое покачивание, чтобы модель не была статуей
-        if (this._model) {
+
+        // Лёгкое покачивание для GLB, если нет анимаций
+        if (this._model && (!this._mixer || !this._vrm)) {
             const t = performance.now() * 0.001;
-            this._model.position.y = Math.sin(t * 1.5) * 0.02;
+            this._model.rotation.y = Math.sin(t * 0.8) * 0.08;
         }
+
         if (this._renderer && this._scene && this._camera) {
             this._renderer.render(this._scene, this._camera);
         }
